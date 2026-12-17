@@ -58,6 +58,11 @@ Já vem ligado. Em **Authentication** > **URL Configuration**:
   - `exp://**` (testes com o Expo Go)
   - `http://localhost:8081/**` (web no computador)
 
+Se o e-mail de confirmação não chegar (o envio gratuito é limitado e às vezes
+cai no spam), para os testes dá para desligar a confirmação em
+**Authentication** > **Sign In / Providers** > **Email** > **Confirm email**.
+Religue antes de abrir o app para clientes.
+
 O Supabase gratuito manda poucos e-mails por hora (confirmação de conta e
 "esqueci a senha"). Para os testes com a Milena isso basta. Para vender o app,
 configure um SMTP próprio em **Authentication** > **Emails** > **SMTP Settings**
