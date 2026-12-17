@@ -1,0 +1,103 @@
+import { router } from 'expo-router';
+import { Linking, Text, View } from 'react-native';
+
+import { amountDue } from '@/domain/booking';
+import { whatsappLink, whoToCall, winBackMessage } from '@/domain/clients';
+import { longDay, monthKey, today } from '@/domain/dates';
+import { monthSummary } from '@/domain/finance';
+import { brl } from '@/domain/money';
+import { useMimo } from '@/store/useMimo';
+import { byTime, serviceNames, STATUS, timeRange } from '@/ui/appt';
+import { Avatar, Button, Card, Empty, IconBox, Kpis, List, Row, Section, Status, TabScreen } from '@/ui/kit';
+import { T } from '@/ui/theme';
+
+export default function Hoje() {
+  const { appointments, clients, services, transactions, settings } = useMimo();
+  const day = today();
+  const todays = appointments.filter((a) => a.date === day && a.status !== 'desmarcado').sort(byTime);
+  const toReceive = todays
+    .filter((a) => a.status !== 'concluido' && a.status !== 'faltou')
+    .reduce((s, a) => s + amountDue(a), 0);
+  const month = monthSummary(transactions, monthKey(day));
+  const calls = whoToCall(clients, appointments, day, 3);
+  const name = (id: string) => clients.find((c) => c.id === id)?.name ?? 'Cliente';
+  const firstSteps = clients.length === 0;
+
+  return (
+    <TabScreen
+      title={`Oi, ${settings.ownerName}`}
+      subtitle={longDay(day)}
+      action={<Button small icon="plus" label="Novo horário" onPress={() => router.push('/novo-horario')} />}
+    >
+      <Kpis
+        items={[
+          { label: 'atendimentos hoje', value: String(todays.length) },
+          { label: 'a receber hoje', value: brl(toReceive) },
+          { label: 'lucro no mês', value: brl(month.profitCents) },
+        ]}
+      />
+
+      {firstSteps ? (
+        <Section title="Primeiros passos">
+          <List>
+            <Row first left={<IconBox name="tag" />} title="Confira seus serviços" sub="Preço, tempo e material de cada um" onPress={() => router.push('/servicos')} />
+            <Row left={<IconBox name="user" />} title="Cadastre a primeira cliente" sub="Só nome e WhatsApp já bastam" onPress={() => router.push('/cliente/editar')} />
+            <Row left={<IconBox name="cal" />} title="Marque um horário" sub="O app só mostra horários que cabem" onPress={() => router.push('/novo-horario')} />
+          </List>
+        </Section>
+      ) : null}
+
+      <Section title="Agenda de hoje" link="Ver agenda" onLink={() => router.navigate('/agenda')}>
+        {todays.length === 0 ? (
+          <Empty text="Nenhum horário hoje. Que tal chamar alguém da lista abaixo?" />
+        ) : (
+          <List>
+            {todays.map((a, i) => (
+              <Row
+                key={a.id}
+                first={i === 0}
+                left={<Avatar name={name(a.clientId)} />}
+                title={`${timeRange(a)} · ${name(a.clientId)}`}
+                sub={`${serviceNames(a, services)}${a.place === 'domicilio' ? ' · domicílio' : ''}`}
+                onPress={() => router.push(`/atendimento/${a.id}`)}
+                chevron={false}
+              />
+            ))}
+          </List>
+        )}
+        {todays.length > 0 ? (
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+            {todays.map((a) => (
+              <Status key={a.id} label={`${name(a.clientId).split(' ')[0]}: ${STATUS[a.status].label}`} tone={STATUS[a.status].tone} />
+            ))}
+          </View>
+        ) : null}
+      </Section>
+
+      <Section title="Quem chamar hoje">
+        {calls.length === 0 ? (
+          <Empty text="Ninguém passou do tempo de voltar. Quando alguém passar, aparece aqui." />
+        ) : (
+          calls.map((c) => (
+            <Card key={c.client.id} style={{ gap: 12 }}>
+              <View style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
+                <Avatar name={c.client.name} />
+                <View style={{ flex: 1 }}>
+                  <Text style={T.title}>{c.client.name}</Text>
+                  <Text style={T.sub}>{c.reason} · já gastou {brl(c.stats.ltvCents)}</Text>
+                </View>
+              </View>
+              <Button
+                kind="secondary"
+                small
+                icon="wa"
+                label="Chamar no WhatsApp"
+                onPress={() => Linking.openURL(whatsappLink(c.client.phone, winBackMessage(c.client, settings.businessName)))}
+              />
+            </Card>
+          ))
+        )}
+      </Section>
+    </TabScreen>
+  );
+}

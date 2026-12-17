@@ -1,0 +1,46 @@
+import { daysBetween } from './dates';
+import { percentOf } from './money';
+import type { Appointment, Cents, ISODate, Service, Settings } from './types';
+
+export function sumServices(services: Service[]): { priceCents: Cents; durationMin: number } {
+  return services.reduce(
+    (acc, s) => ({ priceCents: acc.priceCents + s.priceCents, durationMin: acc.durationMin + s.durationMin }),
+    { priceCents: 0, durationMin: 0 },
+  );
+}
+
+export function totalCents(a: Pick<Appointment, 'servicesCents' | 'travelFeeCents' | 'discountCents'>): Cents {
+  return Math.max(0, a.servicesCents + a.travelFeeCents - a.discountCents);
+}
+
+/** Sinal sugerido: % do total (o sinal é opcional e descontado no final). */
+export function suggestedDeposit(total: Cents, settings: Pick<Settings, 'depositPercent'>): Cents {
+  return percentOf(total, settings.depositPercent);
+}
+
+/** Quanto falta a cliente pagar no fim do atendimento. */
+export function amountDue(a: Appointment): Cents {
+  const paidDeposit = a.depositStatus === 'pago' ? a.depositCents : 0;
+  return Math.max(0, totalCents(a) - paidDeposit);
+}
+
+/**
+ * Ao desmarcar: se avisou com a antecedência combinada (48h), o sinal pago é
+ * devolvido; senão fica retido.
+ */
+export function depositOnCancel(
+  a: Appointment,
+  cancelDate: ISODate,
+  cancelMin: number,
+  settings: Pick<Settings, 'refundNoticeHours'>,
+): 'devolvido' | 'retido' | null {
+  if (a.depositStatus !== 'pago') return null;
+  const hoursBefore = (daysBetween(cancelDate, a.date) * 1440 + a.startMin - cancelMin) / 60;
+  return hoursBefore >= settings.refundNoticeHours ? 'devolvido' : 'retido';
+}
+
+/** Atraso de chegada em minutos (0 se chegou no horário ou antes). */
+export function lateness(a: Appointment): number {
+  if (a.arrivedAtMin == null) return 0;
+  return Math.max(0, a.arrivedAtMin - a.startMin);
+}

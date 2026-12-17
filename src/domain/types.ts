@@ -1,0 +1,133 @@
+// Modelo de dados do Mimo. Valores em dinheiro sempre em centavos (inteiros),
+// datas como 'AAAA-MM-DD' e horários como minutos desde a meia-noite.
+
+export type ID = string;
+export type Cents = number;
+export type ISODate = string; // 'AAAA-MM-DD'
+
+export type Weekday = 0 | 1 | 2 | 3 | 4 | 5 | 6; // 0 = domingo
+
+export interface MaterialUse {
+  itemId: ID;
+  qtyPerUse: number; // na unidade do item (ml, g, un)
+}
+
+export interface Service {
+  id: ID;
+  name: string;
+  category: 'sobrancelha' | 'maquiagem' | 'depilacao' | 'spa' | 'curso' | 'outro';
+  priceCents: Cents;
+  durationMin: number;
+  materials: MaterialUse[];
+  aftercare?: string; // cuidados pós, enviados depois do atendimento
+  active: boolean; // serviço "excluído" fica inativo para não quebrar o histórico
+}
+
+export interface Client {
+  id: ID;
+  name: string;
+  phone: string;
+  instagram?: string;
+  birthday?: ISODate;
+  notes?: string;
+  allergies?: string; // dado sensível (LGPD): só aparece na ficha
+  isMinor?: boolean;
+  guardianName?: string;
+  createdAt: ISODate;
+  // Regra do produto: cliente NUNCA é apagada, só inativada com o histórico guardado.
+  active: boolean;
+  inactivatedAt?: ISODate;
+  inactivationReason?: string;
+}
+
+export type Place = 'salao' | 'domicilio';
+
+export type AppointmentStatus =
+  | 'agendado'
+  | 'confirmado'
+  | 'chegou'
+  | 'concluido'
+  | 'desmarcado'
+  | 'faltou';
+
+export type DepositStatus = 'sem_sinal' | 'aguardando' | 'pago' | 'devolvido' | 'retido';
+
+export type PayMethod = 'pix' | 'dinheiro' | 'credito' | 'debito';
+
+export interface Appointment {
+  id: ID;
+  clientId: ID;
+  serviceIds: ID[];
+  date: ISODate;
+  startMin: number;
+  durationMin: number; // soma dos serviços (sem deslocamento)
+  place: Place;
+  address?: string;
+  travelMin: number; // ida (a volta é igual) — só domicílio
+  servicesCents: Cents;
+  travelFeeCents: Cents;
+  discountCents: Cents;
+  depositCents: Cents;
+  depositStatus: DepositStatus;
+  status: AppointmentStatus;
+  arrivedAtMin?: number;
+  finishedAtMin?: number;
+  notes?: string;
+  createdAt: ISODate;
+}
+
+export type TxKind = 'entrada' | 'saida';
+
+export interface Transaction {
+  id: ID;
+  date: ISODate;
+  kind: TxKind;
+  category: string; // 'atendimento', 'sinal', 'material', 'custo fixo', ...
+  description: string;
+  amountCents: Cents;
+  method?: PayMethod;
+  appointmentId?: ID;
+}
+
+export interface FixedCost {
+  id: ID;
+  name: string; // ex.: aluguel, internet, DAS do MEI
+  amountCents: Cents;
+  dueDay: number; // 1..31
+  remind: boolean;
+}
+
+export interface StockItem {
+  id: ID;
+  name: string;
+  unit: 'ml' | 'g' | 'un';
+  packQty: number; // quanto vem na embalagem
+  packPriceCents: Cents; // quanto pagou na embalagem
+  qty: number; // quanto tem agora
+  minQty: number; // avisa quando ficar abaixo
+}
+
+export interface DayHours {
+  openMin: number;
+  closeMin: number;
+  lunchStartMin?: number;
+  lunchEndMin?: number;
+}
+
+export interface Block {
+  id: ID;
+  date: ISODate;
+  startMin: number;
+  endMin: number;
+  reason?: string;
+}
+
+export interface Settings {
+  businessName: string;
+  ownerName: string;
+  hours: Partial<Record<Weekday, DayHours>>; // dia sem entrada = fechado
+  slotStepMin: number;
+  depositPercent: number; // sinal opcional, descontado no final
+  refundNoticeHours: number; // desmarcou com essa antecedência: devolve o sinal
+  pixKey?: string;
+}
