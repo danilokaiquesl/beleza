@@ -27,14 +27,26 @@ precisa ser compartilhada com ninguém.
 
 ## 3. Ligar o app ao projeto
 
-1. Em **Project Settings** > **API Keys**, copie a **Publishable key**
-   (começa com `sb_publishable_`). Se só aparecer a aba "Legacy", use a `anon`
-   `public`. **Não copie a Secret key / service_role.**
-2. Em **Project Settings** > **Data API** (ou **API**), copie a **Project URL**
-   (`https://xxxx.supabase.co`).
-3. Na pasta do projeto, copie `.env.example` para `.env` e cole os dois valores.
-   O `.env` não vai para o GitHub.
-4. Reinicie o app (`npm start` ou `npm run web`). Agora ele abre na tela de entrar.
+O app já vem ligado ao projeto `projetobeleza` (endereço e chave pública em
+`src/lib/supabase.ts`). Só mexa nisso para usar outro projeto: aí copie a
+**Project URL** (sem o `/rest/v1/` do final) e a **Publishable key** para um
+`.env` (veja `.env.example`). **Nunca use a Secret key / service_role no app.**
+
+## Rodar no Windows
+
+1. Instale o **Node.js LTS** em https://nodejs.org (avançar, avançar, concluir).
+2. Instale o **GitHub Desktop** em https://desktop.github.com, entre com sua conta
+   e clique em **File > Clone repository > danilokaiquesl/beleza**.
+3. No GitHub Desktop, em **Current branch**, escolha a branch do PR que quer
+   testar (ou `main` depois de mesclar).
+4. Clique em **Repository > Open in Command Prompt** (ou PowerShell) e rode:
+   ```
+   npm install
+   npm run web
+   ```
+   O navegador abre em `http://localhost:8081` com a tela de entrar.
+5. Para testar no celular: instale o app **Expo Go**, rode `npm start` no lugar de
+   `npm run web` e leia o QR code com a câmera (celular e computador no mesmo Wi-Fi).
 
 ## 4. Login com e-mail e senha
 
