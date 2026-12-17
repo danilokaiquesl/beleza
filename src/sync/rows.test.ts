@@ -99,3 +99,21 @@ describe('diff', () => {
     expect(byTable.businesses).toBeUndefined();
   });
 });
+
+describe('link de agendamento', () => {
+  it('lê a origem e os consentimentos, mas nunca os envia de volta', () => {
+    const d = sample();
+    const snap = toSnapshot(d, BIZ, OWNER);
+    const raw = Object.fromEntries(Object.entries(snap).map(([t, rows]) => [t, Object.values(rows)])) as Record<string, Row[]>;
+    raw.clients = raw.clients.map((c) => ({ ...c, source: 'link', marketing_opt_in: false, photo_opt_in: true, health_consent: true, consent_at: '2026-12-17T16:00:00Z' }));
+    raw.appointments = raw.appointments.map((a) => ({ ...a, source: 'link', requested_at: '2026-12-17T16:00:00Z' }));
+    const back = fromRows(raw, d.settings);
+    expect(back.clients[0]).toMatchObject({ source: 'link', marketingOptIn: false, photoOptIn: true, healthConsent: true });
+    expect(back.appointments[0].source).toBe('link');
+    // o app não manda essas colunas: a sincronização não apaga o que a cliente escolheu
+    const again = toSnapshot(back, BIZ, OWNER);
+    expect(Object.values(again.clients)[0]).not.toHaveProperty('marketing_opt_in');
+    expect(Object.values(again.appointments)[0]).not.toHaveProperty('source');
+    expect(diff(snap, again)).toEqual([]);
+  });
+});

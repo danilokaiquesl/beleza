@@ -48,6 +48,7 @@ export default function Atendimento() {
           </Text>
           <View style={st.wrap}>
             <Status label={STATUS[a.status].label} tone={STATUS[a.status].tone} />
+            {a.source === 'link' ? <Status label="Pedido pelo link" tone="info" /> : null}
             {a.depositCents > 0 ? <Status label={`${DEPOSIT[a.depositStatus]} ${brl(a.depositCents)}`} tone={a.depositStatus === 'pago' ? 'ok' : 'warn'} /> : null}
             {late > 0 ? <Status label={`Chegou ${late} min atrasada`} tone="warn" /> : null}
           </View>

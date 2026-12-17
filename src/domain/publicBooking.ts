@@ -1,0 +1,159 @@
+import { addDays, weekday } from './dates';
+import { freeSlots } from './slots';
+import type { Block, Cents, DayHours, ISODate, Settings, Weekday } from './types';
+
+// Link público de agendamento: o que o banco devolve (booking_page, em
+// supabase/migrations/0004) e as contas que a página da cliente faz com isso.
+// O banco confere tudo de novo quando ela pede o horário.
+
+export interface PublicService {
+  id: string;
+  name: string;
+  category: string;
+  price_cents: Cents;
+  duration_min: number;
+}
+
+export interface PublicZone {
+  id: string;
+  name: string;
+  travel_min: number;
+  fee_cents: Cents;
+}
+
+export interface PublicPage {
+  name: string;
+  owner_name: string;
+  address: string | null;
+  about: string | null;
+  today: ISODate;
+  earliest_date: ISODate;
+  earliest_min: number;
+  last_date: ISODate;
+  slot_step_min: number;
+  deposit_percent: number;
+  refund_notice_hours: number;
+  home_service: boolean;
+  services: PublicService[];
+  hours: {
+    weekday: number;
+    open_min: number;
+    close_min: number;
+    lunch_start_min: number | null;
+    lunch_end_min: number | null;
+  }[];
+  zones: PublicZone[];
+  busy: { date: ISODate; start_min: number; end_min: number }[];
+}
+
+export interface BookingResult {
+  id: string;
+  date: ISODate;
+  start_min: number;
+  duration_min: number;
+  total_cents: Cents;
+  deposit_cents: Cents;
+  pix_key: string | null;
+  refund_notice_hours: number;
+  owner_name: string;
+}
+
+/** Expediente no formato do app, a partir das linhas do banco. */
+export function pageHours(page: PublicPage): Settings['hours'] {
+  const out: Settings['hours'] = {};
+  for (const h of page.hours) {
+    const d: DayHours = { openMin: h.open_min, closeMin: h.close_min };
+    if (h.lunch_start_min != null && h.lunch_end_min != null) {
+      d.lunchStartMin = h.lunch_start_min;
+      d.lunchEndMin = h.lunch_end_min;
+    }
+    out[h.weekday as Weekday] = d;
+  }
+  return out;
+}
+
+/** Dias que aparecem no link: da antecedência mínima até o limite, só dias abertos. */
+export function bookableDays(page: PublicPage): ISODate[] {
+  const hours = pageHours(page);
+  const out: ISODate[] = [];
+  for (let d = page.earliest_date; d <= page.last_date; d = addDays(d, 1)) {
+    if (hours[weekday(d)]) out.push(d);
+  }
+  return out;
+}
+
+/** Horários livres para a cliente, com a mesma regra da agenda da dona. */
+export function publicSlots(page: PublicPage, date: ISODate, durationMin: number, travelMin: number): number[] {
+  if (durationMin <= 0 || date < page.earliest_date || date > page.last_date) return [];
+  const blocks: Block[] = page.busy
+    .filter((b) => b.date === date)
+    .map((b, i) => ({ id: `busy-${i}`, date: b.date, startMin: b.start_min, endMin: b.end_min }));
+  return freeSlots({
+    date,
+    durationMin,
+    place: travelMin > 0 ? 'domicilio' : 'salao',
+    travelMin,
+    settings: { hours: pageHours(page), slotStepMin: page.slot_step_min },
+    appointments: [],
+    blocks,
+    notBeforeMin: date === page.earliest_date ? page.earliest_min : undefined,
+  });
+}
+
+/** Só os dígitos, sem o 55 do Brasil (igual ao mimo_phone_key do banco). */
+export function phoneKey(text: string): string {
+  const d = text.replace(/\D/g, '');
+  return d.length >= 12 && d.startsWith('55') ? d.slice(2) : d;
+}
+
+export function isValidPhone(text: string): boolean {
+  const k = phoneKey(text);
+  return k.length === 10 || k.length === 11;
+}
+
+/** Máscara enquanto digita: (11) 91234-5678 */
+export function formatPhone(text: string): string {
+  const d = text.replace(/\D/g, '').slice(0, 11);
+  if (d.length <= 2) return d.length ? `(${d}` : '';
+  if (d.length <= 6) return `(${d.slice(0, 2)}) ${d.slice(2)}`;
+  if (d.length <= 10) return `(${d.slice(0, 2)}) ${d.slice(2, 6)}-${d.slice(6)}`;
+  return `(${d.slice(0, 2)}) ${d.slice(2, 7)}-${d.slice(7)}`;
+}
+
+/** Endereço do link: letras minúsculas, números e hífen (como no banco). */
+export function slugify(text: string, typing = false): string {
+  const s = text
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+/, '')
+    .slice(0, 40);
+  // enquanto digita, deixa o hífen do fim (a pessoa ainda vai escrever a próxima palavra)
+  return typing ? s : s.replace(/-+$/, '');
+}
+
+export function isValidSlug(slug: string): boolean {
+  return /^[a-z0-9][a-z0-9-]{1,38}[a-z0-9]$/.test(slug);
+}
+
+/** Códigos de erro do request_booking → frase para a cliente. */
+export function bookingError(code: string): string {
+  const c = code.match(/[a-z_]+/g)?.find((w) => w in ERRORS) ?? '';
+  return ERRORS[c] ?? 'Não deu para enviar agora. Confira a internet e tente de novo.';
+}
+
+const ERRORS: Record<string, string> = {
+  link_indisponivel: 'Este link de agendamento não está aberto agora.',
+  nome_invalido: 'Escreva seu nome.',
+  telefone_invalido: 'Confira o WhatsApp com DDD.',
+  texto_longo: 'O texto ficou longo demais. Resuma um pouco.',
+  servico_invalido: 'Um dos serviços mudou. Atualize a página e escolha de novo.',
+  sem_domicilio: 'Atendimento em casa não está disponível agora.',
+  regiao_invalida: 'Escolha a sua região.',
+  endereco_invalido: 'Escreva o endereço com rua, número e bairro.',
+  local_invalido: 'Escolha onde quer ser atendida.',
+  horario_indisponivel: 'Esse horário não está mais disponível. Escolha outro.',
+  horario_ocupado: 'Alguém acabou de pegar esse horário. Escolha outro.',
+  muitos_pedidos: 'Você já tem pedidos em aberto. Fale com ela pelo WhatsApp.',
+};

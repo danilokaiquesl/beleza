@@ -28,6 +28,13 @@ export default function ClienteFicha() {
             {c.instagram ? ` · @${c.instagram.replace(/^@/, '')}` : ''}
           </Text>
           {!c.active ? <Status label={`Inativa desde ${dayMonth(c.inactivatedAt ?? today())}`} tone="bad" /> : null}
+          {c.consentAt ? (
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+              <Status label={c.marketingOptIn ? 'Aceita promoções' : 'Não quer promoções'} tone={c.marketingOptIn ? 'ok' : 'neutral'} />
+              <Status label={c.photoOptIn ? 'Autorizou fotos' : 'Sem fotos nas redes'} tone={c.photoOptIn ? 'ok' : 'neutral'} />
+            </View>
+          ) : null}
+          {c.consentAt ? <Text style={T.sub}>Escolhas feitas pela cliente no link em {dayMonth(c.consentAt.slice(0, 10))}</Text> : null}
           {c.isMinor ? <Status label={`Menor de idade · responsável: ${c.guardianName || 'não informado'}`} tone="warn" /> : null}
         </View>
 

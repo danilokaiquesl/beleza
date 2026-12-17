@@ -53,9 +53,12 @@ export default function RootLayout() {
           <Stack.Screen name="lancamento" options={{ title: 'Novo lançamento', presentation: 'modal' }} />
           <Stack.Screen name="custos" options={{ title: 'Custos fixos' }} />
           <Stack.Screen name="ajustes" options={{ title: 'Ajustes e conta' }} />
+          <Stack.Screen name="link" options={{ title: 'Meu link de agendamento' }} />
         </Stack.Protected>
+        {/* link público da cliente: abre com ou sem login */}
+        <Stack.Screen name="agendar/[slug]" options={{ headerShown: false, title: 'Agendar' }} />
       </Stack>
-      {firstSync ? (
+      {firstSync && signedIn ? (
         <View style={s.overlay}>
           <EyeLogo width={56} />
           <ActivityIndicator color={C.ink} />

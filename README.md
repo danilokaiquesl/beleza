@@ -25,6 +25,11 @@ Expo Router. Banco: Supabase (Postgres) — esquema em `supabase/migrations`.
   fixas do mês (DAS do MEI entra aqui como custo fixo), lançamento manual.
 - **Ajustes**: nome do espaço, serviços (preço, tempo, cuidados pós), custos fixos.
 - **Criar**: aba reservada (conteúdo vem na próxima etapa).
+- **Link de agendamento** (`/agendar/<nome>`): a cliente escolhe um ou mais
+  serviços, vê valor e tempo somados e só horários livres (almoço, outros
+  atendimentos e deslocamento no domicílio), informa nome e WhatsApp e escolhe
+  o que autoriza (tudo desligado por padrão). O pedido cai na agenda e aparece em
+  **Hoje > Pedidos pelo link**. Ajustes em **Ajustes > Meu link de agendamento**.
 
 - **Conta**: login com e-mail e senha, Google ou Apple. Os dados ficam no
   aparelho (funciona sem internet) e são copiados para o Supabase em segundos;

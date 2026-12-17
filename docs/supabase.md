@@ -21,7 +21,9 @@ precisa ser compartilhada com ninguém.
 1. No menu da esquerda, abra **SQL Editor** > **New query**.
 2. Copie todo o conteúdo de `supabase/migrations/0001_nucleo.sql`, cole e
    clique em **Run**. Deve aparecer "Success. No rows returned".
-3. Faça o mesmo com `supabase/migrations/0002_login_sync.sql`.
+3. Faça o mesmo com cada arquivo seguinte de `supabase/migrations/`, **na ordem
+   dos números** (0002, 0003, 0004…). Cada um só precisa rodar uma vez. Ao
+   atualizar o app, rode só os arquivos novos.
 4. Confira em **Table Editor**: devem aparecer `businesses`, `clients`,
    `appointments` e as outras, todas com o selo de RLS ligado.
 
@@ -102,3 +104,27 @@ ligado".
   continuam na nuvem).
 - Cada conta só enxerga o próprio negócio (RLS no banco), e clientes nunca são
   apagadas, nem pelo banco.
+- Com o app aberto, ele confere a nuvem a cada minuto, para os pedidos do link
+  de agendamento aparecerem sozinhos.
+
+## Link de agendamento da cliente
+
+Precisa da migração `0004_link_agendamento.sql`. Cada negócio ganha um link
+(`/agendar/nome-do-espaco`), que a dona vê e ajusta em **Ajustes > Meu link de
+agendamento**.
+
+- A cliente não faz login. Ela só chama duas funções do banco: `booking_page`
+  (serviços, expediente e os intervalos ocupados, sem nome nem telefone de
+  ninguém) e `request_booking` (faz o pedido). Visitantes continuam sem acesso a
+  nenhuma tabela.
+- O pedido é conferido de novo no banco: serviços ativos, preço e tempo, dia
+  aberto, almoço, bloqueios, outros atendimentos e ida e volta no domicílio. Dois
+  pedidos ao mesmo tempo não pegam o mesmo horário.
+- Contra abuso: no máximo 20 pedidos pelo link por hora no negócio, e 3 pedidos
+  em aberto por telefone.
+- A cliente é achada pelo telefone (ou criada). As escolhas dela (promoções,
+  fotos, alergias) começam desligadas e ficam na ficha.
+- Para a cliente abrir o link de fora, o app web precisa estar publicado num
+  endereço (ex.: EAS Hosting). Coloque esse endereço em `EXPO_PUBLIC_SITE_URL`
+  para o app do celular mostrar o link certo. Enquanto isso, teste em
+  `http://localhost:8081/agendar/<seu-link>`.
