@@ -17,7 +17,7 @@ import { useMimo } from '@/store/useMimo';
 
 import { EyeLogo, Icon } from './Icon';
 import type { IconName } from './svgData';
-import { C, MAX_W, R, T } from './theme';
+import { C, MAX_W, R, T, WEB_BADGE_SPACE } from './theme';
 
 /** Tela de aba: cabeçalho com o olho + nome do espaço, sino e avatar. */
 export function TabScreen({ title, subtitle, children, action }: { title: string; subtitle?: string; children: ReactNode; action?: ReactNode }) {
@@ -61,7 +61,7 @@ export function Page({ children, footer }: { children: ReactNode; footer?: React
         <View style={st.col}>{children}</View>
       </ScrollView>
       {footer ? (
-        <SafeAreaView edges={['bottom']} style={st.footer}>
+        <SafeAreaView edges={['bottom']} style={[st.footer, { paddingBottom: 16 + WEB_BADGE_SPACE }]}>
           <View style={[st.col, { gap: 8 }]}>{footer}</View>
         </SafeAreaView>
       ) : null}

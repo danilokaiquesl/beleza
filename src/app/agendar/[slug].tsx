@@ -17,7 +17,7 @@ import {
 import { fetchBookingPage, requestBooking } from '@/lib/booking';
 import { Icon } from '@/ui/Icon';
 import { Field, Option, Pill, Segmented } from '@/ui/kit';
-import { C, MAX_W, T } from '@/ui/theme';
+import { C, MAX_W, T, WEB_BADGE_SPACE } from '@/ui/theme';
 
 // Link público de agendamento (o que a cliente vê). Sem login: lê tudo pela
 // função booking_page e pede o horário pela request_booking, que confere de
@@ -373,7 +373,7 @@ export default function AgendarCliente() {
         </View>
       </ScrollView>
 
-      <View style={s.bar}>
+      <View style={[s.bar, { paddingBottom: 16 + WEB_BADGE_SPACE }]}>
         <View style={[s.col, { gap: 8 }]}>
           {err ? (
             <Text role="alert" style={{ color: C.bad.fg, fontSize: 14 }}>
