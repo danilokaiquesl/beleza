@@ -57,6 +57,7 @@ export default function RootLayout() {
           <Stack.Screen name="estoque/[id]" options={{ title: 'Material', presentation: 'modal' }} />
           <Stack.Screen name="ajustes" options={{ title: 'Ajustes e conta' }} />
           <Stack.Screen name="link" options={{ title: 'Meu link de agendamento' }} />
+          <Stack.Screen name="google-agenda" options={{ title: 'Ver no Google Agenda' }} />
         </Stack.Protected>
         {/* link público da cliente: abre com ou sem login */}
         <Stack.Screen name="agendar/[slug]" options={{ headerShown: false, title: 'Agendar' }} />
