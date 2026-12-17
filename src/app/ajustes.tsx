@@ -1,11 +1,98 @@
 import { router } from 'expo-router';
-import { Text, View } from 'react-native';
+import { useState } from 'react';
+import { Alert, Platform, Text, View } from 'react-native';
 
 import { hhmm } from '@/domain/dates';
 import type { Weekday } from '@/domain/types';
+import { supabase, supabaseConfigured } from '@/lib/supabase';
 import { useMimo } from '@/store/useMimo';
-import { Button, Card, Field, IconBox, List, Page, Row, Section } from '@/ui/kit';
+import { signOutAndClear, syncNow, useAccount, type SyncStatus } from '@/sync/engine';
+import { Button, Card, Field, IconBox, List, Page, Row, Section, Status } from '@/ui/kit';
 import { T } from '@/ui/theme';
+
+const STATUS: Record<SyncStatus, { label: string; tone: 'ok' | 'warn' | 'bad' | 'neutral' | 'info' }> = {
+  off: { label: 'Só neste aparelho', tone: 'neutral' },
+  idle: { label: 'Salvo na nuvem', tone: 'ok' },
+  syncing: { label: 'Sincronizando…', tone: 'info' },
+  offline: { label: 'Sem internet', tone: 'warn' },
+  error: { label: 'Erro ao salvar', tone: 'bad' },
+};
+
+function confirm(title: string, msg: string, ok: string, onOk: () => void) {
+  if (Platform.OS === 'web') {
+    if (window.confirm(`${title}\n\n${msg}`)) onOk();
+    return;
+  }
+  Alert.alert(title, msg, [
+    { text: 'Cancelar', style: 'cancel' },
+    { text: ok, style: 'destructive', onPress: onOk },
+  ]);
+}
+
+function Conta() {
+  const session = useAccount((a) => a.session);
+  const status = useAccount((a) => a.status);
+  const lastSyncAt = useAccount((a) => a.lastSyncAt);
+  const error = useAccount((a) => a.error);
+  const [pw, setPw] = useState('');
+  const [pwMsg, setPwMsg] = useState<string | null>(null);
+
+  if (!supabaseConfigured) {
+    return (
+      <Section title="Conta">
+        <Card style={{ gap: 6 }}>
+          <Status label={STATUS.off.label} tone="neutral" />
+          <Text style={T.sub}>Login e cópia na nuvem ainda não foram configurados neste app. Os dados ficam só neste aparelho.</Text>
+        </Card>
+      </Section>
+    );
+  }
+  if (!session) return null;
+
+  const st = STATUS[status];
+  const when = lastSyncAt ? new Date(lastSyncAt).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) : null;
+  const provider = session.user.app_metadata?.provider;
+
+  async function changePassword() {
+    setPwMsg(null);
+    if (pw.length < 8) return setPwMsg('A senha precisa ter pelo menos 8 caracteres.');
+    const { error: e } = (await supabase?.auth.updateUser({ password: pw })) ?? {};
+    setPwMsg(e ? e.message : 'Senha trocada.');
+    if (!e) setPw('');
+  }
+
+  return (
+    <Section title="Conta">
+      <Card style={{ gap: 12 }}>
+        <View style={{ gap: 2 }}>
+          <Text style={T.body}>{session.user.email}</Text>
+          <Text style={T.sub}>Entrou com {provider === 'google' ? 'Google' : provider === 'apple' ? 'Apple' : 'e-mail e senha'}</Text>
+        </View>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+          <Status label={st.label} tone={st.tone} />
+          {when && status === 'idle' ? <Text style={T.sub}>às {when}</Text> : null}
+        </View>
+        {status === 'offline' ? <Text style={T.sub}>Tudo continua salvo no aparelho e vai para a nuvem quando a internet voltar.</Text> : null}
+        {status === 'error' && error ? <Text style={T.sub}>{error}</Text> : null}
+        <Button kind="ghost" small icon="check" label="Sincronizar agora" onPress={syncNow} disabled={status === 'syncing'} />
+      </Card>
+      {provider === 'email' ? (
+        <Card style={{ gap: 10 }}>
+          <Field label="Nova senha" value={pw} onChangeText={setPw} secureTextEntry autoComplete="new-password" />
+          {pwMsg ? <Text style={T.sub}>{pwMsg}</Text> : null}
+          <Button kind="secondary" small label="Trocar senha" onPress={changePassword} disabled={!pw} />
+        </Card>
+      ) : null}
+      <Button
+        kind="danger"
+        label="Sair da conta"
+        onPress={() =>
+          confirm('Sair da conta?', 'Os dados ficam guardados na nuvem e voltam quando você entrar de novo. Este aparelho fica sem eles.', 'Sair', signOutAndClear)
+        }
+      />
+    </Section>
+  );
+}
 
 const DAYS = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'];
 
@@ -54,7 +141,9 @@ export default function Ajustes() {
           </Card>
         </Section>
 
-        <Button kind="ghost" label="Apagar dados de teste deste aparelho" onPress={resetDemo} />
+        <Conta />
+
+        {!supabaseConfigured ? <Button kind="ghost" label="Apagar dados de teste deste aparelho" onPress={resetDemo} /> : null}
       </View>
     </Page>
   );

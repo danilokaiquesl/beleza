@@ -2,15 +2,30 @@ import { Stack } from 'expo-router/stack';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
+import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 
-import { C } from '@/ui/theme';
+import { supabaseConfigured } from '@/lib/supabase';
+import { startAccount, useAccount } from '@/sync/engine';
+import { EyeLogo } from '@/ui/Icon';
+import { C, T } from '@/ui/theme';
 
 SplashScreen.preventAutoHideAsync();
 
+startAccount();
+
 export default function RootLayout() {
+  const ready = useAccount((a) => a.ready);
+  const session = useAccount((a) => a.session);
+  const firstSync = useAccount((a) => a.firstSync);
+  // sem Supabase configurado o app roda só no aparelho, sem login
+  const signedIn = !supabaseConfigured || !!session;
+
   useEffect(() => {
-    SplashScreen.hideAsync();
-  }, []);
+    if (ready) SplashScreen.hideAsync();
+  }, [ready]);
+
+  if (!ready) return null;
+
   return (
     <>
       <StatusBar style="dark" />
@@ -24,17 +39,33 @@ export default function RootLayout() {
           contentStyle: { backgroundColor: C.bg },
         }}
       >
-        <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-        <Stack.Screen name="novo-horario" options={{ title: 'Novo horário', presentation: 'modal' }} />
-        <Stack.Screen name="atendimento/[id]" options={{ title: 'Atendimento' }} />
-        <Stack.Screen name="cliente/[id]" options={{ title: 'Cliente' }} />
-        <Stack.Screen name="cliente/editar" options={{ title: 'Cliente', presentation: 'modal' }} />
-        <Stack.Screen name="servicos/index" options={{ title: 'Serviços' }} />
-        <Stack.Screen name="servicos/[id]" options={{ title: 'Serviço', presentation: 'modal' }} />
-        <Stack.Screen name="lancamento" options={{ title: 'Novo lançamento', presentation: 'modal' }} />
-        <Stack.Screen name="custos" options={{ title: 'Custos fixos' }} />
-        <Stack.Screen name="ajustes" options={{ title: 'Ajustes e conta' }} />
+        <Stack.Protected guard={!signedIn}>
+          <Stack.Screen name="entrar" options={{ headerShown: false }} />
+        </Stack.Protected>
+        <Stack.Protected guard={signedIn}>
+          <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+          <Stack.Screen name="novo-horario" options={{ title: 'Novo horário', presentation: 'modal' }} />
+          <Stack.Screen name="atendimento/[id]" options={{ title: 'Atendimento' }} />
+          <Stack.Screen name="cliente/[id]" options={{ title: 'Cliente' }} />
+          <Stack.Screen name="cliente/editar" options={{ title: 'Cliente', presentation: 'modal' }} />
+          <Stack.Screen name="servicos/index" options={{ title: 'Serviços' }} />
+          <Stack.Screen name="servicos/[id]" options={{ title: 'Serviço', presentation: 'modal' }} />
+          <Stack.Screen name="lancamento" options={{ title: 'Novo lançamento', presentation: 'modal' }} />
+          <Stack.Screen name="custos" options={{ title: 'Custos fixos' }} />
+          <Stack.Screen name="ajustes" options={{ title: 'Ajustes e conta' }} />
+        </Stack.Protected>
       </Stack>
+      {firstSync ? (
+        <View style={s.overlay}>
+          <EyeLogo width={56} />
+          <ActivityIndicator color={C.ink} />
+          <Text style={T.sub}>Preparando seus dados…</Text>
+        </View>
+      ) : null}
     </>
   );
 }
+
+const s = StyleSheet.create({
+  overlay: { ...StyleSheet.absoluteFill, backgroundColor: C.bg, alignItems: 'center', justifyContent: 'center', gap: 16 },
+});
