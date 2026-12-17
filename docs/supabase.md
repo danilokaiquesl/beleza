@@ -21,7 +21,8 @@ precisa ser compartilhada com ninguém.
 1. No menu da esquerda, abra **SQL Editor** > **New query**.
 2. Copie todo o conteúdo de `supabase/migrations/0001_nucleo.sql`, cole e
    clique em **Run**. Deve aparecer "Success. No rows returned".
-3. Faça o mesmo com `supabase/migrations/0002_login_sync.sql`.
+3. Faça o mesmo com `supabase/migrations/0002_login_sync.sql` e depois com
+   `supabase/migrations/0003_estoque_horarios.sql`.
 4. Confira em **Table Editor**: devem aparecer `businesses`, `clients`,
    `appointments` e as outras, todas com o selo de RLS ligado.
 

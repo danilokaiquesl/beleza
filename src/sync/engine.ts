@@ -68,6 +68,7 @@ function currentData(): AppData {
     transactions: s.transactions,
     fixedCosts: s.fixedCosts,
     stock: s.stock,
+    stockMoves: s.stockMoves,
     blocks: s.blocks,
   };
 }

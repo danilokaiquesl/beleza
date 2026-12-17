@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
 import type { ReactNode } from 'react';
 import {
+  Modal,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -240,6 +241,43 @@ export function Field({ label, hint, ...props }: TextInputProps & { label: strin
   );
 }
 
+/** Liga/desliga no visual do protótipo. */
+export function Toggle({ value, onChange, label }: { value: boolean; onChange: (v: boolean) => void; label: string }) {
+  return (
+    <Pressable
+      accessibilityRole="switch"
+      accessibilityLabel={label}
+      accessibilityState={{ checked: value }}
+      onPress={() => onChange(!value)}
+      hitSlop={8}
+      style={[st.sw, { backgroundColor: value ? C.ink : '#D9D6D1' }]}
+    >
+      <View style={[st.swKnob, { left: value ? 20 : 2 }]} />
+    </Pressable>
+  );
+}
+
+/** Folha que sobe de baixo (ajuste manual, compra...). */
+export function Sheet({ visible, onClose, title, sub, children }: { visible: boolean; onClose: () => void; title: string; sub?: string; children: ReactNode }) {
+  return (
+    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
+      <View style={st.scrim}>
+        <Pressable accessibilityLabel="Fechar" style={{ flex: 1 }} onPress={onClose} />
+        <SafeAreaView edges={['bottom']} style={st.sheet}>
+          <ScrollView contentContainerStyle={[st.col, { gap: 14, padding: 16 }]} keyboardShouldPersistTaps="handled">
+            <View style={st.grab} />
+            <View style={{ gap: 4 }}>
+              <Text style={[T.title, { fontSize: 19 }]}>{title}</Text>
+              {sub ? <Text style={T.sub}>{sub}</Text> : null}
+            </View>
+            {children}
+          </ScrollView>
+        </SafeAreaView>
+      </View>
+    </Modal>
+  );
+}
+
 export function Kpis({ items }: { items: { label: string; value: string }[] }) {
   return (
     <View style={st.kpis}>
@@ -312,4 +350,10 @@ export const st = StyleSheet.create({
   kpi: { flex: 1, padding: 14, gap: 4 },
   kpiV: { fontSize: 20, fontWeight: '600', letterSpacing: -0.5, color: C.ink },
   wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  sw: { width: 44, height: 26, borderRadius: 13, flexShrink: 0 },
+  swKnob: { position: 'absolute', top: 2, width: 22, height: 22, borderRadius: 11, backgroundColor: '#fff', shadowColor: '#000', shadowOpacity: 0.15, shadowRadius: 2, shadowOffset: { width: 0, height: 1 } },
+  scrim: { flex: 1, backgroundColor: 'rgba(18,18,18,0.35)' },
+  sheet: { backgroundColor: C.surface, borderTopLeftRadius: 20, borderTopRightRadius: 20, maxHeight: '88%' },
+  grab: { alignSelf: 'center', width: 36, height: 4, borderRadius: 2, backgroundColor: '#DEDBD6' },
+  timeIn: { flex: 1, minWidth: 0, minHeight: 40, borderRadius: 10, borderWidth: 1, borderColor: '#E4E2DE', paddingHorizontal: 10, fontSize: 15, fontWeight: '500', color: C.ink, backgroundColor: C.surface, textAlign: 'center' },
 });

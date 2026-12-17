@@ -2,8 +2,8 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { Alert, Platform, Text, View } from 'react-native';
 
-import { hhmm } from '@/domain/dates';
-import type { Weekday } from '@/domain/types';
+import { DAY_NAMES, describeDay, WEEK_ORDER } from '@/domain/hours';
+import { isLow } from '@/domain/stock';
 import { supabase, supabaseConfigured } from '@/lib/supabase';
 import { useMimo } from '@/store/useMimo';
 import { signOutAndClear, syncNow, useAccount, type SyncStatus } from '@/sync/engine';
@@ -94,10 +94,10 @@ function Conta() {
   );
 }
 
-const DAYS = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'];
-
 export default function Ajustes() {
-  const { settings, updateSettings, resetDemo } = useMimo();
+  const { settings, updateSettings, resetDemo, stock } = useMimo();
+  const items = stock.filter((i) => i.active !== false);
+  const low = items.filter(isLow).length;
 
   return (
     <Page>
@@ -113,25 +113,28 @@ export default function Ajustes() {
         <Section title="Cadastros">
           <List>
             <Row first left={<IconBox name="tag" />} title="Serviços" sub="Preço, tempo, material e cuidados pós" onPress={() => router.push('/servicos')} />
+            <Row
+              left={<IconBox name="box" />}
+              title="Materiais e estoque"
+              sub={`${items.length} ${items.length === 1 ? 'item' : 'itens'} · baixa automática ${settings.autoStock === false ? 'desligada' : 'ligada'}${low ? ` · ${low} acabando` : ''}`}
+              onPress={() => router.push('/estoque')}
+            />
             <Row left={<IconBox name="clock" />} title="Custos fixos" sub="Aluguel, internet, DAS..." onPress={() => router.push('/custos')} />
           </List>
         </Section>
 
-        <Section title="Horário de trabalho">
+        <Section title="Horário de trabalho" link="Editar" onLink={() => router.push('/horarios')}>
           <List>
-            {DAYS.map((d, i) => {
-              const h = settings.hours[i as Weekday];
-              return (
-                <Row
-                  key={d}
-                  first={i === 0}
-                  title={d}
-                  sub={h ? `${hhmm(h.openMin)}–${hhmm(h.closeMin)}${h.lunchStartMin != null ? ` · almoço ${hhmm(h.lunchStartMin)}–${hhmm(h.lunchEndMin ?? h.lunchStartMin)}` : ''}` : 'Fechado'}
-                />
-              );
-            })}
+            {WEEK_ORDER.map((wd, i) => (
+              <Row
+                key={wd}
+                first={i === 0}
+                title={DAY_NAMES[wd]}
+                sub={describeDay(settings.hours[wd])}
+                onPress={() => router.push('/horarios')}
+              />
+            ))}
           </List>
-          <Text style={T.sub}>Editar horários por dia chega na próxima etapa.</Text>
         </Section>
 
         <Section title="Sinal e cancelamento">

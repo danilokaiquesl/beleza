@@ -18,9 +18,14 @@ function sample(): AppData {
   };
   return remapIds(
     {
-      settings: { ...SEED_SETTINGS, pixKey: 'mih@pix' },
+      settings: { ...SEED_SETTINGS, pixKey: 'mih@pix', autoStock: false },
       services: SEED_SERVICES,
-      stock: SEED_STOCK,
+      stock: SEED_STOCK.map((i) => ({ ...i, active: i.id !== 'st-cera' })),
+      stockMoves: [
+        { id: 'mv-1', itemId: 'st-henna', date: '2026-12-17', kind: 'baixa' as const, qty: -0.1, appointmentId: 'ag-1' },
+        { id: 'mv-2', itemId: 'st-cera', date: '2026-12-17', kind: 'compra' as const, qty: 20, cents: 1800 },
+        { id: 'mv-3', itemId: 'st-base', date: '2026-12-17', kind: 'ajuste' as const, qty: -2, reason: 'Vencido' },
+      ],
       fixedCosts: SEED_FIXED_COSTS,
       clients: [client],
       appointments: [appt],
@@ -61,6 +66,9 @@ describe('linhas do banco', () => {
     expect(back.settings).toEqual(d.settings);
     expect(back.services).toEqual(d.services);
     expect(back.appointments).toEqual(d.appointments);
+    expect(back.stock).toEqual(d.stock);
+    expect(back.stockMoves).toEqual(d.stockMoves);
+    expect(back.stockMoves[0].appointmentId).toBe(d.appointments[0].id);
     expect(back.clients[0]).toMatchObject({ name: 'Ana', allergies: 'látex', isMinor: false });
     expect(toSnapshot(back, BIZ, OWNER)).toEqual(snap);
   });
@@ -97,5 +105,27 @@ describe('diff', () => {
     expect(byTable.transactions.deletes).toHaveLength(1);
     expect(byTable.business_hours.deletes[0]).toMatchObject({ weekday: 6 });
     expect(byTable.businesses).toBeUndefined();
+  });
+
+  it('almoço mudado num dia só manda aquele dia', () => {
+    const d = sample();
+    const s1 = toSnapshot(d, BIZ, OWNER);
+    const hours = { ...d.settings.hours, 3: { ...d.settings.hours[3]!, lunchStartMin: 930, lunchEndMin: 960 } };
+    const ch = diff(s1, toSnapshot({ ...d, settings: { ...d.settings, hours } }, BIZ, OWNER));
+    expect(ch).toHaveLength(1);
+    expect(ch[0].upserts).toEqual([expect.objectContaining({ weekday: 3, lunch_start_min: 930, lunch_end_min: 960 })]);
+  });
+
+  it('movimento de estoque novo vai junto com o item', () => {
+    const d = sample();
+    const s1 = toSnapshot(d, BIZ, OWNER);
+    const item = d.stock[2];
+    const d2 = {
+      ...d,
+      stock: d.stock.map((i) => (i.id === item.id ? { ...i, qty: i.qty - 1 } : i)),
+      stockMoves: [...d.stockMoves, { id: newId(), itemId: item.id, date: '2026-12-18', kind: 'ajuste' as const, qty: -1, reason: 'Contagem' }],
+    };
+    const tables = diff(s1, toSnapshot(d2, BIZ, OWNER)).map((c) => c.def.table);
+    expect(tables).toEqual(['stock_items', 'stock_moves']);
   });
 });

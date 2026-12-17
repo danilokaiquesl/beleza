@@ -52,6 +52,9 @@ export default function RootLayout() {
           <Stack.Screen name="servicos/[id]" options={{ title: 'Serviço', presentation: 'modal' }} />
           <Stack.Screen name="lancamento" options={{ title: 'Novo lançamento', presentation: 'modal' }} />
           <Stack.Screen name="custos" options={{ title: 'Custos fixos' }} />
+          <Stack.Screen name="horarios" options={{ title: 'Dias e horários' }} />
+          <Stack.Screen name="estoque/index" options={{ title: 'Materiais e estoque' }} />
+          <Stack.Screen name="estoque/[id]" options={{ title: 'Material', presentation: 'modal' }} />
           <Stack.Screen name="ajustes" options={{ title: 'Ajustes e conta' }} />
         </Stack.Protected>
       </Stack>

@@ -7,6 +7,7 @@ import type {
   Service,
   Settings,
   StockItem,
+  StockMove,
   Transaction,
   Weekday,
 } from '@/domain/types';
@@ -36,6 +37,7 @@ export const TABLES: TableDef[] = [
   { table: 'blocks', key: ['id'] },
   { table: 'transactions', key: ['id'] },
   { table: 'fixed_costs', key: ['id'] },
+  { table: 'stock_moves', key: ['id'] },
 ];
 
 /** Linhas de cada tabela, indexadas pela chave primária. */
@@ -66,6 +68,7 @@ export function toSnapshot(data: AppData, businessId: string, ownerId: string): 
         slot_step_min: s.slotStepMin,
         deposit_percent: s.depositPercent,
         refund_notice_hours: s.refundNoticeHours,
+        auto_stock: s.autoStock !== false,
       },
     ],
     business_hours: Object.entries(s.hours)
@@ -87,6 +90,7 @@ export function toSnapshot(data: AppData, businessId: string, ownerId: string): 
       pack_price_cents: i.packPriceCents,
       qty: i.qty,
       min_qty: i.minQty,
+      active: i.active !== false,
     })),
     services: data.services.map((v) => ({
       id: v.id,
@@ -169,6 +173,17 @@ export function toSnapshot(data: AppData, businessId: string, ownerId: string): 
       due_day: c.dueDay,
       remind: c.remind,
     })),
+    stock_moves: (data.stockMoves ?? []).map((m) => ({
+      id: m.id,
+      business_id: b,
+      item_id: m.itemId,
+      date: m.date,
+      kind: m.kind,
+      qty: m.qty,
+      reason: n(m.reason),
+      cents: n(m.cents),
+      appointment_id: n(m.appointmentId),
+    })),
   };
 
   const snap: Snapshot = {};
@@ -204,6 +219,7 @@ export function fromRows(raw: Record<string, Row[]>, fallback: Settings): AppDat
         slotStepMin: num(biz.slot_step_min),
         depositPercent: num(biz.deposit_percent),
         refundNoticeHours: num(biz.refund_notice_hours),
+        autoStock: biz.auto_stock == null ? true : Boolean(biz.auto_stock),
       }
     : fallback;
 
@@ -224,11 +240,12 @@ export function fromRows(raw: Record<string, Row[]>, fallback: Settings): AppDat
   const stock: StockItem[] = (raw.stock_items ?? []).map((i) => ({
     id: String(i.id),
     name: String(i.name),
-    unit: i.unit as StockItem['unit'],
+    unit: String(i.unit),
     packQty: num(i.pack_qty),
     packPriceCents: num(i.pack_price_cents),
     qty: num(i.qty),
     minQty: num(i.min_qty),
+    active: i.active == null ? true : Boolean(i.active),
   }));
 
   const services: Service[] = (raw.services ?? []).map((v) => ({
@@ -307,7 +324,18 @@ export function fromRows(raw: Record<string, Row[]>, fallback: Settings): AppDat
     remind: Boolean(c.remind),
   }));
 
-  return { settings, stock, services, clients, appointments, blocks, transactions, fixedCosts };
+  const stockMoves: StockMove[] = (raw.stock_moves ?? []).map((m) => ({
+    id: String(m.id),
+    itemId: String(m.item_id),
+    date: String(m.date),
+    kind: m.kind as StockMove['kind'],
+    qty: num(m.qty),
+    reason: str(m.reason),
+    cents: m.cents == null ? undefined : num(m.cents),
+    appointmentId: str(m.appointment_id),
+  }));
+
+  return { settings, stock, stockMoves, services, clients, appointments, blocks, transactions, fixedCosts };
 }
 
 export interface TableChanges {
