@@ -1,3 +1,5 @@
+import { Platform } from 'react-native';
+
 // Tokens do visual v2 "pro" do protótipo.
 export const C = {
   bg: '#F7F7F5',
@@ -28,4 +30,9 @@ export const T = {
   label: { fontSize: 13, fontWeight: '500', color: C.ink2 },
 } as const;
 
-export const MAX_W = 560; // na web o app fica numa coluna central
+export const MAX_W = 560;
+
+// Na web publicada no Netlify grátis, o selo "Powered by Netlify" fica fixo no
+// canto de baixo à direita (uns 44 px de altura, 16 px da borda). As barras de
+// baixo com botão ganham esse espaço extra na web para o selo não cobrir nada.
+export const WEB_BADGE_SPACE = Platform.OS === 'web' ? 64 : 0; // na web o app fica numa coluna central
