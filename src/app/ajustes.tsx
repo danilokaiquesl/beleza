@@ -121,6 +121,7 @@ export default function Ajustes() {
             />
             <Row left={<IconBox name="clock" />} title="Custos fixos" sub="Aluguel, internet, DAS..." onPress={() => router.push('/custos')} />
             <Row left={<IconBox name="send" />} title="Meu link de agendamento" sub="A cliente marca sozinha só nos horários livres" onPress={() => router.push('/link')} />
+            <Row left={<IconBox name="cal" />} title="Ver no Google Agenda" sub="Seus atendimentos aparecem também no Google Agenda" onPress={() => router.push('/google-agenda')} />
           </List>
         </Section>
 

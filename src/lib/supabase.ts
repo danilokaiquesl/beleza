@@ -4,14 +4,10 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { AppState, Platform } from 'react-native';
 
-// Endereço e chave PÚBLICA (publishable) do projeto "projetobeleza" no Supabase.
-// A chave pública é feita para ir dentro do app: quem protege os dados é a RLS
-// do banco. NUNCA coloque a chave secreta (secret / service_role) aqui.
+import { DEFAULT_SUPABASE_URL as DEFAULT_URL, DEFAULT_SUPABASE_KEY as DEFAULT_KEY } from './supabaseDefaults';
+
 // Um .env (veja .env.example) troca o projeto; EXPO_PUBLIC_SUPABASE_URL=off
 // roda só no aparelho, sem login.
-const DEFAULT_URL = 'https://jcrizzfkfhkkkypicgdw.supabase.co';
-const DEFAULT_KEY = 'sb_publishable_UOGpowHVZCYMNY1-MrOrzQ_vcupXow4';
-
 const envUrl = process.env.EXPO_PUBLIC_SUPABASE_URL;
 const url = envUrl === 'off' ? '' : (envUrl || DEFAULT_URL).replace(/\/rest\/v1\/?$/, '').replace(/\/$/, '');
 const key = process.env.EXPO_PUBLIC_SUPABASE_KEY || DEFAULT_KEY;

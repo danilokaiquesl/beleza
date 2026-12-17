@@ -128,3 +128,25 @@ agendamento**.
   endereço (ex.: EAS Hosting). Coloque esse endereço em `EXPO_PUBLIC_SITE_URL`
   para o app do celular mostrar o link certo. Enquanto isso, teste em
   `http://localhost:8081/agendar/<seu-link>`.
+
+## Ver os atendimentos no Google Agenda
+
+Precisa da migração `0005_agenda_google.sql` e do site publicado no Netlify
+(veja [publicar-web.md](publicar-web.md)). A dona abre **Ajustes > Ver no Google
+Agenda** e toca em **Abrir no Google Agenda**.
+
+- É uma agenda **assinada por link** (formato iCal, `.ics`), não uma
+  sincronização pela API do Google. Não precisa de chave, projeto no Google Cloud
+  nem permissão especial na conta Google.
+- O link é `https://<site>/agenda/<token>.ics`. O token tem 64 letras aleatórias e
+  é o que protege a agenda; **Gerar link novo** troca o token e o antigo para de
+  funcionar na hora.
+- O site chama a função pública `calendar_feed(token)`, que devolve só horário,
+  serviços, primeiro nome da cliente (dá para trocar por "Cliente") e o endereço
+  no domicílio. Nunca telefone, alergias, observações nem valores. A montagem do
+  arquivo fica em `netlify/functions/agenda.mts` → `src/server/agendaFeed.ts`.
+- Só leitura: o que ela mudar no Google não volta para o Mimo.
+- O Google atualiza agendas assinadas no tempo dele (em geral algumas vezes por
+  dia), então uma mudança pode levar algumas horas para aparecer lá.
+- Entram atendimentos de 60 dias atrás até 1 ano para frente; desmarcados e
+  faltas saem da agenda na próxima atualização.
