@@ -44,13 +44,10 @@ Sem isso, o login com Google e os e-mails de confirmação voltariam para o
 
 ## 3. Link certo também no app do celular
 
-No navegador o link usa o próprio endereço do site. No app do celular (Expo Go),
-ele usa `EXPO_PUBLIC_SITE_URL`. Para testar no celular, crie um arquivo `.env`
-na pasta do projeto com:
-
-```
-EXPO_PUBLIC_SITE_URL=https://mimo-beleza.netlify.app
-```
+No navegador o link usa o próprio endereço do site. No app do celular ele usa
+`https://mimo-beleza.netlify.app`, que já vem no código (`src/lib/booking.ts`).
+Se um dia o site mudar de endereço, troque ali ou ponha
+`EXPO_PUBLIC_SITE_URL=https://novo-endereco` num arquivo `.env`.
 
 ## Se algo der errado
 

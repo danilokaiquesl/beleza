@@ -133,10 +133,13 @@ export async function saveLink(link: LinkSettings, zones: Zone[]) {
   }
 }
 
-/** Endereço público do link. Na web, o próprio site; no celular, o site configurado. */
+/** Site publicado no Netlify (docs/publicar-web.md). */
+const DEFAULT_SITE_URL = 'https://mimo-beleza.netlify.app';
+
+/** Endereço público do link. Na web, o próprio site; no celular, o site publicado. */
 export function publicLinkUrl(slug: string): string {
   const site =
     process.env.EXPO_PUBLIC_SITE_URL ||
-    (Platform.OS === 'web' && typeof window !== 'undefined' ? window.location.origin : 'http://localhost:8081');
+    (Platform.OS === 'web' && typeof window !== 'undefined' ? window.location.origin : DEFAULT_SITE_URL);
   return `${site.replace(/\/$/, '')}/agendar/${slug}`;
 }
