@@ -1,9 +1,11 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { randomUUID } from 'expo-crypto';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 
 import { amountDue, depositOnCancel, totalCents } from '@/domain/booking';
 import { nowMin, today } from '@/domain/dates';
+import { remapIds } from '@/domain/ids';
 import { SEED_FIXED_COSTS, SEED_SERVICES, SEED_SETTINGS, SEED_STOCK } from '@/domain/seed';
 import type {
   Appointment,
@@ -17,11 +19,12 @@ import type {
   Transaction,
 } from '@/domain/types';
 
-// Estado local (offline). A sincronização com o Supabase entra depois, com o
-// mesmo formato de dados (ver supabase/migrations).
+// Estado do app, salvo no aparelho (funciona sem internet). Com login, o
+// src/sync/engine.ts copia cada mudança para o Supabase e traz o que mudou lá.
 
-export function uid(prefix: string): string {
-  return `${prefix}-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`;
+/** Id novo (uuid, que é a chave das tabelas no Supabase). O prefixo é só legado. */
+export function uid(_prefix?: string): string {
+  return randomUUID();
 }
 
 export type NewAppointment = Omit<
@@ -68,16 +71,21 @@ interface MimoState {
   resetDemo: () => void;
 }
 
-const initial = {
-  settings: SEED_SETTINGS,
-  services: SEED_SERVICES,
-  clients: [] as Client[],
-  appointments: [] as Appointment[],
-  transactions: [] as Transaction[],
-  fixedCosts: SEED_FIXED_COSTS,
-  stock: SEED_STOCK,
-  blocks: [] as Block[],
-};
+/** Dados iniciais com ids novos: cada conta precisa de ids próprios no banco. */
+export const freshData = () =>
+  remapIds(
+    {
+      settings: SEED_SETTINGS,
+      services: SEED_SERVICES,
+      clients: [] as Client[],
+      appointments: [] as Appointment[],
+      transactions: [] as Transaction[],
+      fixedCosts: SEED_FIXED_COSTS,
+      stock: SEED_STOCK,
+      blocks: [] as Block[],
+    },
+    randomUUID,
+  );
 
 export const useMimo = create<MimoState>()(
   persist(
@@ -88,7 +96,7 @@ export const useMimo = create<MimoState>()(
       const clientName = (id: string) => get().clients.find((c) => c.id === id)?.name ?? 'Cliente';
 
       return {
-        ...initial,
+        ...freshData(),
 
         updateSettings: (patch) => set((s) => ({ settings: { ...s.settings, ...patch } })),
 
@@ -216,13 +224,18 @@ export const useMimo = create<MimoState>()(
         addBlock: (b) => set((s) => ({ blocks: [...s.blocks, { ...b, id: uid('bl') }] })),
         removeBlock: (id) => set((s) => ({ blocks: s.blocks.filter((b) => b.id !== id) })),
 
-        resetDemo: () => set({ ...initial }),
+        resetDemo: () => set(freshData()),
       };
     },
     {
       name: 'mimo-v1',
-      version: 1,
+      version: 2,
       storage: createJSONStorage(() => AsyncStorage),
+      // v1 usava ids legíveis ('ag-xyz'); o banco usa uuid.
+      migrate: (persisted, version) => {
+        const st = persisted as Partial<MimoState>;
+        return (version < 2 ? remapIds(st, randomUUID) : st) as MimoState;
+      },
     },
   ),
 );

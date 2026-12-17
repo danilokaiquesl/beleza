@@ -26,13 +26,16 @@ Expo Router. Banco: Supabase (Postgres) — esquema em `supabase/migrations`.
 - **Ajustes**: nome do espaço, serviços (preço, tempo, cuidados pós), custos fixos.
 - **Criar**: aba reservada (conteúdo vem na próxima etapa).
 
-Por enquanto os dados ficam no aparelho (AsyncStorage). A sincronização com o
-Supabase e o login vêm na próxima etapa.
+- **Conta**: login com e-mail e senha, Google ou Apple. Os dados ficam no
+  aparelho (funciona sem internet) e são copiados para o Supabase em segundos;
+  ao abrir o app, o que mudou em outro aparelho é trazido. Sem o `.env` o app
+  roda só no aparelho, sem login. Como configurar: [docs/supabase.md](docs/supabase.md).
 
 ## Rodar
 
 ```bash
 npm install
+cp .env.example .env   # opcional: login e nuvem (ver docs/supabase.md)
 npm run web        # abre no navegador
 npm start          # QR code para abrir no celular com Expo Go
 npm test           # regras de negócio (horários livres, sinal, LTV, fechamento)
@@ -45,6 +48,8 @@ npx expo lint
 ```
 src/domain/   regras de negócio puras (testadas com Vitest)
 src/store/    estado do app (Zustand, salvo no aparelho)
+src/lib/      cliente do Supabase e login
+src/sync/     sincronização aparelho ↔ Supabase (tradução para as tabelas, envio e busca)
 src/ui/       visual do protótipo v2 (tokens, componentes, ícones e logo do olho)
 src/app/      telas (Expo Router): (tabs)/ Hoje, Agenda, Clientes, Financeiro, Criar
 supabase/     esquema do banco com RLS por negócio

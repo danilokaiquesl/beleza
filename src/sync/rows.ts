@@ -1,0 +1,338 @@
+import type {
+  Appointment,
+  Block,
+  Client,
+  DayHours,
+  FixedCost,
+  Service,
+  Settings,
+  StockItem,
+  Transaction,
+  Weekday,
+} from '@/domain/types';
+import type { Collections } from '@/domain/ids';
+
+// Tradução entre o estado do app e as linhas das tabelas do Supabase
+// (supabase/migrations). Funções puras: dá pra testar sem rede.
+
+export type Row = Record<string, string | number | boolean | null>;
+
+export interface TableDef {
+  table: string;
+  /** colunas da chave primária */
+  key: string[];
+}
+
+// Ordem das chaves estrangeiras: grava de cima pra baixo, apaga de baixo pra cima.
+export const TABLES: TableDef[] = [
+  { table: 'businesses', key: ['id'] },
+  { table: 'business_hours', key: ['business_id', 'weekday'] },
+  { table: 'stock_items', key: ['id'] },
+  { table: 'services', key: ['id'] },
+  { table: 'service_materials', key: ['service_id', 'item_id'] },
+  { table: 'clients', key: ['id'] },
+  { table: 'appointments', key: ['id'] },
+  { table: 'appointment_services', key: ['appointment_id', 'service_id'] },
+  { table: 'blocks', key: ['id'] },
+  { table: 'transactions', key: ['id'] },
+  { table: 'fixed_costs', key: ['id'] },
+];
+
+/** Linhas de cada tabela, indexadas pela chave primária. */
+export type Snapshot = Record<string, Record<string, Row>>;
+
+export interface AppData extends Collections {
+  settings: Settings;
+}
+
+const n = <T>(v: T | undefined | null): T | null => (v === undefined ? null : v);
+const u = <T>(v: T | null | undefined): T | undefined => (v === null ? undefined : v);
+
+export function rowKey(def: TableDef, row: Row): string {
+  return def.key.map((k) => String(row[k])).join('|');
+}
+
+export function toSnapshot(data: AppData, businessId: string, ownerId: string): Snapshot {
+  const s = data.settings;
+  const b = businessId;
+  const rows: Record<string, Row[]> = {
+    businesses: [
+      {
+        id: b,
+        owner_id: ownerId,
+        name: s.businessName,
+        owner_name: s.ownerName,
+        pix_key: n(s.pixKey),
+        slot_step_min: s.slotStepMin,
+        deposit_percent: s.depositPercent,
+        refund_notice_hours: s.refundNoticeHours,
+      },
+    ],
+    business_hours: Object.entries(s.hours)
+      .filter((e): e is [string, DayHours] => !!e[1])
+      .map(([wd, h]) => ({
+        business_id: b,
+        weekday: Number(wd),
+        open_min: h.openMin,
+        close_min: h.closeMin,
+        lunch_start_min: n(h.lunchStartMin),
+        lunch_end_min: n(h.lunchEndMin),
+      })),
+    stock_items: data.stock.map((i) => ({
+      id: i.id,
+      business_id: b,
+      name: i.name,
+      unit: i.unit,
+      pack_qty: i.packQty,
+      pack_price_cents: i.packPriceCents,
+      qty: i.qty,
+      min_qty: i.minQty,
+    })),
+    services: data.services.map((v) => ({
+      id: v.id,
+      business_id: b,
+      name: v.name,
+      category: v.category,
+      price_cents: v.priceCents,
+      duration_min: v.durationMin,
+      aftercare: n(v.aftercare),
+      active: v.active,
+    })),
+    service_materials: data.services.flatMap((v) =>
+      v.materials.map((m) => ({ service_id: v.id, item_id: m.itemId, qty_per_use: m.qtyPerUse })),
+    ),
+    clients: data.clients.map((c) => ({
+      id: c.id,
+      business_id: b,
+      name: c.name,
+      phone: c.phone,
+      instagram: n(c.instagram),
+      birthday: n(c.birthday),
+      notes: n(c.notes),
+      allergies: n(c.allergies),
+      is_minor: c.isMinor ?? false,
+      guardian_name: n(c.guardianName),
+      active: c.active,
+      inactivated_at: n(c.inactivatedAt),
+      inactivation_reason: n(c.inactivationReason),
+      created_at: c.createdAt,
+    })),
+    appointments: data.appointments.map((a) => ({
+      id: a.id,
+      business_id: b,
+      client_id: a.clientId,
+      date: a.date,
+      start_min: a.startMin,
+      duration_min: a.durationMin,
+      place: a.place,
+      address: n(a.address),
+      travel_min: a.travelMin,
+      services_cents: a.servicesCents,
+      travel_fee_cents: a.travelFeeCents,
+      discount_cents: a.discountCents,
+      deposit_cents: a.depositCents,
+      deposit_status: a.depositStatus,
+      status: a.status,
+      arrived_at_min: n(a.arrivedAtMin),
+      finished_at_min: n(a.finishedAtMin),
+      notes: n(a.notes),
+      created_at: a.createdAt,
+    })),
+    appointment_services: data.appointments.flatMap((a) =>
+      // o mesmo serviço não se repete no banco (chave composta)
+      [...new Set(a.serviceIds)].map((sid, i) => ({ appointment_id: a.id, service_id: sid, position: i })),
+    ),
+    blocks: data.blocks.map((x) => ({
+      id: x.id,
+      business_id: b,
+      date: x.date,
+      start_min: x.startMin,
+      end_min: x.endMin,
+      reason: n(x.reason),
+    })),
+    transactions: data.transactions.map((t) => ({
+      id: t.id,
+      business_id: b,
+      date: t.date,
+      kind: t.kind,
+      category: t.category,
+      description: t.description,
+      amount_cents: t.amountCents,
+      method: n(t.method),
+      appointment_id: n(t.appointmentId),
+    })),
+    fixed_costs: data.fixedCosts.map((c) => ({
+      id: c.id,
+      business_id: b,
+      name: c.name,
+      amount_cents: c.amountCents,
+      due_day: c.dueDay,
+      remind: c.remind,
+    })),
+  };
+
+  const snap: Snapshot = {};
+  for (const def of TABLES) {
+    snap[def.table] = {};
+    for (const r of rows[def.table]) snap[def.table][rowKey(def, r)] = r;
+  }
+  return snap;
+}
+
+/** Linhas cruas vindas do banco → estado do app. */
+export function fromRows(raw: Record<string, Row[]>, fallback: Settings): AppData {
+  const biz = raw.businesses?.[0];
+  const num = (v: unknown) => Number(v);
+  const str = (v: unknown) => (v == null ? undefined : String(v));
+
+  const hours: Settings['hours'] = {};
+  for (const h of raw.business_hours ?? []) {
+    hours[num(h.weekday) as Weekday] = {
+      openMin: num(h.open_min),
+      closeMin: num(h.close_min),
+      lunchStartMin: h.lunch_start_min == null ? undefined : num(h.lunch_start_min),
+      lunchEndMin: h.lunch_end_min == null ? undefined : num(h.lunch_end_min),
+    };
+  }
+
+  const settings: Settings = biz
+    ? {
+        businessName: String(biz.name),
+        ownerName: String(biz.owner_name ?? ''),
+        pixKey: str(biz.pix_key),
+        hours,
+        slotStepMin: num(biz.slot_step_min),
+        depositPercent: num(biz.deposit_percent),
+        refundNoticeHours: num(biz.refund_notice_hours),
+      }
+    : fallback;
+
+  const materials = new Map<string, Service['materials']>();
+  for (const m of raw.service_materials ?? []) {
+    const list = materials.get(String(m.service_id)) ?? [];
+    list.push({ itemId: String(m.item_id), qtyPerUse: num(m.qty_per_use) });
+    materials.set(String(m.service_id), list);
+  }
+
+  const apptServices = new Map<string, { id: string; pos: number }[]>();
+  for (const r of raw.appointment_services ?? []) {
+    const list = apptServices.get(String(r.appointment_id)) ?? [];
+    list.push({ id: String(r.service_id), pos: num(r.position) });
+    apptServices.set(String(r.appointment_id), list);
+  }
+
+  const stock: StockItem[] = (raw.stock_items ?? []).map((i) => ({
+    id: String(i.id),
+    name: String(i.name),
+    unit: i.unit as StockItem['unit'],
+    packQty: num(i.pack_qty),
+    packPriceCents: num(i.pack_price_cents),
+    qty: num(i.qty),
+    minQty: num(i.min_qty),
+  }));
+
+  const services: Service[] = (raw.services ?? []).map((v) => ({
+    id: String(v.id),
+    name: String(v.name),
+    category: v.category as Service['category'],
+    priceCents: num(v.price_cents),
+    durationMin: num(v.duration_min),
+    materials: materials.get(String(v.id)) ?? [],
+    aftercare: str(v.aftercare),
+    active: Boolean(v.active),
+  }));
+
+  const clients: Client[] = (raw.clients ?? []).map((c) => ({
+    id: String(c.id),
+    name: String(c.name),
+    phone: String(c.phone),
+    instagram: str(c.instagram),
+    birthday: str(c.birthday),
+    notes: str(c.notes),
+    allergies: str(c.allergies),
+    isMinor: Boolean(c.is_minor),
+    guardianName: str(c.guardian_name),
+    createdAt: String(c.created_at),
+    active: Boolean(c.active),
+    inactivatedAt: str(c.inactivated_at),
+    inactivationReason: str(c.inactivation_reason),
+  }));
+
+  const appointments: Appointment[] = (raw.appointments ?? []).map((a) => ({
+    id: String(a.id),
+    clientId: String(a.client_id),
+    serviceIds: (apptServices.get(String(a.id)) ?? []).sort((x, y) => x.pos - y.pos).map((x) => x.id),
+    date: String(a.date),
+    startMin: num(a.start_min),
+    durationMin: num(a.duration_min),
+    place: a.place as Appointment['place'],
+    address: str(a.address),
+    travelMin: num(a.travel_min),
+    servicesCents: num(a.services_cents),
+    travelFeeCents: num(a.travel_fee_cents),
+    discountCents: num(a.discount_cents),
+    depositCents: num(a.deposit_cents),
+    depositStatus: a.deposit_status as Appointment['depositStatus'],
+    status: a.status as Appointment['status'],
+    arrivedAtMin: u(a.arrived_at_min as number | null),
+    finishedAtMin: u(a.finished_at_min as number | null),
+    notes: str(a.notes),
+    createdAt: String(a.created_at),
+  }));
+
+  const blocks: Block[] = (raw.blocks ?? []).map((x) => ({
+    id: String(x.id),
+    date: String(x.date),
+    startMin: num(x.start_min),
+    endMin: num(x.end_min),
+    reason: str(x.reason),
+  }));
+
+  const transactions: Transaction[] = (raw.transactions ?? []).map((t) => ({
+    id: String(t.id),
+    date: String(t.date),
+    kind: t.kind as Transaction['kind'],
+    category: String(t.category),
+    description: String(t.description ?? ''),
+    amountCents: num(t.amount_cents),
+    method: str(t.method) as Transaction['method'],
+    appointmentId: str(t.appointment_id),
+  }));
+
+  const fixedCosts: FixedCost[] = (raw.fixed_costs ?? []).map((c) => ({
+    id: String(c.id),
+    name: String(c.name),
+    amountCents: num(c.amount_cents),
+    dueDay: num(c.due_day),
+    remind: Boolean(c.remind),
+  }));
+
+  return { settings, stock, services, clients, appointments, blocks, transactions, fixedCosts };
+}
+
+export interface TableChanges {
+  def: TableDef;
+  upserts: Row[];
+  deletes: Row[];
+}
+
+const same = (a: Row, b: Row) => {
+  const ka = Object.keys(a);
+  if (ka.length !== Object.keys(b).length) return false;
+  return ka.every((k) => a[k] === b[k]);
+};
+
+/** O que mudou desde a última sincronização (prev) até agora (next). */
+export function diff(prev: Snapshot, next: Snapshot): TableChanges[] {
+  return TABLES.map((def) => {
+    const p = prev[def.table] ?? {};
+    const x = next[def.table] ?? {};
+    const upserts = Object.entries(x)
+      .filter(([k, r]) => !p[k] || !same(p[k], r))
+      .map(([, r]) => r);
+    const deletes = Object.entries(p)
+      .filter(([k]) => !x[k])
+      .map(([, r]) => r);
+    return { def, upserts, deletes };
+  }).filter((c) => c.upserts.length || c.deletes.length);
+}
