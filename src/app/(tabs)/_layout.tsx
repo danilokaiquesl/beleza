@@ -2,6 +2,7 @@ import { Tabs } from 'expo-router/js-tabs';
 
 import { Icon } from '@/ui/Icon';
 import type { IconName } from '@/ui/svgData';
+import { TabCarousel } from '@/ui/TabCarousel';
 import { C } from '@/ui/theme';
 
 const TABS: { name: string; title: string; icon: IconName }[] = [
@@ -12,9 +13,12 @@ const TABS: { name: string; title: string; icon: IconName }[] = [
   { name: 'criar', title: 'Criar', icon: 'spark' },
 ];
 
+const ICONS = Object.fromEntries(TABS.map((t) => [t.name, t.icon])) as Record<string, IconName>;
+
 export default function TabLayout() {
   return (
     <Tabs
+      tabBar={(props) => <TabCarousel {...props} icons={ICONS} />}
       screenOptions={{
         headerShown: false,
         tabBarActiveTintColor: C.ink,
