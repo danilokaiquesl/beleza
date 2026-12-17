@@ -1,0 +1,16 @@
+# Publicação do app web no Netlify (veja docs/publicar-web.md).
+# A cada push na main, o Netlify roda o build e publica a pasta dist.
+[build]
+  command = "npx expo export -p web"
+  publish = "dist"
+
+[build.environment]
+  NODE_VERSION = "22"
+
+# O app web é uma página só (web.output "single" no app.json): qualquer
+# endereço, como /agendar/mihmakeups, abre o index.html e o Expo Router
+# mostra a tela certa.
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200

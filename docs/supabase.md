@@ -54,7 +54,7 @@ O app já vem ligado ao projeto `projetobeleza` (endereço e chave pública em
 
 Já vem ligado. Em **Authentication** > **URL Configuration**:
 
-- **Site URL**: `http://localhost:8081` por enquanto (depois, o endereço do app na web).
+- **Site URL**: `http://localhost:8081` por enquanto (depois, o endereço do app na web: veja [publicar-web.md](publicar-web.md)).
 - **Redirect URLs**, adicione:
   - `mimo://**` (app instalado)
   - `exp://**` (testes com o Expo Go)
