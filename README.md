@@ -47,6 +47,11 @@ npm run typecheck
 npx expo lint
 ```
 
+## Publicar na web
+
+O app web é publicado no Netlify a cada push na `main` (`netlify.toml`).
+Passo a passo da primeira vez: [docs/publicar-web.md](docs/publicar-web.md).
+
 ## Organização
 
 ```
