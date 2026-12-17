@@ -100,11 +100,31 @@ export interface FixedCost {
 export interface StockItem {
   id: ID;
   name: string;
-  unit: 'ml' | 'g' | 'un';
-  packQty: number; // quanto vem na embalagem
-  packPriceCents: Cents; // quanto pagou na embalagem
+  /** como ela conta: 'doses', 'folhas', 'pares', 'ml', 'g', 'un'... */
+  unit: string;
+  packQty: number; // quanto vem na embalagem (na unidade do item)
+  packPriceCents: Cents; // quanto pagou na embalagem (última compra)
   qty: number; // quanto tem agora
   minQty: number; // avisa quando ficar abaixo
+  /** "excluir" material = inativar: o histórico de baixas continua */
+  active?: boolean;
+}
+
+export type StockMoveKind = 'baixa' | 'compra' | 'ajuste';
+
+/** Toda entrada ou saída de material fica registrada (aba Baixas). */
+export interface StockMove {
+  id: ID;
+  itemId: ID;
+  date: ISODate;
+  kind: StockMoveKind;
+  /** positivo entra, negativo sai (na unidade do item) */
+  qty: number;
+  /** ajuste manual: perda, vencido, contagem... */
+  reason?: string;
+  /** compra: quanto pagou */
+  cents?: Cents;
+  appointmentId?: ID;
 }
 
 export interface DayHours {
@@ -130,4 +150,6 @@ export interface Settings {
   depositPercent: number; // sinal opcional, descontado no final
   refundNoticeHours: number; // desmarcou com essa antecedência: devolve o sinal
   pixKey?: string;
+  /** desconta os materiais ao finalizar um atendimento (padrão: ligado) */
+  autoStock?: boolean;
 }

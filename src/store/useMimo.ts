@@ -6,6 +6,7 @@ import { createJSONStorage, persist } from 'zustand/middleware';
 import { amountDue, depositOnCancel, totalCents } from '@/domain/booking';
 import { nowMin, today } from '@/domain/dates';
 import { remapIds } from '@/domain/ids';
+import { addQty, materialsFor } from '@/domain/stock';
 import { SEED_FIXED_COSTS, SEED_SERVICES, SEED_SETTINGS, SEED_STOCK } from '@/domain/seed';
 import type {
   Appointment,
@@ -16,6 +17,7 @@ import type {
   Service,
   Settings,
   StockItem,
+  StockMove,
   Transaction,
 } from '@/domain/types';
 
@@ -40,6 +42,7 @@ interface MimoState {
   transactions: Transaction[];
   fixedCosts: FixedCost[];
   stock: StockItem[];
+  stockMoves: StockMove[];
   blocks: Block[];
 
   updateSettings: (patch: Partial<Settings>) => void;
@@ -65,6 +68,14 @@ interface MimoState {
   removeTransaction: (id: string) => void;
   saveFixedCost: (c: FixedCost) => void;
   removeFixedCost: (id: string) => void;
+  saveStockItem: (i: StockItem) => void;
+  /** "Excluir" material = inativar e tirar dos serviços (as baixas antigas ficam) */
+  archiveStockItem: (id: string) => void;
+  /** Compra: soma no estoque, atualiza o preço da embalagem e (se quiser) lança a saída no Financeiro */
+  buyStock: (p: { itemId: string; qty: number; cents: number; toFinance: boolean }) => void;
+  /** Ajuste manual (perda, vencido, contagem...) */
+  adjustStock: (itemId: string, delta: number, reason: string) => void;
+
   addBlock: (b: Omit<Block, 'id'>) => void;
   removeBlock: (id: string) => void;
 
@@ -82,6 +93,7 @@ export const freshData = () =>
       transactions: [] as Transaction[],
       fixedCosts: SEED_FIXED_COSTS,
       stock: SEED_STOCK,
+      stockMoves: [] as StockMove[],
       blocks: [] as Block[],
     },
     randomUUID,
@@ -170,18 +182,22 @@ export const useMimo = create<MimoState>()(
               appointmentId: id,
             });
           }
-          const uses = new Map<string, number>();
-          for (const sid of a.serviceIds) {
-            const svc = get().services.find((x) => x.id === sid);
-            for (const m of svc?.materials ?? []) uses.set(m.itemId, (uses.get(m.itemId) ?? 0) + m.qtyPerUse);
-          }
-          if (uses.size) {
-            set((s) => ({
-              stock: s.stock.map((it) =>
-                uses.has(it.id) ? { ...it, qty: Math.max(0, +(it.qty - (uses.get(it.id) ?? 0)).toFixed(3)) } : it,
-              ),
-            }));
-          }
+          if (get().settings.autoStock === false) return;
+          const uses = materialsFor(get().services, a.serviceIds);
+          const items = get().stock.filter((it) => uses.has(it.id));
+          if (!items.length) return;
+          const moves: StockMove[] = items.map((it) => ({
+            id: uid('mv'),
+            itemId: it.id,
+            date: today(),
+            kind: 'baixa',
+            qty: -(uses.get(it.id) ?? 0),
+            appointmentId: id,
+          }));
+          set((s) => ({
+            stock: s.stock.map((it) => (uses.has(it.id) ? addQty(it, -(uses.get(it.id) ?? 0)) : it)),
+            stockMoves: [...s.stockMoves, ...moves],
+          }));
         },
 
         markNoShow: (id) => {
@@ -220,6 +236,50 @@ export const useMimo = create<MimoState>()(
               : [...s.fixedCosts, c],
           })),
         removeFixedCost: (id) => set((s) => ({ fixedCosts: s.fixedCosts.filter((c) => c.id !== id) })),
+
+        saveStockItem: (item) =>
+          set((s) => ({
+            stock: s.stock.some((x) => x.id === item.id)
+              ? s.stock.map((x) => (x.id === item.id ? item : x))
+              : [...s.stock, item],
+          })),
+        archiveStockItem: (id) =>
+          set((s) => ({
+            stock: s.stock.map((x) => (x.id === id ? { ...x, active: false } : x)),
+            services: s.services.map((v) =>
+              v.materials.some((m) => m.itemId === id) ? { ...v, materials: v.materials.filter((m) => m.itemId !== id) } : v,
+            ),
+          })),
+        buyStock: ({ itemId, qty, cents, toFinance }) => {
+          const it = get().stock.find((x) => x.id === itemId);
+          if (!it || qty <= 0) return;
+          set((s) => ({
+            stock: s.stock.map((x) =>
+              x.id === itemId ? { ...addQty(x, qty), packQty: qty, packPriceCents: cents, active: true } : x,
+            ),
+            stockMoves: [...s.stockMoves, { id: uid('mv'), itemId, date: today(), kind: 'compra', qty, cents }],
+          }));
+          if (toFinance && cents > 0) {
+            get().addTransaction({
+              date: today(),
+              kind: 'saida',
+              category: 'material',
+              description: `${it.name} · ${String(qty).replace('.', ',')} ${it.unit}`,
+              amountCents: cents,
+            });
+          }
+        },
+        adjustStock: (itemId, delta, reason) => {
+          const it = get().stock.find((x) => x.id === itemId);
+          if (!it || !delta) return;
+          // não deixa o registro dizer que tirou mais do que tinha
+          const real = Math.max(delta, -it.qty);
+          if (!real) return;
+          set((s) => ({
+            stock: s.stock.map((x) => (x.id === itemId ? addQty(x, real) : x)),
+            stockMoves: [...s.stockMoves, { id: uid('mv'), itemId, date: today(), kind: 'ajuste', qty: real, reason }],
+          }));
+        },
 
         addBlock: (b) => set((s) => ({ blocks: [...s.blocks, { ...b, id: uid('bl') }] })),
         removeBlock: (id) => set((s) => ({ blocks: s.blocks.filter((b) => b.id !== id) })),
