@@ -1,0 +1,65 @@
+import { router, useLocalSearchParams } from 'expo-router';
+import { useState } from 'react';
+import { Text, View } from 'react-native';
+
+import { today } from '@/domain/dates';
+import type { Client } from '@/domain/types';
+import { uid, useMimo } from '@/store/useMimo';
+import { Button, Field, Page, Segmented } from '@/ui/kit';
+import { T } from '@/ui/theme';
+
+export default function EditarCliente() {
+  const { id } = useLocalSearchParams<{ id?: string }>();
+  const { clients, saveClient } = useMimo();
+  const existing = clients.find((c) => c.id === id);
+  const [c, setC] = useState<Client>(
+    existing ?? { id: uid('cl'), name: '', phone: '', createdAt: today(), active: true },
+  );
+  const set = (patch: Partial<Client>) => setC((x) => ({ ...x, ...patch }));
+  const phoneOk = c.phone.replace(/\D/g, '').length >= 10;
+  const ok = c.name.trim().length > 1 && phoneOk;
+
+  const save = () => {
+    saveClient({ ...c, name: c.name.trim() });
+    router.back();
+  };
+
+  return (
+    <Page footer={<Button label="Salvar" onPress={save} disabled={!ok} />}>
+      <View style={{ gap: 18 }}>
+        <Field label="Nome" value={c.name} onChangeText={(name) => set({ name })} placeholder="Nome e sobrenome" autoFocus={!existing} />
+        <Field
+          label="WhatsApp"
+          value={c.phone}
+          onChangeText={(phone) => set({ phone })}
+          placeholder="(11) 90000-0000"
+          keyboardType="phone-pad"
+          hint={c.phone && !phoneOk ? 'Coloque o DDD e o número' : undefined}
+        />
+        <Field label="Instagram (opcional)" value={c.instagram ?? ''} onChangeText={(instagram) => set({ instagram })} placeholder="@usuario" autoCapitalize="none" />
+        <Field label="Aniversário (opcional)" value={c.birthday ?? ''} onChangeText={(birthday) => set({ birthday })} placeholder="AAAA-MM-DD" />
+        <Field
+          label="Alergias ou sensibilidade (opcional)"
+          value={c.allergies ?? ''}
+          onChangeText={(allergies) => set({ allergies })}
+          hint="Dado sensível: só aparece na ficha dela."
+        />
+        <View style={{ gap: 8 }}>
+          <Text style={T.label}>Menor de idade?</Text>
+          <Segmented<'nao' | 'sim'>
+            value={c.isMinor ? 'sim' : 'nao'}
+            onChange={(v) => set({ isMinor: v === 'sim' })}
+            options={[
+              { value: 'nao', label: 'Não' },
+              { value: 'sim', label: 'Sim' },
+            ]}
+          />
+        </View>
+        {c.isMinor ? (
+          <Field label="Nome do responsável" value={c.guardianName ?? ''} onChangeText={(guardianName) => set({ guardianName })} />
+        ) : null}
+        <Field label="Observações" value={c.notes ?? ''} onChangeText={(notes) => set({ notes })} multiline />
+      </View>
+    </Page>
+  );
+}
