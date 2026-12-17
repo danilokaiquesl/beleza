@@ -259,4 +259,10 @@ export function startAccount() {
   AppState.addEventListener('change', (state) => {
     if (state === 'active' && meta && useAccount.getState().session) syncNow();
   });
+
+  // pedidos que chegam pelo link de agendamento: confere a cada minuto com o app aberto
+  setInterval(() => {
+    const acc = useAccount.getState();
+    if (AppState.currentState === 'active' && meta && acc.session && acc.status === 'idle' && !acc.firstSync) syncNow();
+  }, 60_000);
 }

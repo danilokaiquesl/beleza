@@ -273,6 +273,12 @@ export function fromRows(raw: Record<string, Row[]>, fallback: Settings): AppDat
     active: Boolean(c.active),
     inactivatedAt: str(c.inactivated_at),
     inactivationReason: str(c.inactivation_reason),
+    // colunas do link de agendamento (0004): só leitura, o app não envia
+    ...(c.source === 'link' && { source: 'link' as const }),
+    ...(c.marketing_opt_in != null && { marketingOptIn: Boolean(c.marketing_opt_in) }),
+    ...(c.photo_opt_in != null && { photoOptIn: Boolean(c.photo_opt_in) }),
+    ...(c.health_consent != null && { healthConsent: Boolean(c.health_consent) }),
+    ...(c.consent_at != null && { consentAt: String(c.consent_at) }),
   }));
 
   const appointments: Appointment[] = (raw.appointments ?? []).map((a) => ({
@@ -295,6 +301,7 @@ export function fromRows(raw: Record<string, Row[]>, fallback: Settings): AppDat
     finishedAtMin: u(a.finished_at_min as number | null),
     notes: str(a.notes),
     createdAt: String(a.created_at),
+    ...(a.source === 'link' && { source: 'link' as const }),
   }));
 
   const blocks: Block[] = (raw.blocks ?? []).map((x) => ({

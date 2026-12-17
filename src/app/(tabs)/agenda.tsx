@@ -66,7 +66,7 @@ export default function Agenda() {
                   first={i === 0}
                   left={<Avatar name={name(a.clientId)} />}
                   title={`${timeRange(a)} · ${name(a.clientId)}`}
-                  sub={`${serviceNames(a, services)} · ${STATUS[a.status].label}${a.place === 'domicilio' ? ` · domicílio (+${a.travelMin} min ida e volta)` : ''}`}
+                  sub={`${a.source === 'link' ? 'Pelo link · ' : ''}${serviceNames(a, services)} · ${STATUS[a.status].label}${a.place === 'domicilio' ? ` · domicílio (+${a.travelMin} min ida e volta)` : ''}`}
                   onPress={() => router.push(`/atendimento/${a.id}`)}
                 />
               ))}

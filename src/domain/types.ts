@@ -38,6 +38,12 @@ export interface Client {
   active: boolean;
   inactivatedAt?: ISODate;
   inactivationReason?: string;
+  // Vindos do link de agendamento (só a cliente muda; o app só lê)
+  source?: 'link';
+  marketingOptIn?: boolean; // aceitou promoções pelo WhatsApp
+  photoOptIn?: boolean; // autorizou fotos do resultado nas redes
+  healthConsent?: boolean; // aceitou guardar alergias (dado sensível)
+  consentAt?: string; // quando respondeu (ISO)
 }
 
 export type Place = 'salao' | 'domicilio';
@@ -74,6 +80,8 @@ export interface Appointment {
   finishedAtMin?: number;
   notes?: string;
   createdAt: ISODate;
+  /** 'link' = a cliente pediu pelo link de agendamento (o app só lê) */
+  source?: 'link';
 }
 
 export type TxKind = 'entrada' | 'saida';

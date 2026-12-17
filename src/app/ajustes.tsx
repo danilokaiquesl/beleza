@@ -120,6 +120,7 @@ export default function Ajustes() {
               onPress={() => router.push('/estoque')}
             />
             <Row left={<IconBox name="clock" />} title="Custos fixos" sub="Aluguel, internet, DAS..." onPress={() => router.push('/custos')} />
+            <Row left={<IconBox name="send" />} title="Meu link de agendamento" sub="A cliente marca sozinha só nos horários livres" onPress={() => router.push('/link')} />
           </List>
         </Section>
 

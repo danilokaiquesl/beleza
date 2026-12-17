@@ -3,11 +3,11 @@ import { Linking, Text, View } from 'react-native';
 
 import { amountDue } from '@/domain/booking';
 import { whatsappLink, whoToCall, winBackMessage } from '@/domain/clients';
-import { longDay, monthKey, today } from '@/domain/dates';
+import { dayMonth, longDay, monthKey, today } from '@/domain/dates';
 import { monthSummary } from '@/domain/finance';
 import { brl } from '@/domain/money';
 import { useMimo } from '@/store/useMimo';
-import { byTime, serviceNames, STATUS, timeRange } from '@/ui/appt';
+import { byTime, DEPOSIT, serviceNames, STATUS, timeRange } from '@/ui/appt';
 import { Avatar, Button, Card, Empty, IconBox, Kpis, List, Row, Section, Status, TabScreen } from '@/ui/kit';
 import { T } from '@/ui/theme';
 
@@ -19,9 +19,14 @@ export default function Hoje() {
     .filter((a) => a.status !== 'concluido' && a.status !== 'faltou')
     .reduce((s, a) => s + amountDue(a), 0);
   const month = monthSummary(transactions, monthKey(day));
-  const calls = whoToCall(clients, appointments, day, 3);
+  // quem recusou promoções pelo link não entra na reconquista (LGPD)
+  const calls = whoToCall(clients.filter((c) => !c.consentAt || c.marketingOptIn), appointments, day, 3);
   const name = (id: string) => clients.find((c) => c.id === id)?.name ?? 'Cliente';
   const firstSteps = clients.length === 0;
+  // pedidos que chegaram pelo link e ainda não foram confirmados
+  const requests = appointments
+    .filter((a) => a.source === 'link' && a.status === 'agendado' && a.date >= day)
+    .sort(byTime);
 
   return (
     <TabScreen
@@ -44,6 +49,24 @@ export default function Hoje() {
             <Row left={<IconBox name="user" />} title="Cadastre a primeira cliente" sub="Só nome e WhatsApp já bastam" onPress={() => router.push('/cliente/editar')} />
             <Row left={<IconBox name="cal" />} title="Marque um horário" sub="O app só mostra horários que cabem" onPress={() => router.push('/novo-horario')} />
           </List>
+        </Section>
+      ) : null}
+
+      {requests.length ? (
+        <Section title="Pedidos pelo link">
+          <List>
+            {requests.map((a, i) => (
+              <Row
+                key={a.id}
+                first={i === 0}
+                left={<Avatar name={name(a.clientId)} />}
+                title={`${name(a.clientId)} · ${dayMonth(a.date)} ${timeRange(a)}`}
+                sub={`${serviceNames(a, services)}${a.place === 'domicilio' ? ' · domicílio' : ''}${a.depositCents > 0 ? ` · ${DEPOSIT[a.depositStatus].toLowerCase()}` : ''}`}
+                onPress={() => router.push(`/atendimento/${a.id}`)}
+              />
+            ))}
+          </List>
+          <Text style={T.sub}>Confirme com a cliente pelo WhatsApp no atendimento.</Text>
         </Section>
       ) : null}
 
