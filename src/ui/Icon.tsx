@@ -9,7 +9,7 @@ export function Icon({ name, size = 22, color = C.ink, stroke = 1.7 }: { name: I
   return <SvgXml xml={xml} width={size} height={size} color={color} />;
 }
 
-/** Logo do Mimo: um olho com cílios que pisca ao abrir a tela. */
+/** Logo do Mimo: olho com sobrancelha e cílios longos com rímel, que pisca ao abrir a tela. */
 export function EyeLogo({
   width = 36,
   color = C.ink,
@@ -35,7 +35,7 @@ export function EyeLogo({
       clearTimeout(t2);
     };
   }, [blink, blinkAt, shutFor]);
-  const height = Math.round((width * 32) / 48);
-  const xml = `<svg width="${width}" height="${height}" viewBox="0 -2 48 32" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">${shut ? EYE_SHUT : EYE_OPEN}</svg>`;
+  const height = Math.round((width * 54) / 66);
+  const xml = `<svg width="${width}" height="${height}" viewBox="0 -9 66 54" fill="currentColor">${shut ? EYE_SHUT : EYE_OPEN}</svg>`;
   return <SvgXml xml={xml} width={width} height={height} color={color} />;
 }

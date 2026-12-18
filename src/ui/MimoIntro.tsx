@@ -70,7 +70,7 @@ export function MimoIntro({ onDone }: { onDone: () => void }) {
     <Animated.View style={[s.root, { opacity: fade }]} pointerEvents={gone ? 'none' : 'auto'}>
       <Pressable style={s.tap} onPress={finish} accessibilityRole="button" accessibilityLabel="Meu mimo. Toque para entrar">
         <Animated.View style={eyeStyle}>
-          <EyeLogo width={84} blinkAt={BLINK} shutFor={SHUT} />
+          <EyeLogo width={128} blinkAt={BLINK} shutFor={SHUT} />
         </Animated.View>
         <View style={s.words}>
           <Animated.Text style={[s.word, oldText]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
