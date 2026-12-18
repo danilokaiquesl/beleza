@@ -16,7 +16,7 @@ import {
 
 const rule = { perKmCents: 150, minFeeCents: 1000, roundTrip: true, maxKm: 30 };
 
-// Os números esperados são os mesmos que o banco devolve (0006_deslocamento_km.sql).
+// Os números esperados são os mesmos que o banco devolve (0007_deslocamento_km.sql).
 describe('deslocamento por km', () => {
   it('linha reta entre dois pontos', () => {
     // Praça da Sé → Vila Mariana, ~4,8 km

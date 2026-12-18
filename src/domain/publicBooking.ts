@@ -51,7 +51,7 @@ export interface PublicPage {
     lunch_start_min: number | null;
     lunch_end_min: number | null;
   }[];
-  /** Como cobra o domicílio. Ausente em bancos sem a migração 0006 (= por região). */
+  /** Como cobra o domicílio. Ausente em bancos sem a migração 0007 (= por região). */
   travel?: PublicTravel;
   zones: PublicZone[];
   busy: { date: ISODate; start_min: number; end_min: number }[];

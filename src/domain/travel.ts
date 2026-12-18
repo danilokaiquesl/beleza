@@ -3,7 +3,7 @@ import type { Cents } from './types';
 // Deslocamento a domicílio cobrado por km: a dona diz quanto vale o km, a
 // taxa mínima, se cobra ida e volta e até onde vai. O link calcula a distância
 // do espaço até o endereço da cliente e mostra a taxa antes do pedido.
-// O banco (supabase/migrations/0006) refaz as mesmas contas: mudou aqui,
+// O banco (supabase/migrations/0007) refaz as mesmas contas: mudou aqui,
 // muda lá também (mimo_km_fee, mimo_km_travel_min, mimo_plausible_km).
 
 export interface LatLng {

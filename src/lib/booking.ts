@@ -61,7 +61,7 @@ export async function requestBooking(r: BookingRequest): Promise<BookingResult> 
     p_photos: r.photos,
     p_health: r.health ?? null,
     p_notes: r.notes ?? null,
-    // só manda quando tem: assim o pedido no espaço funciona até sem a migração 0006
+    // só manda quando tem: assim o pedido no espaço funciona até sem a migração 0007
     ...(r.lat != null && r.lng != null && { p_lat: r.lat, p_lng: r.lng, p_km: r.km ?? null }),
   });
   if (error) throw new Error(errorText(error));
@@ -80,7 +80,7 @@ export interface LinkSettings {
   min_notice_min: number;
   address: string | null;
   about: string | null;
-  // deslocamento por km (migração 0006)
+  // deslocamento por km (migração 0007)
   travel_mode: 'regiao' | 'km';
   km_fee_cents: Cents;
   km_min_fee_cents: Cents;
@@ -104,7 +104,7 @@ const KM_DEFAULTS = {
   base_label: null,
 } as const;
 
-/** Banco ainda sem a migração 0006 (as colunas de km não existem). */
+/** Banco ainda sem a migração 0007 (as colunas de km não existem). */
 let noKmColumns = false;
 export function kmAvailable() {
   return !noKmColumns;
@@ -123,7 +123,7 @@ export async function loadLink(): Promise<{ link: LinkSettings; zones: Zone[] } 
     .from('booking_links')
     .select(`${LINK_COLS}, ${KM_COLS}`)
     .limit(1);
-  // sem a 0006 a leitura das colunas novas falha: lê só as antigas
+  // sem a 0007 a leitura das colunas novas falha: lê só as antigas
   if (res.error && /travel_mode|km_|base_l/.test(res.error.message)) {
     noKmColumns = true;
     res = await db().from('booking_links').select(LINK_COLS).limit(1);

@@ -131,7 +131,7 @@ agendamento**.
 
 ## Taxa de deslocamento por km
 
-Precisa da migração `0006_deslocamento_km.sql`. Em **Ajustes > Meu link de
+Precisa da migração `0007_deslocamento_km.sql`. Em **Ajustes > Meu link de
 agendamento > Atendimento em casa**, a dona escolhe **Por km** (ou continua
 **Por região**), marca de onde sai (pelo endereço do espaço ou "Estou no espaço
 agora") e diz o valor do km, se cobra ida e volta, a taxa mínima e até quantos
