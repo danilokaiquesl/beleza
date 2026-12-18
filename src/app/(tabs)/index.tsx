@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
 import { Linking, Text, View } from 'react-native';
 
+import { blockRange, blockTitle } from '@/domain/blocks';
 import { amountDue } from '@/domain/booking';
 import { whatsappLink, whoToCall, winBackMessage } from '@/domain/clients';
 import { dayMonth, longDay, monthKey, today } from '@/domain/dates';
@@ -12,9 +13,10 @@ import { Avatar, Button, Card, Empty, IconBox, Kpis, List, Row, Section, Status,
 import { T } from '@/ui/theme';
 
 export default function Hoje() {
-  const { appointments, clients, services, transactions, settings } = useMimo();
+  const { appointments, clients, services, transactions, settings, blocks } = useMimo();
   const day = today();
   const todays = appointments.filter((a) => a.date === day && a.status !== 'desmarcado').sort(byTime);
+  const todayBlocks = blocks.filter((b) => b.date === day).sort((a, b) => a.startMin - b.startMin);
   const toReceive = todays
     .filter((a) => a.status !== 'concluido' && a.status !== 'faltou')
     .reduce((s, a) => s + amountDue(a), 0);
@@ -71,21 +73,28 @@ export default function Hoje() {
       ) : null}
 
       <Section title="Agenda de hoje" link="Ver agenda" onLink={() => router.navigate('/agenda')}>
-        {todays.length === 0 ? (
+        {todays.length === 0 && todayBlocks.length === 0 ? (
           <Empty text="Nenhum horário hoje. Que tal chamar alguém da lista abaixo?" />
         ) : (
           <List>
-            {todays.map((a, i) => (
-              <Row
-                key={a.id}
-                first={i === 0}
-                left={<Avatar name={name(a.clientId)} />}
-                title={`${timeRange(a)} · ${name(a.clientId)}`}
-                sub={`${serviceNames(a, services)}${a.place === 'domicilio' ? ' · domicílio' : ''}`}
-                onPress={() => router.push(`/atendimento/${a.id}`)}
-                chevron={false}
-              />
-            ))}
+            {[
+              ...todays.map((a) => ({ at: a.startMin, key: a.id, el: (first: boolean) => (
+                <Row
+                  key={a.id}
+                  first={first}
+                  left={<Avatar name={name(a.clientId)} />}
+                  title={`${timeRange(a)} · ${name(a.clientId)}`}
+                  sub={`${serviceNames(a, services)}${a.place === 'domicilio' ? ' · domicílio' : ''}`}
+                  onPress={() => router.push(`/atendimento/${a.id}`)}
+                  chevron={false}
+                />
+              ) })),
+              ...todayBlocks.map((b) => ({ at: b.startMin, key: b.id, el: (first: boolean) => (
+                <Row key={b.id} first={first} left={<IconBox name="ban" />} title={`${blockRange(b)} · ${blockTitle(b)}`} sub="Compromisso seu" />
+              ) })),
+            ]
+              .sort((x, y) => x.at - y.at)
+              .map((x, i) => x.el(i === 0))}
           </List>
         )}
         {todays.length > 0 ? (

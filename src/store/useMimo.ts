@@ -77,6 +77,7 @@ interface MimoState {
   adjustStock: (itemId: string, delta: number, reason: string) => void;
 
   addBlock: (b: Omit<Block, 'id'>) => void;
+  updateBlock: (id: string, patch: Partial<Omit<Block, 'id'>>) => void;
   removeBlock: (id: string) => void;
 
   resetDemo: () => void;
@@ -282,6 +283,7 @@ export const useMimo = create<MimoState>()(
         },
 
         addBlock: (b) => set((s) => ({ blocks: [...s.blocks, { ...b, id: uid('bl') }] })),
+        updateBlock: (id, patch) => set((s) => ({ blocks: s.blocks.map((b) => (b.id === id ? { ...b, ...patch } : b)) })),
         removeBlock: (id) => set((s) => ({ blocks: s.blocks.filter((b) => b.id !== id) })),
 
         resetDemo: () => set(freshData()),

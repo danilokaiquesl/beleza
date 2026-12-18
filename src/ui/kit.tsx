@@ -13,6 +13,8 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { hhmm } from '@/domain/dates';
+import { parseTime } from '@/domain/hours';
 import { useMimo } from '@/store/useMimo';
 
 import { EyeLogo, Icon } from './Icon';
@@ -238,6 +240,26 @@ export function Field({ label, hint, ...props }: TextInputProps & { label: strin
       <TextInput placeholderTextColor={C.faint} {...props} style={[st.input, props.multiline && { minHeight: 88, paddingTop: 12, textAlignVertical: 'top' }]} />
       {hint ? <Text style={T.sub}>{hint}</Text> : null}
     </View>
+  );
+}
+
+/** Caixa de hora "14:00": aceita 14, 1430 ou 14h30 e arruma ao sair. */
+export function TimeField({ value, onChange, label }: { value: string; onChange: (t: string) => void; label: string }) {
+  const bad = parseTime(value) == null;
+  return (
+    <TextInput
+      accessibilityLabel={label}
+      value={value}
+      onChangeText={onChange}
+      onBlur={() => {
+        const m = parseTime(value);
+        if (m != null) onChange(hhmm(m));
+      }}
+      inputMode="numeric"
+      maxLength={5}
+      selectTextOnFocus
+      style={[st.timeIn, bad && { borderColor: C.bad.fg }]}
+    />
   );
 }
 
