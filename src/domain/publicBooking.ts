@@ -111,9 +111,11 @@ export function isValidPhone(text: string): boolean {
   return k.length === 10 || k.length === 11;
 }
 
-/** Máscara enquanto digita: (11) 91234-5678 */
+/** Máscara enquanto digita: (11) 91234-5678. Aceita colar com +55 na frente. */
 export function formatPhone(text: string): string {
-  const d = text.replace(/\D/g, '').slice(0, 11);
+  let d = text.replace(/\D/g, '');
+  if (/^\s*\+\s*55/.test(text) || (d.length > 11 && d.startsWith('55'))) d = d.slice(2);
+  d = d.slice(0, 11);
   if (d.length <= 2) return d.length ? `(${d}` : '';
   if (d.length <= 6) return `(${d.slice(0, 2)}) ${d.slice(2)}`;
   if (d.length <= 10) return `(${d.slice(0, 2)}) ${d.slice(2, 6)}-${d.slice(6)}`;

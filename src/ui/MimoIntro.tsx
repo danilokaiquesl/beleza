@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, Platform, Pressable, StyleSheet, View } from 'react-native';
 
 import { EyeLogo } from './Icon';
+import { EASE, useReducedMotion } from './motion';
 import { C } from './theme';
 
 // Abertura do app: o olho aparece aberto com "Me mimei", pisca e, na piscada,
@@ -11,12 +12,15 @@ const BLINK = 1350; // olho fecha
 const SHUT = 190; // tempo de olho fechado
 const SWAP = 520; // duração da troca do texto
 const OUT_AT = 2900; // começa a sumir
-const OUT = 450;
+const OUT = 380; // sair é um pouco mais rápido que entrar
 
 const native = Platform.OS !== 'web';
 const ease = Easing.bezier(0.22, 1, 0.36, 1);
 
 export function MimoIntro({ onDone }: { onDone: () => void }) {
+  // Com "reduzir movimento" ligado: sem piscada nem troca animada, só o
+  // "Meu mimo" parado e um fade curto.
+  const still = useReducedMotion();
   const [show] = useState(() => new Animated.Value(0)); // entrada do olho + 1º texto
   const [swap] = useState(() => new Animated.Value(0)); // 0 = Me mimei, 1 = Meu mimo
   const [fade] = useState(() => new Animated.Value(1)); // tela inteira
@@ -31,10 +35,17 @@ export function MimoIntro({ onDone }: { onDone: () => void }) {
     if (leaving.current) return;
     leaving.current = true;
     setGone(true);
-    Animated.timing(fade, { toValue: 0, duration: OUT, easing: Easing.out(Easing.quad), useNativeDriver: native }).start(() => doneRef.current());
+    // saída com ease-in: começa devagar e acelera para fora
+    Animated.timing(fade, { toValue: 0, duration: still ? 200 : OUT, easing: EASE.in, useNativeDriver: native }).start(() => doneRef.current());
   };
 
   useEffect(() => {
+    if (still) {
+      show.setValue(1);
+      swap.setValue(1);
+      const t = setTimeout(finish, 900);
+      return () => clearTimeout(t);
+    }
     Animated.sequence([
       Animated.timing(show, { toValue: 1, duration: IN, easing: ease, useNativeDriver: native }),
       // a troca começa um pouco antes do olho fechar e termina depois que ele abre
@@ -44,7 +55,7 @@ export function MimoIntro({ onDone }: { onDone: () => void }) {
     const t = setTimeout(finish, OUT_AT);
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [still]);
 
   const eyeStyle = {
     opacity: show,
@@ -70,7 +81,7 @@ export function MimoIntro({ onDone }: { onDone: () => void }) {
     <Animated.View style={[s.root, { opacity: fade }]} pointerEvents={gone ? 'none' : 'auto'}>
       <Pressable style={s.tap} onPress={finish} accessibilityRole="button" accessibilityLabel="Meu mimo. Toque para entrar">
         <Animated.View style={eyeStyle}>
-          <EyeLogo width={128} blinkAt={BLINK} shutFor={SHUT} />
+          <EyeLogo width={128} blink={!still} blinkAt={BLINK} shutFor={SHUT} />
         </Animated.View>
         <View style={s.words}>
           <Animated.Text style={[s.word, oldText]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">

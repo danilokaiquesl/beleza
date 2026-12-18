@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, ScrollView, Text } from 'react-native';
+import { ScrollView, Text } from 'react-native';
 
 import { blockRange, blockTitle } from '@/domain/blocks';
 import { addDays, dayMonth, hhmm, longDay, shortWeekday, today, weekday } from '@/domain/dates';
@@ -9,7 +9,7 @@ import { useMimo } from '@/store/useMimo';
 import { byTime, serviceNames, STATUS, timeRange } from '@/ui/appt';
 import type { Appointment, Block } from '@/domain/types';
 import { BlockSheet } from '@/ui/BlockSheet';
-import { Avatar, Button, Card, Empty, IconBox, List, Row, Section, TabScreen } from '@/ui/kit';
+import { Avatar, Button, Card, Empty, IconBox, List, Row, Section, TabScreen, Tap } from '@/ui/kit';
 import { C, T } from '@/ui/theme';
 
 export default function Agenda() {
@@ -40,8 +40,11 @@ export default function Agenda() {
           const sel = d === day;
           const count = appointments.filter((a) => a.date === d && a.status !== 'desmarcado').length;
           return (
-            <Pressable
+            <Tap
               key={d}
+              accessibilityRole="button"
+              accessibilityState={{ selected: sel }}
+              accessibilityLabel={`${shortWeekday(d)} ${d.slice(8)}${count ? `, ${count} atendimento${count > 1 ? 's' : ''}` : ''}`}
               onPress={() => setDay(d)}
               style={{
                 width: 56,
@@ -57,17 +60,17 @@ export default function Agenda() {
               <Text style={{ fontSize: 12, color: sel ? '#fff' : C.muted }}>{shortWeekday(d)}</Text>
               <Text style={{ fontSize: 17, fontWeight: '600', color: sel ? '#fff' : C.ink }}>{d.slice(8)}</Text>
               <Text style={{ fontSize: 11, color: sel ? '#fff' : C.faint }}>{count ? `${count}` : ' '}</Text>
-            </Pressable>
+            </Tap>
           );
         })}
       </ScrollView>
 
       {!hours ? (
-        <Empty text={`Fechado neste dia (${dayMonth(day)}). Ajuste os dias de trabalho em Ajustes.`} />
+        <Empty icon="ban" text={`Fechado neste dia (${dayMonth(day)}). Ajuste os dias de trabalho em Ajustes.`} />
       ) : (
         <Section title="Horários">
           {items.length === 0 ? (
-            <Empty text="Nenhum atendimento neste dia." />
+            <Empty icon="cal" text="Nenhum atendimento neste dia." />
           ) : (
             <List>
               {items.map((it, i) =>

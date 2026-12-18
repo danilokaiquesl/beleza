@@ -5,7 +5,9 @@ import { fixedCostsTotal } from '@/domain/finance';
 import { brl, parseBRL } from '@/domain/money';
 import { uid, useMimo } from '@/store/useMimo';
 import { Button, Card, Field, IconBox, List, Page, Row, SumLine } from '@/ui/kit';
+import { confirmAction } from '@/ui/confirm';
 import { T } from '@/ui/theme';
+import { toast } from '@/ui/Toast';
 
 export default function Custos() {
   const { fixedCosts, saveFixedCost, removeFixedCost } = useMimo();
@@ -21,6 +23,7 @@ export default function Custos() {
     saveFixedCost({ id: uid('fc'), name: name.trim(), amountCents: cents, dueDay: day, remind: true });
     setName('');
     setValue('');
+    toast(`${name.trim()} adicionado`);
   };
 
   return (
@@ -34,9 +37,15 @@ export default function Custos() {
               first={i === 0}
               left={<IconBox name="clock" />}
               title={c.name}
-              sub={`vence dia ${c.dueDay} · toque para remover`}
+              sub={`vence dia ${c.dueDay}`}
               value={brl(c.amountCents)}
-              onPress={() => removeFixedCost(c.id)}
+              onPress={() =>
+                // remover pede confirmação: tocar sem querer não apaga a conta
+                confirmAction('Remover custo fixo?', `${c.name} (${brl(c.amountCents)}) sai da lista de contas do mês.`, 'Remover', () => {
+                  removeFixedCost(c.id);
+                  toast('Custo removido');
+                })
+              }
               chevron={false}
             />
           ))}

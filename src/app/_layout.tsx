@@ -8,6 +8,7 @@ import { supabaseConfigured } from '@/lib/supabase';
 import { startAccount, useAccount } from '@/sync/engine';
 import { EyeLogo } from '@/ui/Icon';
 import { MimoIntro } from '@/ui/MimoIntro';
+import { ToastHost } from '@/ui/Toast';
 import { C, T } from '@/ui/theme';
 
 SplashScreen.preventAutoHideAsync();
@@ -75,6 +76,7 @@ export default function RootLayout() {
           <Text style={T.sub}>Preparando seus dados…</Text>
         </View>
       ) : null}
+      <ToastHost />
       {intro ? <MimoIntro onDone={() => setIntro(false)} /> : null}
     </>
   );

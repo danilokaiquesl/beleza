@@ -74,7 +74,7 @@ export default function Hoje() {
 
       <Section title="Agenda de hoje" link="Ver agenda" onLink={() => router.navigate('/agenda')}>
         {todays.length === 0 && todayBlocks.length === 0 ? (
-          <Empty text="Nenhum horário hoje. Que tal chamar alguém da lista abaixo?" />
+          <Empty icon="cal" text="Nenhum horário hoje. Que tal chamar alguém da lista abaixo?" />
         ) : (
           <List>
             {[
@@ -108,7 +108,7 @@ export default function Hoje() {
 
       <Section title="Quem chamar hoje">
         {calls.length === 0 ? (
-          <Empty text="Ninguém passou do tempo de voltar. Quando alguém passar, aparece aqui." />
+          <Empty icon="users" text="Ninguém passou do tempo de voltar. Quando alguém passar, aparece aqui." />
         ) : (
           calls.map((c) => (
             <Card key={c.client.id} style={{ gap: 12 }}>

@@ -232,7 +232,7 @@ export default function Estoque() {
                 })}
               </List>
             ) : (
-              <Empty text="Nenhum material ainda. Cadastre o que você usa nos serviços para o Mimo dar baixa sozinho." />
+              <Empty icon="box" text="Nenhum material ainda. Cadastre o que você usa nos serviços para o Mimo dar baixa sozinho." />
             )}
             <Button kind="ghost" icon="plus" label="Novo material" onPress={() => router.push({ pathname: '/estoque/[id]', params: { id: 'novo' } })} />
             <Card style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
@@ -264,7 +264,7 @@ export default function Estoque() {
                 })}
               </List>
             ) : (
-              <Empty text="Ainda sem movimentos. As baixas aparecem aqui quando você finaliza um atendimento." />
+              <Empty icon="trend" text="Ainda sem movimentos. As baixas aparecem aqui quando você finaliza um atendimento." />
             )}
             <Text style={T.sub}>As baixas vêm dos atendimentos finalizados. Compras e ajustes manuais ficam marcados.</Text>
           </>
@@ -288,7 +288,7 @@ export default function Estoque() {
                 })}
               </List>
             ) : (
-              <Empty text="Nenhuma compra registrada ainda." />
+              <Empty icon="tag" text="Nenhuma compra registrada ainda." />
             )}
             <Card style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
               <Text style={T.sub}>Compras neste mês</Text>

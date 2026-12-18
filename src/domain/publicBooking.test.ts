@@ -55,6 +55,8 @@ describe('link de agendamento', () => {
     expect(isValidPhone('98888-7777')).toBe(false);
     expect(formatPhone('11988887777')).toBe('(11) 98888-7777');
     expect(formatPhone('1133334444')).toBe('(11) 3333-4444');
+    expect(formatPhone('+55 11 98888-7777')).toBe('(11) 98888-7777');
+    expect(formatPhone('+55 11 9888')).toBe('(11) 9888');
     expect(slugify('Milena Évelyn Makeups!')).toBe('milena-evelyn-makeups');
     expect(slugify('milena ', true)).toBe('milena-');
     expect(isValidSlug('mihmakeups')).toBe(true);

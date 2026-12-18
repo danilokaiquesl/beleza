@@ -1,10 +1,14 @@
+import type React from 'react';
 import { useEffect, useRef } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View, type ScrollViewInstance } from 'react-native';
+import { Animated, Pressable, ScrollView, StyleSheet, Text, View, type ScrollViewInstance } from 'react-native';
 import type { BottomTabBarProps } from 'expo-router/js-tabs';
 
 import { Icon } from './Icon';
+import { usePressScale } from './motion';
 import type { IconName } from './svgData';
 import { C, R } from './theme';
+
+const APress = Animated.createAnimatedComponent(Pressable);
 
 /** Menu de abas em carrossel: botões em pílula que rolam para o lado. */
 export function TabCarousel({
@@ -42,7 +46,7 @@ export function TabCarousel({
             if (!focused && !event.defaultPrevented) navigateToTab(route.key);
           };
           return (
-            <Pressable
+            <TabPill
               key={route.key}
               onPress={onPress}
               onLongPress={() => emitter.emit({ type: 'tabLongPress', target: route.key })}
@@ -54,11 +58,11 @@ export function TabCarousel({
               accessibilityRole="tab"
               accessibilityState={{ selected: focused }}
               accessibilityLabel={label}
-              style={({ pressed }) => [s.pill, focused && s.pillOn, pressed && !focused && s.pillPressed]}
+              focused={focused}
             >
               <Icon name={icons[route.name] ?? 'home'} color={color} size={20} stroke={focused ? 1.9 : 1.6} />
               <Text style={[s.label, { color }]}>{label}</Text>
-            </Pressable>
+            </TabPill>
           );
         })}
       </ScrollView>
@@ -79,6 +83,22 @@ const s = StyleSheet.create({
     backgroundColor: C.fill,
   },
   pillOn: { backgroundColor: C.ink },
-  pillPressed: { backgroundColor: C.fill2 },
   label: { fontSize: 14, fontWeight: '600', letterSpacing: -0.1 },
 });
+
+/**
+ * Pílula da aba. Trocar de aba é a ação mais repetida do app, então a troca é
+ * imediata (sem transição de tela); só o toque afunda um pouco para confirmar.
+ */
+function TabPill({
+  focused,
+  children,
+  ...props
+}: Omit<React.ComponentProps<typeof Pressable>, 'style' | 'children'> & { focused: boolean; children: React.ReactNode }) {
+  const press = usePressScale(0.95);
+  return (
+    <APress {...props} onPressIn={press.onPressIn} onPressOut={press.onPressOut} style={[s.pill, focused && s.pillOn, press.style]}>
+      {children}
+    </APress>
+  );
+}

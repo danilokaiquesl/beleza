@@ -9,6 +9,7 @@ import { useMimo } from '@/store/useMimo';
 import { METHODS } from '@/ui/appt';
 import { Button, Field, Page, Pill, Segmented, st } from '@/ui/kit';
 import { T } from '@/ui/theme';
+import { toast } from '@/ui/Toast';
 
 const CATS: Record<TxKind, string[]> = {
   saida: ['material', 'transporte', 'custo fixo', 'marketing', 'curso', 'outro'],
@@ -33,6 +34,7 @@ export default function Lancamento() {
     if (!ok || cents == null) return;
     addTransaction({ date, kind, category, description: description.trim(), amountCents: cents, method });
     router.back();
+    toast(`${kind === 'entrada' ? 'Entrada' : 'Saída'} de ${brl(cents)} lançada`);
   };
 
   return (
@@ -67,7 +69,7 @@ export default function Lancamento() {
             ))}
           </View>
         </View>
-        <Field label="Data" value={dateText} onChangeText={setDateText} placeholder="dd/mm/aaaa" keyboardType="numbers-and-punctuation" hint={date ? undefined : 'Use dia/mês/ano, como 18/12/2026.'} />
+        <Field label="Data" value={dateText} onChangeText={setDateText} placeholder="dd/mm/aaaa" keyboardType="numbers-and-punctuation" error={date ? undefined : 'Use dia/mês/ano, como 18/12/2026.'} />
       </View>
     </Page>
   );

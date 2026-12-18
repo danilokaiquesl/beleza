@@ -9,6 +9,7 @@ import { freeSlots } from '@/domain/slots';
 import type { Place } from '@/domain/types';
 import { useMimo } from '@/store/useMimo';
 import { Button, Card, Field, Option, Page, Pill, Section, Segmented, SumLine, st } from '@/ui/kit';
+import { toast } from '@/ui/Toast';
 import { C, T } from '@/ui/theme';
 
 const TRAVEL = [15, 30, 45, 60];
@@ -85,6 +86,7 @@ export default function NovoHorario() {
       notes: notes || undefined,
     });
     router.replace(`/atendimento/${a.id}`);
+    toast('Horário marcado');
   };
 
   return (

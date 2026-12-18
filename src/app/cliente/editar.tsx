@@ -5,7 +5,9 @@ import { Text, View } from 'react-native';
 import { formatDateBR, parseDateBR, today } from '@/domain/dates';
 import type { Client } from '@/domain/types';
 import { uid, useMimo } from '@/store/useMimo';
+import { formatPhone } from '@/domain/publicBooking';
 import { Button, Field, Page, Segmented } from '@/ui/kit';
+import { toast } from '@/ui/Toast';
 import { T } from '@/ui/theme';
 
 export default function EditarCliente() {
@@ -25,6 +27,7 @@ export default function EditarCliente() {
   const save = () => {
     saveClient({ ...c, name: c.name.trim(), birthday });
     router.back();
+    toast(existing ? 'Cliente atualizada' : 'Cliente cadastrada');
   };
 
   return (
@@ -34,10 +37,10 @@ export default function EditarCliente() {
         <Field
           label="WhatsApp"
           value={c.phone}
-          onChangeText={(phone) => set({ phone })}
+          onChangeText={(phone) => set({ phone: formatPhone(phone) })}
           placeholder="(11) 90000-0000"
           keyboardType="phone-pad"
-          hint={c.phone && !phoneOk ? 'Coloque o DDD e o número' : undefined}
+          error={c.phone && !phoneOk ? 'Coloque o DDD e o número' : undefined}
         />
         <Field label="Instagram (opcional)" value={c.instagram ?? ''} onChangeText={(instagram) => set({ instagram })} placeholder="@usuario" autoCapitalize="none" />
         <Field
@@ -46,7 +49,7 @@ export default function EditarCliente() {
           onChangeText={setBday}
           placeholder="dd/mm ou dd/mm/aaaa"
           keyboardType="numbers-and-punctuation"
-          hint={bdayOk ? undefined : 'Use dia/mês, como 04/11, ou com o ano: 04/11/1990.'}
+          error={bdayOk ? undefined : 'Use dia/mês, como 04/11, ou com o ano: 04/11/1990.'}
         />
         <Field
           label="Alergias ou sensibilidade (opcional)"
