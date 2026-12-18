@@ -11,6 +11,7 @@ import type {
   Transaction,
   Weekday,
 } from '@/domain/types';
+import { parseDateBR, today } from '@/domain/dates';
 import type { Collections } from '@/domain/ids';
 
 // Tradução entre o estado do app e as linhas das tabelas do Supabase
@@ -46,6 +47,11 @@ export type Snapshot = Record<string, Record<string, Row>>;
 export interface AppData extends Collections {
   settings: Settings;
 }
+
+/** Data no formato do banco; o que não der pra ler vira null em vez de travar o envio. */
+const d = (v: string | undefined | null): string | null => parseDateBR(v) ?? null;
+/** Data obrigatória: se vier estragada, usa a de hoje. */
+const dReq = (v: string): string => parseDateBR(v, new Date().getFullYear()) ?? today();
 
 const n = <T>(v: T | undefined | null): T | null => (v === undefined ? null : v);
 const u = <T>(v: T | null | undefined): T | undefined => (v === null ? undefined : v);
@@ -111,21 +117,21 @@ export function toSnapshot(data: AppData, businessId: string, ownerId: string): 
       name: c.name,
       phone: c.phone,
       instagram: n(c.instagram),
-      birthday: n(c.birthday),
+      birthday: d(c.birthday),
       notes: n(c.notes),
       allergies: n(c.allergies),
       is_minor: c.isMinor ?? false,
       guardian_name: n(c.guardianName),
       active: c.active,
-      inactivated_at: n(c.inactivatedAt),
+      inactivated_at: d(c.inactivatedAt),
       inactivation_reason: n(c.inactivationReason),
-      created_at: c.createdAt,
+      created_at: dReq(c.createdAt),
     })),
     appointments: data.appointments.map((a) => ({
       id: a.id,
       business_id: b,
       client_id: a.clientId,
-      date: a.date,
+      date: dReq(a.date),
       start_min: a.startMin,
       duration_min: a.durationMin,
       place: a.place,
@@ -140,7 +146,7 @@ export function toSnapshot(data: AppData, businessId: string, ownerId: string): 
       arrived_at_min: n(a.arrivedAtMin),
       finished_at_min: n(a.finishedAtMin),
       notes: n(a.notes),
-      created_at: a.createdAt,
+      created_at: dReq(a.createdAt),
     })),
     appointment_services: data.appointments.flatMap((a) =>
       // o mesmo serviço não se repete no banco (chave composta)
@@ -149,7 +155,7 @@ export function toSnapshot(data: AppData, businessId: string, ownerId: string): 
     blocks: data.blocks.map((x) => ({
       id: x.id,
       business_id: b,
-      date: x.date,
+      date: dReq(x.date),
       start_min: x.startMin,
       end_min: x.endMin,
       reason: n(x.reason),
@@ -157,7 +163,7 @@ export function toSnapshot(data: AppData, businessId: string, ownerId: string): 
     transactions: data.transactions.map((t) => ({
       id: t.id,
       business_id: b,
-      date: t.date,
+      date: dReq(t.date),
       kind: t.kind,
       category: t.category,
       description: t.description,
@@ -177,7 +183,7 @@ export function toSnapshot(data: AppData, businessId: string, ownerId: string): 
       id: m.id,
       business_id: b,
       item_id: m.itemId,
-      date: m.date,
+      date: dReq(m.date),
       kind: m.kind,
       qty: m.qty,
       reason: n(m.reason),

@@ -89,3 +89,39 @@ export function addMonths(key: string, n: number): string {
   const d = new Date(y, m - 1 + n, 1);
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
 }
+
+/** Ano usado quando a data não tem ano (ex.: aniversário "04/11"). 1904 é bissexto. */
+export const NO_YEAR = 1904;
+
+function validISO(y: number, m: number, d: number): ISODate | undefined {
+  const dt = new Date(y, m - 1, d);
+  if (dt.getFullYear() !== y || dt.getMonth() !== m - 1 || dt.getDate() !== d) return undefined;
+  return toISODate(dt);
+}
+
+/**
+ * Lê uma data digitada como "04/11", "4/11/90", "04/11/1990" ou "1990-11-04".
+ * Sem ano: usa `yearIfMissing` (o padrão marca "sem ano"). Inválida: undefined.
+ */
+export function parseDateBR(text: string | undefined | null, yearIfMissing = NO_YEAR): ISODate | undefined {
+  const t = (text ?? '').trim();
+  if (!t) return undefined;
+  let m = /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(t);
+  if (m) return validISO(+m[1], +m[2], +m[3]);
+  m = /^(\d{1,2})[/.-](\d{1,2})(?:[/.-](\d{2}|\d{4}))?$/.exec(t);
+  if (!m) return undefined;
+  let y = m[3] ? +m[3] : yearIfMissing;
+  if (m[3]?.length === 2) {
+    const cur = new Date().getFullYear() % 100;
+    y += y > cur ? 1900 : 2000;
+  }
+  return validISO(y, +m[2], +m[1]);
+}
+
+/** Data para mostrar num campo: "04/11" (sem ano) ou "04/11/1990". */
+export function formatDateBR(iso: ISODate | undefined): string {
+  if (!iso) return '';
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso);
+  if (!m) return iso; // texto antigo, digitado livre
+  return +m[1] === NO_YEAR ? `${m[3]}/${m[2]}` : `${m[3]}/${m[2]}/${m[1]}`;
+}

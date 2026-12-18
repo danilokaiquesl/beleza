@@ -2,7 +2,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Text, View } from 'react-native';
 
-import { today } from '@/domain/dates';
+import { formatDateBR, parseDateBR, today } from '@/domain/dates';
 import { brl, parseBRL } from '@/domain/money';
 import type { PayMethod, TxKind } from '@/domain/types';
 import { useMimo } from '@/store/useMimo';
@@ -24,9 +24,10 @@ export default function Lancamento() {
   const [description, setDescription] = useState(pre.description ?? '');
   const [value, setValue] = useState(pre.value ?? '');
   const [method, setMethod] = useState<PayMethod>('pix');
-  const [date, setDate] = useState(today());
+  const [dateText, setDateText] = useState(formatDateBR(today()));
+  const date = parseDateBR(dateText, new Date().getFullYear()) ?? '';
   const cents = parseBRL(value);
-  const ok = cents != null && cents > 0 && /^\d{4}-\d{2}-\d{2}$/.test(date);
+  const ok = cents != null && cents > 0 && !!date;
 
   const save = () => {
     if (!ok || cents == null) return;
@@ -66,7 +67,7 @@ export default function Lancamento() {
             ))}
           </View>
         </View>
-        <Field label="Data" value={date} onChangeText={setDate} placeholder="AAAA-MM-DD" />
+        <Field label="Data" value={dateText} onChangeText={setDateText} placeholder="dd/mm/aaaa" keyboardType="numbers-and-punctuation" hint={date ? undefined : 'Use dia/mês/ano, como 18/12/2026.'} />
       </View>
     </Page>
   );
