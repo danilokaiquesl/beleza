@@ -10,11 +10,27 @@ import {
   bookingError,
   formatPhone,
   isValidPhone,
+  kmTravel,
+  offersHome,
   publicSlots,
   type BookingResult,
   type PublicPage,
 } from '@/domain/publicBooking';
+import {
+  addressKey,
+  addressProblem,
+  billableKm,
+  EMPTY_ADDRESS,
+  formatAddress,
+  formatKm,
+  kmFeeCents,
+  kmTravelMin,
+  straightKm,
+  type HomeAddress,
+} from '@/domain/travel';
 import { fetchBookingPage, requestBooking } from '@/lib/booking';
+import { drivingKm, geocodeAddress } from '@/lib/geo';
+import { AddressForm } from '@/ui/AddressForm';
 import { Icon } from '@/ui/Icon';
 import { Field, Option, Pill, Segmented } from '@/ui/kit';
 import { C, MAX_W, T, WEB_BADGE_SPACE } from '@/ui/theme';
@@ -46,7 +62,11 @@ export default function AgendarCliente() {
   const [sel, setSel] = useState<string[]>([]);
   const [place, setPlace] = useState<'salao' | 'domicilio'>('salao');
   const [zoneId, setZoneId] = useState<string>('');
-  const [address, setAddress] = useState('');
+  const [addr, setAddr] = useState<HomeAddress>(EMPTY_ADDRESS);
+  // cálculo do deslocamento por km para o endereço (key = endereço usado)
+  const [quote, setQuote] = useState<{ key: string; lat: number; lng: number; road: number | null; km: number } | null>(null);
+  const [quoting, setQuoting] = useState(false);
+  const [quoteErr, setQuoteErr] = useState('');
   const [picked, setDate] = useState('');
   const [startMin, setStartMin] = useState<number | null>(null);
   const [name, setName] = useState('');
@@ -86,14 +106,20 @@ export default function AgendarCliente() {
   const chosen = page?.services.filter((s) => sel.includes(s.id)) ?? [];
   const price = chosen.reduce((a, s) => a + s.price_cents, 0);
   const min = chosen.reduce((a, s) => a + s.duration_min, 0);
-  const zones = page?.home_service ? page.zones : [];
-  const zone = place === 'domicilio' ? zones.find((z) => z.id === zoneId) : undefined;
-  const travel = zone?.travel_min ?? 0;
-  const fee = zone?.fee_cents ?? 0;
+  const home = page ? offersHome(page) : false;
+  const km = page ? kmTravel(page) : null;
+  const zones = home && !km && page ? page.zones : [];
+  const zone = place === 'domicilio' && !km ? zones.find((z) => z.id === zoneId) : undefined;
+  // por km: só vale o cálculo feito para o endereço que está escrito agora
+  const q = place === 'domicilio' && km && quote && quote.key === addressKey(addr) ? quote : null;
+  const kmRule = km ? { perKmCents: km.per_km_cents, minFeeCents: km.min_fee_cents, roundTrip: km.round_trip, maxKm: km.max_km } : null;
+  const travel = q ? kmTravelMin(q.km) : (zone?.travel_min ?? 0);
+  const fee = q && kmRule ? kmFeeCents(q.km, kmRule) : (zone?.fee_cents ?? 0);
+  const placeReady = place === 'salao' || (km ? !!q : !!zone);
   const total = price + fee;
   const deposit = page?.deposit_percent ? percentOf(total, page.deposit_percent) : 0;
 
-  const slots = page && date && min > 0 && (place === 'salao' || zone) ? publicSlots(page, date, min, travel) : [];
+  const slots = page && date && min > 0 && placeReady ? publicSlots(page, date, min, travel) : [];
   const time = startMin != null && slots.includes(startMin) ? startMin : null;
 
   if (page === undefined && !loadErr) {
@@ -124,11 +150,40 @@ export default function AgendarCliente() {
     setErr('');
   };
 
+  async function calcTravel() {
+    if (!km || !kmRule) return;
+    const problem = addressProblem(addr);
+    if (problem) return setQuoteErr(problem);
+    setQuoteErr('');
+    setQuoting(true);
+    try {
+      const key = addressKey(addr);
+      const spot = await geocodeAddress(addr);
+      if (!spot) return setQuoteErr('Não achamos esse endereço no mapa. Confira o CEP, a rua e a cidade.');
+      const road = await drivingKm(km.base, spot);
+      const dist = billableKm(straightKm(km.base, spot), road);
+      if (dist > km.max_km) {
+        setQuote(null);
+        return setQuoteErr(`Fica a ${formatKm(dist)}, fora da área de atendimento em casa (até ${km.max_km} km). Fale com ${first} pelo WhatsApp.`);
+      }
+      setQuote({ key, lat: spot.lat, lng: spot.lng, road, km: dist });
+      setStartMin(null);
+    } catch {
+      setQuoteErr('Não deu para calcular agora. Confira a internet e tente de novo.');
+    } finally {
+      setQuoting(false);
+    }
+  }
+
   async function send() {
     if (!page) return;
     if (!chosen.length) return setErr('Escolha pelo menos um serviço.');
-    if (place === 'domicilio' && !zone) return setErr('Escolha a sua região.');
-    if (place === 'domicilio' && address.trim().length < 5) return setErr('Escreva o endereço com rua, número e bairro.');
+    if (place === 'domicilio') {
+      if (!km && !zone) return setErr('Escolha a sua região.');
+      const problem = addressProblem(addr);
+      if (problem) return setErr(problem);
+      if (km && !q) return setErr('Toque em "Calcular deslocamento" antes de pedir o horário.');
+    }
     if (time == null) return setErr('Escolha um horário livre.');
     if (name.trim().length < 2) return setErr('Escreva seu nome.');
     if (!isValidPhone(phone)) return setErr('Confira o WhatsApp com DDD.');
@@ -143,7 +198,8 @@ export default function AgendarCliente() {
         startMin: time,
         place,
         zoneId: zone?.id,
-        address: place === 'domicilio' ? address.trim() : undefined,
+        address: place === 'domicilio' ? formatAddress(addr) : undefined,
+        ...(place === 'domicilio' && q && { lat: q.lat, lng: q.lng, km: q.road }),
         name: name.trim(),
         phone,
         marketing,
@@ -255,7 +311,7 @@ export default function AgendarCliente() {
             ))}
           </View>
 
-          {zones.length ? (
+          {home ? (
             <View style={s.sec}>
               <Text style={T.title}>Onde</Text>
               <Segmented<'salao' | 'domicilio'>
@@ -271,19 +327,67 @@ export default function AgendarCliente() {
               />
               {place === 'domicilio' ? (
                 <>
-                  <Text style={T.label}>Sua região</Text>
-                  <View style={s.wrap}>
-                    {zones.map((z) => (
-                      <Pill
-                        key={z.id}
-                        label={`${z.name}${z.fee_cents ? ` · +${brl(z.fee_cents)}` : ''}`}
-                        selected={zoneId === z.id}
-                        onPress={() => setZoneId(z.id)}
-                      />
-                    ))}
-                  </View>
-                  <Field label="Endereço" value={address} onChangeText={setAddress} placeholder="Rua, número, bairro" autoComplete="street-address" />
-                  <Text style={T.sub}>Não achou sua região? Fale com {first} pelo WhatsApp.</Text>
+                  {!km ? (
+                    <>
+                      <Text style={T.label}>Sua região</Text>
+                      <View style={s.wrap}>
+                        {zones.map((z) => (
+                          <Pill
+                            key={z.id}
+                            label={`${z.name}${z.fee_cents ? ` · +${brl(z.fee_cents)}` : ''}`}
+                            selected={zoneId === z.id}
+                            onPress={() => setZoneId(z.id)}
+                          />
+                        ))}
+                      </View>
+                      <Text style={T.sub}>Não achou sua região? Fale com {first} pelo WhatsApp.</Text>
+                    </>
+                  ) : null}
+                  <Text style={T.label}>Seu endereço</Text>
+                  <AddressForm
+                    value={addr}
+                    onChange={(a) => {
+                      setAddr(a);
+                      setQuoteErr('');
+                    }}
+                  />
+                  {km && kmRule ? (
+                    <View style={s.card}>
+                      {q ? (
+                        <>
+                          <Text style={T.sub}>Deslocamento</Text>
+                          <Text style={{ fontSize: 20, fontWeight: '600', color: C.ink }}>+{brl(fee)}</Text>
+                          <Text style={T.sub}>
+                            {formatKm(q.km)} do espaço até você{km.round_trip ? ', cobrando ida e volta' : ''} · {brl(km.per_km_cents)} por km
+                            {fee === km.min_fee_cents && km.min_fee_cents > 0 ? ` (taxa mínima ${brl(km.min_fee_cents)})` : ''}.
+                          </Text>
+                        </>
+                      ) : (
+                        <>
+                          <Text style={T.body}>A taxa de deslocamento é calculada pela distância até o seu endereço.</Text>
+                          <Text style={T.sub}>
+                            {brl(km.per_km_cents)} por km{km.round_trip ? ', ida e volta' : ''}
+                            {km.min_fee_cents > 0 ? ` · mínimo ${brl(km.min_fee_cents)}` : ''} · até {km.max_km} km.
+                          </Text>
+                        </>
+                      )}
+                      {quoteErr ? (
+                        <Text role="alert" style={{ color: C.bad.fg, fontSize: 14 }}>
+                          {quoteErr}
+                        </Text>
+                      ) : null}
+                      {!q ? (
+                        <Pressable
+                          accessibilityRole="button"
+                          onPress={calcTravel}
+                          disabled={quoting}
+                          style={({ pressed }) => [s.cta, { alignSelf: 'flex-start', opacity: quoting ? 0.5 : 1, transform: [{ scale: pressed ? 0.97 : 1 }] }]}
+                        >
+                          {quoting ? <ActivityIndicator color="#fff" /> : <Text style={s.ctaT}>Calcular deslocamento</Text>}
+                        </Pressable>
+                      ) : null}
+                    </View>
+                  ) : null}
                 </>
               ) : null}
             </View>
@@ -300,8 +404,8 @@ export default function AgendarCliente() {
               <Text style={T.sub}>A agenda ainda não tem dias abertos.</Text>
             ) : min === 0 ? (
               <Text style={T.sub}>Escolha um serviço para ver os horários.</Text>
-            ) : place === 'domicilio' && !zone ? (
-              <Text style={T.sub}>Escolha a sua região para ver os horários.</Text>
+            ) : !placeReady ? (
+              <Text style={T.sub}>{km ? 'Calcule o deslocamento para ver os horários.' : 'Escolha a sua região para ver os horários.'}</Text>
             ) : slots.length === 0 ? (
               <View style={s.card}>
                 <Text style={T.body}>Não tem um espaço de {dur(min)} livre neste dia ({longDay(date)}). Veja outro dia.</Text>

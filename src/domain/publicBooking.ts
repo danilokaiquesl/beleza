@@ -21,6 +21,15 @@ export interface PublicZone {
   fee_cents: Cents;
 }
 
+export interface PublicTravel {
+  mode: 'regiao' | 'km';
+  per_km_cents: Cents;
+  min_fee_cents: Cents;
+  round_trip: boolean;
+  max_km: number;
+  base: { lat: number; lng: number } | null;
+}
+
 export interface PublicPage {
   name: string;
   owner_name: string;
@@ -42,6 +51,8 @@ export interface PublicPage {
     lunch_start_min: number | null;
     lunch_end_min: number | null;
   }[];
+  /** Como cobra o domicílio. Ausente em bancos sem a migração 0006 (= por região). */
+  travel?: PublicTravel;
   zones: PublicZone[];
   busy: { date: ISODate; start_min: number; end_min: number }[];
 }
@@ -56,6 +67,18 @@ export interface BookingResult {
   pix_key: string | null;
   refund_notice_hours: number;
   owner_name: string;
+}
+
+/** Domicílio cobrado por km (e com o espaço marcado no mapa)? */
+export function kmTravel(page: PublicPage): (PublicTravel & { base: { lat: number; lng: number } }) | null {
+  const t = page.travel;
+  return page.home_service && t?.mode === 'km' && t.base ? (t as PublicTravel & { base: { lat: number; lng: number } }) : null;
+}
+
+/** O link oferece atendimento em casa? */
+export function offersHome(page: PublicPage): boolean {
+  if (!page.home_service) return false;
+  return page.travel?.mode === 'km' ? kmTravel(page) != null : page.zones.length > 0;
 }
 
 /** Expediente no formato do app, a partir das linhas do banco. */
@@ -154,6 +177,8 @@ const ERRORS: Record<string, string> = {
   sem_domicilio: 'Atendimento em casa não está disponível agora.',
   regiao_invalida: 'Escolha a sua região.',
   endereco_invalido: 'Escreva o endereço com rua, número e bairro.',
+  endereco_sem_mapa: 'Calcule o deslocamento antes de pedir o horário.',
+  fora_da_area: 'Esse endereço fica fora da área de atendimento em casa. Fale com ela pelo WhatsApp.',
   local_invalido: 'Escolha onde quer ser atendida.',
   horario_indisponivel: 'Esse horário não está mais disponível. Escolha outro.',
   horario_ocupado: 'Alguém acabou de pegar esse horário. Escolha outro.',
