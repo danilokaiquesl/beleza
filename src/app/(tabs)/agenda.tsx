@@ -1,20 +1,30 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { Pressable, ScrollView, Text } from 'react-native';
 
+import { blockRange, blockTitle } from '@/domain/blocks';
 import { addDays, dayMonth, hhmm, longDay, shortWeekday, today, weekday } from '@/domain/dates';
 import { freeSlots } from '@/domain/slots';
 import { useMimo } from '@/store/useMimo';
 import { byTime, serviceNames, STATUS, timeRange } from '@/ui/appt';
-import { Avatar, Button, Card, Empty, List, Row, Section, Status, TabScreen } from '@/ui/kit';
+import type { Appointment, Block } from '@/domain/types';
+import { BlockSheet } from '@/ui/BlockSheet';
+import { Avatar, Button, Card, Empty, IconBox, List, Row, Section, TabScreen } from '@/ui/kit';
 import { C, T } from '@/ui/theme';
 
 export default function Agenda() {
-  const { appointments, clients, services, settings, blocks, addBlock, removeBlock } = useMimo();
+  const { appointments, clients, services, settings, blocks } = useMimo();
   const [day, setDay] = useState(today());
+  // undefined = fechada; null = novo bloqueio; Block = editar/liberar
+  const [sheet, setSheet] = useState<Block | null | undefined>(undefined);
   const days = Array.from({ length: 14 }, (_, i) => addDays(today(), i));
   const list = appointments.filter((a) => a.date === day && a.status !== 'desmarcado').sort(byTime);
   const dayBlocks = blocks.filter((b) => b.date === day);
+  // atendimentos e compromissos dela na mesma lista, por horário
+  const items: ({ kind: 'appt'; at: number; a: Appointment } | { kind: 'block'; at: number; b: Block })[] = [
+    ...list.map((a) => ({ kind: 'appt' as const, at: a.startMin, a })),
+    ...dayBlocks.map((b) => ({ kind: 'block' as const, at: b.startMin, b })),
+  ].sort((x, y) => x.at - y.at);
   const hours = settings.hours[weekday(day)];
   const free = freeSlots({ date: day, durationMin: 30, place: 'salao', travelMin: 0, settings, appointments, blocks });
   const name = (id: string) => clients.find((c) => c.id === id)?.name ?? 'Cliente';
@@ -56,22 +66,34 @@ export default function Agenda() {
         <Empty text={`Fechado neste dia (${dayMonth(day)}). Ajuste os dias de trabalho em Ajustes.`} />
       ) : (
         <Section title="Horários">
-          {list.length === 0 ? (
+          {items.length === 0 ? (
             <Empty text="Nenhum atendimento neste dia." />
           ) : (
             <List>
-              {list.map((a, i) => (
-                <Row
-                  key={a.id}
-                  first={i === 0}
-                  left={<Avatar name={name(a.clientId)} />}
-                  title={`${timeRange(a)} · ${name(a.clientId)}`}
-                  sub={`${a.source === 'link' ? 'Pelo link · ' : ''}${serviceNames(a, services)} · ${STATUS[a.status].label}${a.place === 'domicilio' ? ` · domicílio (+${a.travelMin} min ida e volta)` : ''}`}
-                  onPress={() => router.push(`/atendimento/${a.id}`)}
-                />
-              ))}
+              {items.map((it, i) =>
+                it.kind === 'block' ? (
+                  <Row
+                    key={it.b.id}
+                    first={i === 0}
+                    left={<IconBox name="ban" />}
+                    title={`${blockRange(it.b)} · ${blockTitle(it.b)}`}
+                    sub="Bloqueado · fora do link de agendamento"
+                    onPress={() => setSheet(it.b)}
+                  />
+                ) : (
+                  <Row
+                    key={it.a.id}
+                    first={i === 0}
+                    left={<Avatar name={name(it.a.clientId)} />}
+                    title={`${timeRange(it.a)} · ${name(it.a.clientId)}`}
+                    sub={`${it.a.source === 'link' ? 'Pelo link · ' : ''}${serviceNames(it.a, services)} · ${STATUS[it.a.status].label}${it.a.place === 'domicilio' ? ` · domicílio (+${it.a.travelMin} min ida e volta)` : ''}`}
+                    onPress={() => router.push(`/atendimento/${it.a.id}`)}
+                  />
+                ),
+              )}
             </List>
           )}
+          <Button small kind="secondary" icon="ban" label="Bloquear horário" onPress={() => setSheet(null)} />
           <Card style={{ gap: 8 }}>
             <Text style={T.label}>
               Expediente {hhmm(hours.openMin)}–{hhmm(hours.closeMin)}
@@ -85,30 +107,13 @@ export default function Agenda() {
       )}
 
       {hours ? (
-        <Section title="Bloqueios">
-          {dayBlocks.map((b) => (
-            <Card key={b.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-              <View style={{ flex: 1 }}>
-                <Status label={`${hhmm(b.startMin)}–${hhmm(b.endMin)} bloqueado`} tone="warn" />
-              </View>
-              <Button small kind="ghost" label="Liberar" onPress={() => removeBlock(b.id)} />
-            </Card>
-          ))}
-          <View style={{ flexDirection: 'row', gap: 8 }}>
-            <Button
-              small
-              kind="secondary"
-              label="Bloquear manhã"
-              onPress={() => addBlock({ date: day, startMin: hours.openMin, endMin: hours.lunchStartMin ?? 12 * 60, reason: 'manhã' })}
-            />
-            <Button
-              small
-              kind="secondary"
-              label="Bloquear tarde"
-              onPress={() => addBlock({ date: day, startMin: hours.lunchEndMin ?? 13 * 60, endMin: hours.closeMin, reason: 'tarde' })}
-            />
-          </View>
-        </Section>
+        <BlockSheet
+          visible={sheet !== undefined}
+          onClose={() => setSheet(undefined)}
+          date={day}
+          hours={hours}
+          editing={sheet ?? undefined}
+        />
       ) : null}
     </TabScreen>
   );
