@@ -18,7 +18,7 @@ function sample(): AppData {
   };
   return remapIds(
     {
-      settings: { ...SEED_SETTINGS, pixKey: 'mih@pix', autoStock: false },
+      settings: { ...SEED_SETTINGS, pixKey: 'mih@pix', autoStock: false, msgConfirm: 'Oi {nome}, confirmado {data} {hora}?' },
       services: SEED_SERVICES,
       stock: SEED_STOCK.map((i) => ({ ...i, active: i.id !== 'st-cera' })),
       stockMoves: [

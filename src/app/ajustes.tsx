@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { Alert, Platform, Text, View } from 'react-native';
 
 import { DAY_NAMES, describeDay, WEEK_ORDER } from '@/domain/hours';
+import { isCustom } from '@/domain/messages';
 import { isLow } from '@/domain/stock';
 import { supabase, supabaseConfigured } from '@/lib/supabase';
 import { useMimo } from '@/store/useMimo';
@@ -120,6 +121,12 @@ export default function Ajustes() {
               onPress={() => router.push('/estoque')}
             />
             <Row left={<IconBox name="clock" />} title="Custos fixos" sub="Aluguel, internet, DAS..." onPress={() => router.push('/custos')} />
+            <Row
+              left={<IconBox name="wa" />}
+              title="Mensagens"
+              sub={`Confirmação e pós-atendimento · ${isCustom(settings, 'confirm') || isCustom(settings, 'aftercare') ? 'seu texto' : 'texto padrão'}`}
+              onPress={() => router.push('/mensagens')}
+            />
             <Row left={<IconBox name="send" />} title="Meu link de agendamento" sub="A cliente marca sozinha só nos horários livres" onPress={() => router.push('/link')} />
             <Row left={<IconBox name="cal" />} title="Ver no Google Agenda" sub="Seus atendimentos aparecem também no Google Agenda" onPress={() => router.push('/google-agenda')} />
           </List>

@@ -5,10 +5,11 @@ import { Linking, Text, View } from 'react-native';
 import { amountDue, lateness, totalCents } from '@/domain/booking';
 import { whatsappLink } from '@/domain/clients';
 import { hhmm, longDay } from '@/domain/dates';
+import { aftercareTips, buildMessage, messageTemplate, usesVar } from '@/domain/messages';
 import { brl } from '@/domain/money';
 import type { PayMethod } from '@/domain/types';
 import { useMimo } from '@/store/useMimo';
-import { DEPOSIT, METHODS, serviceNames, STATUS, timeRange } from '@/ui/appt';
+import { DEPOSIT, METHODS, STATUS, timeRange } from '@/ui/appt';
 import { Button, Card, Empty, Page, Pill, Section, Status, SumLine, st } from '@/ui/kit';
 import { T } from '@/ui/theme';
 
@@ -25,17 +26,18 @@ export default function Atendimento() {
   const late = lateness(a);
   const chosen = s.services.filter((x) => a.serviceIds.includes(x.id));
 
+  // Textos vêm de Ajustes > Mensagens (ou o padrão, se ela não mudou).
   const remind = () => {
     if (!client) return;
-    const msg = `Oi, ${client.name.split(' ')[0]}! Passando pra confirmar seu horário: ${longDay(a.date)} às ${hhmm(a.startMin)} (${serviceNames(a, s.services)}). Posso confirmar? 💕`;
-    Linking.openURL(whatsappLink(client.phone, msg));
+    Linking.openURL(whatsappLink(client.phone, buildMessage('confirm', a, client, s.services, s.settings)));
   };
 
   const sendAftercare = () => {
     if (!client) return;
-    const tips = chosen.filter((x) => x.aftercare).map((x) => `• ${x.name}: ${x.aftercare}`).join('\n');
-    Linking.openURL(whatsappLink(client.phone, `Obrigada pela visita, ${client.name.split(' ')[0]}! Cuidados:\n${tips}`));
+    Linking.openURL(whatsappLink(client.phone, buildMessage('aftercare', a, client, s.services, s.settings)));
   };
+  // Se o texto depende dos cuidados e nenhum serviço tem cuidados, não há o que mandar.
+  const canAftercare = !!aftercareTips(a, s.services) || !usesVar(messageTemplate(s.settings, 'aftercare'), 'cuidados');
 
   return (
     <Page>
@@ -101,7 +103,7 @@ export default function Atendimento() {
             {a.arrivedAtMin != null && a.finishedAtMin != null ? (
               <Text style={T.sub}>Chegou {hhmm(a.arrivedAtMin)} · terminou {hhmm(a.finishedAtMin)}</Text>
             ) : null}
-            {chosen.some((x) => x.aftercare) ? <Button kind="secondary" icon="wa" label="Enviar cuidados pós" onPress={sendAftercare} /> : null}
+            {canAftercare ? <Button kind="secondary" icon="wa" label="Enviar mensagem pós-atendimento" onPress={sendAftercare} /> : null}
             <Button kind="secondary" icon="star" label="Post de antes e depois" onPress={() => router.push({ pathname: '/criar/antes-depois', params: { appt: a.id } })} />
             <Button kind="secondary" icon="plus" label="Marcar a próxima" onPress={() => router.push({ pathname: '/novo-horario', params: { clientId: a.clientId } })} />
           </Section>
