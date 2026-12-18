@@ -1,24 +1,24 @@
-import { Text } from 'react-native';
+import { router } from 'expo-router';
 
-import { Card, IconBox, List, Row, Section, TabScreen } from '@/ui/kit';
-import { T } from '@/ui/theme';
+import { IconBox, List, Row, Section, TabScreen } from '@/ui/kit';
 
-// A aba Criar (fotos/vídeos dos trabalhos, ideias de post, publis e permutas)
-// vem depois do núcleo. Fica o lugar reservado para manter as 5 abas do protótipo.
+// Aba Criar: posts de story prontos com os dados do app (agenda, serviços,
+// atendimentos) e a identidade do espaço. Fotos/vídeos por atendimento, vídeo
+// da semana e publis vêm depois.
 export default function Criar() {
   return (
-    <TabScreen title="Criar" subtitle="Conteúdo dos seus trabalhos">
-      <Card style={{ gap: 6 }}>
-        <Text style={T.title}>Em construção</Text>
-        <Text style={T.sub}>
-          Esta aba chega na próxima etapa. Primeiro estamos fazendo agenda, clientes e financeiro funcionarem de verdade.
-        </Text>
-      </Card>
-      <Section title="O que vem aqui">
+    <TabScreen title="Criar" subtitle="Stories prontos com a sua agenda e os seus preços">
+      <Section title="Stories">
         <List>
-          <Row first left={<IconBox name="star" />} title="Fotos e vídeos por atendimento" sub="Com autorização da cliente (menor de idade fica travado)" />
-          <Row left={<IconBox name="send" />} title="Vídeo da semana" sub="Ideias de post com os trabalhos da semana" />
-          <Row left={<IconBox name="tag" />} title="Publis e permutas" sub="O que entrou e o que foi combinado" />
+          <Row first left={<IconBox name="cal" />} title="Horários da semana" sub="Os horários livres da agenda, do jeito que você posta" onPress={() => router.push('/criar/horarios')} />
+          <Row left={<IconBox name="tag" />} title="Tabela de preços" sub="Seus serviços, com tema da época e selo de promoção" onPress={() => router.push('/criar/precos')} />
+          <Row left={<IconBox name="star" />} title="Antes e depois" sub="Duas fotos e o nome do serviço" onPress={() => router.push('/criar/antes-depois')} />
+        </List>
+      </Section>
+      <Section title="Vem depois">
+        <List>
+          <Row first left={<IconBox name="send" />} title="Vídeo da semana" sub="Ideias de post com os trabalhos da semana" />
+          <Row left={<IconBox name="users" />} title="Publis e permutas" sub="O que entrou e o que foi combinado" />
         </List>
       </Section>
     </TabScreen>

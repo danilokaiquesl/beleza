@@ -24,7 +24,12 @@ Expo Router. Banco: Supabase (Postgres) — esquema em `supabase/migrations`.
 - **Financeiro**: entradas e saídas do mês, fechamento por categoria, contas
   fixas do mês (DAS do MEI entra aqui como custo fixo), lançamento manual.
 - **Ajustes**: nome do espaço, serviços (preço, tempo, cuidados pós), custos fixos.
-- **Criar**: aba reservada (conteúdo vem na próxima etapa).
+- **Criar**: stories prontos em 1080×1920 para baixar ou compartilhar no
+  Instagram: horários livres da semana (tirados da agenda, dá para desmarcar
+  algum), tabela de preços (serviços cadastrados, tema Clássico/Natal/Dia das
+  Mães/Noite e faixa de promoção) e antes e depois (duas fotos e o nome do
+  serviço; o atendimento concluído tem o atalho). A imagem é feita no canvas do
+  navegador, então por enquanto só no Mimo web.
 - **Link de agendamento** (`/agendar/<nome>`): a cliente escolhe um ou mais
   serviços, vê valor e tempo somados e só horários livres (almoço, outros
   atendimentos e deslocamento no domicílio), informa nome e WhatsApp e escolhe
