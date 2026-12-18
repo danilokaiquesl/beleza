@@ -17,7 +17,7 @@ import {
 import type { StockItem, StockMove } from '@/domain/types';
 import { useMimo } from '@/store/useMimo';
 import { Button, Card, Empty, Field, IconBox, Kpis, List, Page, Pill, Row, Segmented, Sheet, st, Status, SumLine, Toggle } from '@/ui/kit';
-import { C, T } from '@/ui/theme';
+import { C, F, T } from '@/ui/theme';
 
 type Tab = 'materiais' | 'baixas' | 'compras';
 
@@ -26,8 +26,8 @@ function Bar({ item }: { item: StockItem }) {
   const max = Math.max(item.packQty, item.minQty * 2, item.qty, 1);
   const pct = Math.min(100, Math.round((item.qty / max) * 100));
   return (
-    <View style={{ height: 6, borderRadius: 3, backgroundColor: C.lineSoft, overflow: 'hidden' }}>
-      <View style={{ height: '100%', width: `${pct}%`, borderRadius: 3, backgroundColor: isLow(item) ? C.bad.fg : C.ink }} />
+    <View style={{ height: 3, borderRadius: 2, backgroundColor: C.fill2, overflow: 'hidden' }}>
+      <View style={{ height: '100%', width: `${pct}%`, borderRadius: 2, backgroundColor: isLow(item) ? C.bad.fg : C.ink2 }} />
     </View>
   );
 }
@@ -58,7 +58,7 @@ function AdjustSheet({ items, initialId, onClose }: { items: StockItem[]; initia
       <Card style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12 }}>
         <Button kind="secondary" label="−" onPress={() => setDelta((d) => Math.max(-item.qty, d - 1))} />
         <View style={{ flex: 1, alignItems: 'center' }}>
-          <Text style={{ fontSize: 26, fontWeight: '600', letterSpacing: -0.8, color: C.ink }}>
+          <Text style={{ fontFamily: F.serif, fontSize: 28, lineHeight: 34, color: C.ink }}>
             {delta > 0 ? '+' : delta < 0 ? '−' : ''}{fmtQty(Math.abs(delta))} {item.unit}
           </Text>
           <Text style={T.sub}>de {fmtQty(item.qty)} para {fmtQty(to)} {item.unit}</Text>
@@ -215,7 +215,7 @@ export default function Estoque() {
                     <Pressable
                       key={i.id}
                       onPress={() => router.push({ pathname: '/estoque/[id]', params: { id: i.id } })}
-                      style={({ pressed }) => [st.row, k > 0 && st.rowBorder, { flexDirection: 'column', alignItems: 'stretch', gap: 8 }, pressed && { backgroundColor: '#FAFAF8' }]}
+                      style={({ pressed }) => [st.row, k > 0 && st.rowBorder, { flexDirection: 'column', alignItems: 'stretch', gap: 8 }, pressed && { backgroundColor: C.press }]}
                     >
                       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
                         <View style={{ flex: 1, gap: 2 }}>
@@ -292,7 +292,7 @@ export default function Estoque() {
             )}
             <Card style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
               <Text style={T.sub}>Compras neste mês</Text>
-              <Text style={{ fontSize: 18, fontWeight: '600', color: C.ink }}>{brl(buysMonth)}</Text>
+              <Text style={{ fontFamily: F.serif, fontSize: 20, color: C.ink }}>{brl(buysMonth)}</Text>
             </Card>
             <Text style={T.sub}>Cada compra entra como saída no Financeiro (categoria material), a não ser que você desligue na hora.</Text>
           </>

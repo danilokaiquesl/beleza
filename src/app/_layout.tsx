@@ -1,3 +1,4 @@
+import { BodoniModa_500Medium, BodoniModa_500Medium_Italic, useFonts } from '@expo-google-fonts/bodoni-moda';
 import { Stack } from 'expo-router/stack';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
@@ -9,7 +10,7 @@ import { startAccount, useAccount } from '@/sync/engine';
 import { EyeLogo } from '@/ui/Icon';
 import { MimoIntro } from '@/ui/MimoIntro';
 import { ToastHost } from '@/ui/Toast';
-import { C, T } from '@/ui/theme';
+import { C, F, T } from '@/ui/theme';
 
 SplashScreen.preventAutoHideAsync();
 
@@ -23,12 +24,15 @@ export default function RootLayout() {
   const signedIn = !supabaseConfigured || !!session;
   // abertura "Me mimei" → "Meu mimo", uma vez por abertura do app
   const [intro, setIntro] = useState(true);
+  // serifada dos títulos; se falhar, segue com a do sistema
+  const [fontsLoaded, fontError] = useFonts({ BodoniModa_500Medium, BodoniModa_500Medium_Italic });
+  const fontsReady = fontsLoaded || !!fontError;
 
   useEffect(() => {
-    if (ready) SplashScreen.hideAsync();
-  }, [ready]);
+    if (ready && fontsReady) SplashScreen.hideAsync();
+  }, [ready, fontsReady]);
 
-  if (!ready) return null;
+  if (!ready || !fontsReady) return null;
 
   return (
     <>
@@ -38,7 +42,7 @@ export default function RootLayout() {
           headerTintColor: C.ink,
           headerStyle: { backgroundColor: C.bg },
           headerShadowVisible: false,
-          headerTitleStyle: { fontWeight: '600', fontSize: 17 },
+          headerTitleStyle: { fontFamily: F.serif, fontSize: 19 },
           headerBackButtonDisplayMode: 'minimal',
           contentStyle: { backgroundColor: C.bg },
         }}

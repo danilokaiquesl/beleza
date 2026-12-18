@@ -5,7 +5,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { authMessage, sendPasswordReset, signInWithEmail, signInWithProvider, signUpWithEmail, type Provider } from '@/lib/auth';
 import { EyeLogo } from '@/ui/Icon';
 import { Button, Field, Segmented } from '@/ui/kit';
-import { C, MAX_W, R, T } from '@/ui/theme';
+import { C, F, MAX_W, R, T } from '@/ui/theme';
 
 type Mode = 'entrar' | 'criar';
 
@@ -129,9 +129,9 @@ const s = StyleSheet.create({
   scroll: { flexGrow: 1, justifyContent: 'center', padding: 24 },
   col: { width: '100%', maxWidth: MAX_W - 160, alignSelf: 'center', gap: 24 },
   brand: { alignItems: 'center', gap: 8, marginBottom: 8 },
-  name: { fontSize: 32, fontWeight: '600', letterSpacing: -1, color: C.ink },
+  name: { fontFamily: F.serifItalic, fontSize: 38, lineHeight: 46, letterSpacing: -0.3, color: C.ink },
   or: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   line: { flex: 1, height: 1, backgroundColor: C.line },
-  msg: { fontSize: 14, lineHeight: 19, padding: 12, borderRadius: R.btn, overflow: 'hidden' },
+  msg: { fontSize: 14, lineHeight: 19, padding: 12, borderRadius: R.card, overflow: 'hidden' },
   link: { fontSize: 14, fontWeight: '500', color: C.ink2, textDecorationLine: 'underline' },
 });
