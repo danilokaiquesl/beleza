@@ -147,3 +147,24 @@ describe('link de agendamento', () => {
     expect(diff(snap, again)).toEqual([]);
   });
 });
+
+describe('datas digitadas à mão', () => {
+  it('aniversário "04/11" vira data válida e nada trava o envio', async () => {
+    const { parseDateBR, formatDateBR } = await import('@/domain/dates');
+    expect(parseDateBR('04/11')).toBe('1904-11-04');
+    expect(parseDateBR('4/11/1990')).toBe('1990-11-04');
+    expect(parseDateBR('1990-11-04')).toBe('1990-11-04');
+    expect(parseDateBR('31/02')).toBeUndefined();
+    expect(parseDateBR('amanhã')).toBeUndefined();
+    expect(formatDateBR('1904-11-04')).toBe('04/11');
+    expect(formatDateBR('1990-11-04')).toBe('04/11/1990');
+
+    const d = sample();
+    d.clients = [
+      { ...d.clients[0], birthday: '04/11' },
+      { ...d.clients[0], id: newId(), birthday: 'dia 4' },
+    ];
+    const rows = Object.values(toSnapshot(d, BIZ, OWNER).clients);
+    expect(rows.map((r) => r.birthday)).toEqual(['1904-11-04', null]);
+  });
+});

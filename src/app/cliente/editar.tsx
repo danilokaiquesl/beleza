@@ -2,7 +2,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Text, View } from 'react-native';
 
-import { today } from '@/domain/dates';
+import { formatDateBR, parseDateBR, today } from '@/domain/dates';
 import type { Client } from '@/domain/types';
 import { uid, useMimo } from '@/store/useMimo';
 import { Button, Field, Page, Segmented } from '@/ui/kit';
@@ -17,10 +17,13 @@ export default function EditarCliente() {
   );
   const set = (patch: Partial<Client>) => setC((x) => ({ ...x, ...patch }));
   const phoneOk = c.phone.replace(/\D/g, '').length >= 10;
-  const ok = c.name.trim().length > 1 && phoneOk;
+  const [bday, setBday] = useState(formatDateBR(c.birthday));
+  const birthday = parseDateBR(bday);
+  const bdayOk = !bday.trim() || !!birthday;
+  const ok = c.name.trim().length > 1 && phoneOk && bdayOk;
 
   const save = () => {
-    saveClient({ ...c, name: c.name.trim() });
+    saveClient({ ...c, name: c.name.trim(), birthday });
     router.back();
   };
 
@@ -37,7 +40,14 @@ export default function EditarCliente() {
           hint={c.phone && !phoneOk ? 'Coloque o DDD e o número' : undefined}
         />
         <Field label="Instagram (opcional)" value={c.instagram ?? ''} onChangeText={(instagram) => set({ instagram })} placeholder="@usuario" autoCapitalize="none" />
-        <Field label="Aniversário (opcional)" value={c.birthday ?? ''} onChangeText={(birthday) => set({ birthday })} placeholder="AAAA-MM-DD" />
+        <Field
+          label="Aniversário (opcional)"
+          value={bday}
+          onChangeText={setBday}
+          placeholder="dd/mm ou dd/mm/aaaa"
+          keyboardType="numbers-and-punctuation"
+          hint={bdayOk ? undefined : 'Use dia/mês, como 04/11, ou com o ano: 04/11/1990.'}
+        />
         <Field
           label="Alergias ou sensibilidade (opcional)"
           value={c.allergies ?? ''}
