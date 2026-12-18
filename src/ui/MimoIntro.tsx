@@ -3,7 +3,7 @@ import { Animated, Easing, Platform, Pressable, StyleSheet, View } from 'react-n
 
 import { EyeLogo } from './Icon';
 import { EASE, useReducedMotion } from './motion';
-import { C } from './theme';
+import { C, F } from './theme';
 
 // Abertura do app: o olho aparece aberto com "Me mimei", pisca e, na piscada,
 // o texto se desfaz e vira "Meu mimo". Depois a tela some e mostra o app.
@@ -97,7 +97,7 @@ export function MimoIntro({ onDone }: { onDone: () => void }) {
 const s = StyleSheet.create({
   root: { ...StyleSheet.absoluteFill, backgroundColor: C.bg, zIndex: 10 },
   tap: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 14 },
-  words: { height: 44, minWidth: 220, alignItems: 'center', justifyContent: 'center' },
-  word: { fontSize: 32, lineHeight: 40, fontWeight: '600', letterSpacing: -1, color: C.ink, textAlign: 'center' },
+  words: { height: 50, minWidth: 220, alignItems: 'center', justifyContent: 'center' },
+  word: { fontFamily: F.serifItalic, fontSize: 38, lineHeight: 46, letterSpacing: -0.3, color: C.ink, textAlign: 'center' },
   abs: { position: 'absolute', left: 0, right: 0 },
 });

@@ -7,7 +7,7 @@ import { brl } from '@/domain/money';
 import { useMimo } from '@/store/useMimo';
 import { byTime, serviceNames, STATUS } from '@/ui/appt';
 import { Button, Card, Empty, Kpis, List, Row, Section, Status, Page } from '@/ui/kit';
-import { T } from '@/ui/theme';
+import { C, T } from '@/ui/theme';
 
 export default function ClienteFicha() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -52,7 +52,7 @@ export default function ClienteFicha() {
             {s.avgIntervalDays ? ` · volta a cada ~${Math.round(s.avgIntervalDays)} dias` : ''}
           </Text>
           {s.noShows ? <Text style={T.sub}>Faltou {s.noShows}x</Text> : null}
-          {c.allergies ? <Text style={[T.sub, { color: '#A1342A' }]}>Alergias/sensibilidade: {c.allergies}</Text> : null}
+          {c.allergies ? <Text style={[T.sub, { color: C.bad.fg }]}>Alergias/sensibilidade: {c.allergies}</Text> : null}
           {c.notes ? <Text style={T.sub}>{c.notes}</Text> : null}
         </Card>
 

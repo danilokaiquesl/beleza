@@ -6,7 +6,7 @@ import type { BottomTabBarProps } from 'expo-router/js-tabs';
 import { Icon } from './Icon';
 import { usePressScale } from './motion';
 import type { IconName } from './svgData';
-import { C, R } from './theme';
+import { C, HAIR, R } from './theme';
 
 const APress = Animated.createAnimatedComponent(Pressable);
 
@@ -60,7 +60,7 @@ export function TabCarousel({
               accessibilityLabel={label}
               focused={focused}
             >
-              <Icon name={icons[route.name] ?? 'home'} color={color} size={20} stroke={focused ? 1.9 : 1.6} />
+              <Icon name={icons[route.name] ?? 'home'} color={color} size={19} stroke={1.4} />
               <Text style={[s.label, { color }]}>{label}</Text>
             </TabPill>
           );
@@ -71,7 +71,7 @@ export function TabCarousel({
 }
 
 const s = StyleSheet.create({
-  bar: { backgroundColor: C.surface, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: C.line, paddingTop: 8 },
+  bar: { backgroundColor: C.bg, borderTopWidth: HAIR, borderTopColor: C.line, paddingTop: 10 },
   row: { paddingHorizontal: 12, gap: 8, alignItems: 'center' },
   pill: {
     flexDirection: 'row',
@@ -80,10 +80,11 @@ const s = StyleSheet.create({
     height: 44,
     paddingHorizontal: 16,
     borderRadius: R.pill,
-    backgroundColor: C.fill,
+    borderWidth: HAIR,
+    borderColor: C.line,
   },
-  pillOn: { backgroundColor: C.ink },
-  label: { fontSize: 14, fontWeight: '600', letterSpacing: -0.1 },
+  pillOn: { backgroundColor: C.ink, borderColor: C.ink },
+  label: { fontSize: 14, fontWeight: '500', letterSpacing: 0.2 },
 });
 
 /**

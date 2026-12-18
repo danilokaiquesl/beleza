@@ -58,7 +58,7 @@ export function ToastHost() {
     <View pointerEvents="none" style={[s.wrap, { bottom: Math.max(insets.bottom, 12) + 72 }]}>
       <Animated.View accessibilityLiveRegion="polite" accessibilityRole="alert" style={[s.toast, { opacity: v, transform: move }]}>
         <View style={s.ok}>
-          <Icon name="check" size={14} color={C.ink} stroke={2.6} />
+          <Icon name="check" size={13} color={C.ink} stroke={2} />
         </View>
         <Text style={s.t}>{shown}</Text>
       </Animated.View>
@@ -76,14 +76,14 @@ const s = StyleSheet.create({
     paddingVertical: 12,
     paddingLeft: 12,
     paddingRight: 16,
-    borderRadius: 14,
+    borderRadius: 999,
     backgroundColor: C.ink,
-    shadowColor: '#000',
-    shadowOpacity: 0.18,
+    shadowColor: C.ink,
+    shadowOpacity: 0.16,
     shadowRadius: 16,
     shadowOffset: { width: 0, height: 6 },
     elevation: 6,
   },
-  ok: { width: 22, height: 22, borderRadius: 11, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center' },
-  t: { color: '#fff', fontSize: 14, fontWeight: '600' },
+  ok: { width: 22, height: 22, borderRadius: 11, backgroundColor: C.surface, alignItems: 'center', justifyContent: 'center' },
+  t: { color: C.surface, fontSize: 14, fontWeight: '500', letterSpacing: 0.2 },
 });

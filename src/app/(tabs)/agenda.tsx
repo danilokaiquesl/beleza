@@ -10,7 +10,7 @@ import { byTime, serviceNames, STATUS, timeRange } from '@/ui/appt';
 import type { Appointment, Block } from '@/domain/types';
 import { BlockSheet } from '@/ui/BlockSheet';
 import { Avatar, Button, Card, Empty, IconBox, List, Row, Section, TabScreen, Tap } from '@/ui/kit';
-import { C, T } from '@/ui/theme';
+import { C, F, T } from '@/ui/theme';
 
 export default function Agenda() {
   const { appointments, clients, services, settings, blocks } = useMimo();
@@ -49,7 +49,7 @@ export default function Agenda() {
               style={{
                 width: 56,
                 paddingVertical: 10,
-                borderRadius: 14,
+                borderRadius: 28,
                 alignItems: 'center',
                 gap: 2,
                 backgroundColor: sel ? C.ink : C.surface,
@@ -57,9 +57,9 @@ export default function Agenda() {
                 borderColor: sel ? C.ink : C.line,
               }}
             >
-              <Text style={{ fontSize: 12, color: sel ? '#fff' : C.muted }}>{shortWeekday(d)}</Text>
-              <Text style={{ fontSize: 17, fontWeight: '600', color: sel ? '#fff' : C.ink }}>{d.slice(8)}</Text>
-              <Text style={{ fontSize: 11, color: sel ? '#fff' : C.faint }}>{count ? `${count}` : ' '}</Text>
+              <Text style={{ fontSize: 12, color: sel ? C.surface : C.muted }}>{shortWeekday(d)}</Text>
+              <Text style={{ fontFamily: F.serif, fontSize: 19, color: sel ? C.surface : C.ink }}>{d.slice(8)}</Text>
+              <Text style={{ fontSize: 11, color: sel ? C.surface : C.faint }}>{count ? `${count}` : ' '}</Text>
             </Tap>
           );
         })}
