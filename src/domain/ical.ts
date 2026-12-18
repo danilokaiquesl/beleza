@@ -1,5 +1,5 @@
 // Monta o arquivo .ics (iCalendar, RFC 5545) que o Google Agenda assina.
-// Puro, sem React Native: roda no app, nos testes e na função do Netlify.
+// Puro, sem React Native: roda no app, nos testes e na função do site (Cloudflare).
 
 export interface FeedEvent {
   id: string;

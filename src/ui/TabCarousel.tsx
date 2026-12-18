@@ -1,15 +1,10 @@
 import { useEffect, useRef } from 'react';
-import { Platform, Pressable, ScrollView, StyleSheet, Text, View, type ScrollViewInstance } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View, type ScrollViewInstance } from 'react-native';
 import type { BottomTabBarProps } from 'expo-router/js-tabs';
 
 import { Icon } from './Icon';
 import type { IconName } from './svgData';
 import { C, R } from './theme';
-
-// Na web publicada no Netlify grátis, o selo "Powered by Netlify" fica fixo no
-// canto de baixo à direita. Esse espaço no fim do carrossel deixa rolar
-// qualquer aba para fora de baixo do selo.
-const WEB_END_SPACE = 210;
 
 /** Menu de abas em carrossel: botões em pílula que rolam para o lado. */
 export function TabCarousel({
@@ -35,7 +30,7 @@ export function TabCarousel({
         ref={scroll}
         horizontal
         showsHorizontalScrollIndicator={false}
-        contentContainerStyle={[s.row, Platform.OS === 'web' && { paddingRight: WEB_END_SPACE }]}
+        contentContainerStyle={s.row}
       >
         {state.routes.map((route, index) => {
           const focused = index === state.index;

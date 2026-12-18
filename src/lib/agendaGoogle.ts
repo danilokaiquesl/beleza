@@ -2,7 +2,7 @@ import { Platform } from 'react-native';
 
 import { feedUrl } from '@/domain/ical';
 
-import { siteUrl } from './booking';
+import { DEFAULT_SITE_URL, siteUrl } from './booking';
 import { supabase } from './supabase';
 
 // Link secreto da agenda para o Google Agenda (supabase/migrations/0005).
@@ -41,7 +41,7 @@ export async function setShowNames(businessId: string, show: boolean) {
 export function agendaFeedUrl(token: string): string {
   let site = siteUrl();
   if (Platform.OS === 'web' && /\/\/(localhost|127\.0\.0\.1|\d+\.\d+\.\d+\.\d+)(:|$)/.test(site) && !process.env.EXPO_PUBLIC_SITE_URL) {
-    site = 'https://mimo-beleza.netlify.app';
+    site = DEFAULT_SITE_URL;
   }
   return feedUrl(site, token);
 }

@@ -23,7 +23,7 @@ const NOW = new Date('2026-12-17T12:00:00Z');
 
 describe('arquivo .ics', () => {
   it('monta um evento por atendimento, em UTC e com CRLF', () => {
-    const ics = buildIcs(data([ev()]), { now: NOW, site: 'https://mimo-beleza.netlify.app/' });
+    const ics = buildIcs(data([ev()]), { now: NOW, site: 'https://mimo-beleza.pages.dev/' });
     expect(ics.startsWith('BEGIN:VCALENDAR\r\n')).toBe(true);
     expect(ics.endsWith('END:VCALENDAR\r\n')).toBe(true);
     expect(ics.split('\r\n').every((l) => new TextEncoder().encode(l).length <= 75)).toBe(true);
@@ -34,7 +34,7 @@ describe('arquivo .ics', () => {
     expect(unfolded).toContain('DTSTAMP:20261217T120000Z');
     expect(unfolded).toContain('SUMMARY:Maquiagem social + Design de sobrancelha · Ana');
     expect(unfolded).toContain('LOCATION:Rua das Flores\\, 10');
-    expect(unfolded).toContain('URL:https://mimo-beleza.netlify.app/atendimento/11111111-1111-4111-8111-111111111111');
+    expect(unfolded).toContain('URL:https://mimo-beleza.pages.dev/atendimento/11111111-1111-4111-8111-111111111111');
     expect(unfolded).toContain('X-WR-CALNAME:Mimo · Mih Makeups');
     expect(unfolded).toContain('STATUS:CONFIRMED');
   });
@@ -59,11 +59,11 @@ describe('arquivo .ics', () => {
   });
 
   it('links de assinatura', () => {
-    const url = feedUrl('https://mimo-beleza.netlify.app/', TOKEN);
-    expect(url).toBe(`https://mimo-beleza.netlify.app/agenda/${TOKEN}.ics`);
-    expect(webcalUrl(url)).toBe(`webcal://mimo-beleza.netlify.app/agenda/${TOKEN}.ics`);
+    const url = feedUrl('https://mimo-beleza.pages.dev/', TOKEN);
+    expect(url).toBe(`https://mimo-beleza.pages.dev/agenda/${TOKEN}.ics`);
+    expect(webcalUrl(url)).toBe(`webcal://mimo-beleza.pages.dev/agenda/${TOKEN}.ics`);
     expect(googleSubscribeUrl(url)).toBe(
-      `https://calendar.google.com/calendar/render?cid=${encodeURIComponent(`webcal://mimo-beleza.netlify.app/agenda/${TOKEN}.ics`)}`,
+      `https://calendar.google.com/calendar/render?cid=${encodeURIComponent(`webcal://mimo-beleza.pages.dev/agenda/${TOKEN}.ics`)}`,
     );
     expect(isFeedToken(TOKEN)).toBe(true);
     expect(isFeedToken('abc')).toBe(false);
@@ -72,7 +72,7 @@ describe('arquivo .ics', () => {
 });
 
 describe('endereço /agenda/<token>.ics', () => {
-  const req = (method = 'GET') => new Request(`https://mimo-beleza.netlify.app/agenda/${TOKEN}.ics`, { method });
+  const req = (method = 'GET') => new Request(`https://mimo-beleza.pages.dev/agenda/${TOKEN}.ics`, { method });
   const fakeFetch = (status: number, body: unknown) => {
     const calls: { url: string; init?: RequestInit }[] = [];
     const f = (async (url: string, init?: RequestInit) => {

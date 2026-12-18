@@ -131,7 +131,7 @@ agendamento**.
 
 ## Ver os atendimentos no Google Agenda
 
-Precisa da migração `0005_agenda_google.sql` e do site publicado no Netlify
+Precisa da migração `0005_agenda_google.sql` e do site publicado no Cloudflare Pages
 (veja [publicar-web.md](publicar-web.md)). A dona abre **Ajustes > Ver no Google
 Agenda** e toca em **Abrir no Google Agenda**.
 
@@ -144,7 +144,7 @@ Agenda** e toca em **Abrir no Google Agenda**.
 - O site chama a função pública `calendar_feed(token)`, que devolve só horário,
   serviços, primeiro nome da cliente (dá para trocar por "Cliente") e o endereço
   no domicílio. Nunca telefone, alergias, observações nem valores. A montagem do
-  arquivo fica em `netlify/functions/agenda.mts` → `src/server/agendaFeed.ts`.
+  arquivo fica em `functions/agenda/[file].ts` → `src/server/agendaFeed.ts`.
 - Só leitura: o que ela mudar no Google não volta para o Mimo.
 - O Google atualiza agendas assinadas no tempo dele (em geral algumas vezes por
   dia), então uma mudança pode levar algumas horas para aparecer lá.

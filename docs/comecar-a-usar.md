@@ -1,6 +1,6 @@
 # Como uma profissional nova começa a usar o Mimo
 
-O Mimo hoje é um **site que funciona como app**: https://mimo-beleza.netlify.app.
+O Mimo hoje é um **site que funciona como app**: https://mimo-beleza.pages.dev.
 Não precisa baixar nada de loja. As versões da Play Store e da App Store vêm
 depois (precisam de build no EAS e das contas de desenvolvedora: US$ 25 uma vez
 no Google, US$ 99 por ano na Apple).

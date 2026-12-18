@@ -1,5 +1,5 @@
 // Responde GET /agenda/<token>.ics com a agenda da dona em formato iCalendar.
-// Roda no Netlify (netlify/functions/agenda.mts). Sem React Native.
+// Roda no Cloudflare Pages (functions/agenda/[file].ts). Sem React Native.
 //
 // Só usa a chave pública do Supabase e a função calendar_feed (migração 0005),
 // que devolve o mínimo para a agenda. Token errado ou link trocado: 404.
