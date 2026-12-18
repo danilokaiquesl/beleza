@@ -1,12 +1,13 @@
 import { Stack } from 'expo-router/stack';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 
 import { supabaseConfigured } from '@/lib/supabase';
 import { startAccount, useAccount } from '@/sync/engine';
 import { EyeLogo } from '@/ui/Icon';
+import { MimoIntro } from '@/ui/MimoIntro';
 import { C, T } from '@/ui/theme';
 
 SplashScreen.preventAutoHideAsync();
@@ -19,6 +20,8 @@ export default function RootLayout() {
   const firstSync = useAccount((a) => a.firstSync);
   // sem Supabase configurado o app roda só no aparelho, sem login
   const signedIn = !supabaseConfigured || !!session;
+  // abertura "Me mimei" → "Meu mimo", uma vez por abertura do app
+  const [intro, setIntro] = useState(true);
 
   useEffect(() => {
     if (ready) SplashScreen.hideAsync();
@@ -72,6 +75,7 @@ export default function RootLayout() {
           <Text style={T.sub}>Preparando seus dados…</Text>
         </View>
       ) : null}
+      {intro ? <MimoIntro onDone={() => setIntro(false)} /> : null}
     </>
   );
 }
