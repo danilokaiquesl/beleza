@@ -133,8 +133,8 @@ export async function saveLink(link: LinkSettings, zones: Zone[]) {
   }
 }
 
-/** Site publicado no Netlify (docs/publicar-web.md). */
-const DEFAULT_SITE_URL = 'https://mimo-beleza.netlify.app';
+/** Site publicado no Cloudflare Pages (docs/publicar-web.md). */
+export const DEFAULT_SITE_URL = 'https://mimo-beleza.pages.dev';
 
 /** Endereço do site: na web, o próprio site; no celular, o site publicado. */
 export function siteUrl(): string {

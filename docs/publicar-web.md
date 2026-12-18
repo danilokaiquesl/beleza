@@ -1,59 +1,95 @@
-# Publicar o app web (Netlify, grátis)
+# Publicar o app web (Cloudflare Pages, grátis)
 
-O app web fica num endereço público, como `https://mimo-beleza.netlify.app`, e o
-link das clientes vira `https://mimo-beleza.netlify.app/agendar/mihmakeups`.
-O arquivo `netlify.toml` na raiz já diz ao Netlify como montar o site. Depois de
-ligado, **cada mudança que entra na `main` é publicada sozinha** em 1 a 3 minutos.
+O app web fica em `https://mimo-beleza.pages.dev`, e o link das clientes vira
+`https://mimo-beleza.pages.dev/agendar/mihmakeups`. Depois de ligado, **cada
+mudança que entra na `main` é publicada sozinha** em 1 a 3 minutos.
 
-Por que Netlify: liga direto no GitHub, não precisa de terminal e o plano
-grátis permite uso comercial (o grátis da Vercel é só para uso pessoal).
+Por que Cloudflare Pages: liga direto no GitHub, não precisa de terminal, o
+plano grátis permite uso comercial, não tem selo no canto da tela e não cobra
+por créditos (500 publicações por mês e visitas sem limite). O link do Google
+Agenda (`/agenda/<token>.ics`) roda na pasta `functions/` do repositório, que o
+Cloudflare publica junto (100 mil acessos por dia no grátis).
+
+O que o repositório já traz para o Cloudflare:
+
+- `functions/agenda/[file].ts`: o link da agenda para o Google Agenda.
+- `.node-version`: usa o Node 22 no build.
+- Sem `404.html` no site, o Cloudflare abre o `index.html` em qualquer endereço
+  (como `/agendar/mihmakeups`) e o app mostra a tela certa.
 
 ## 1. Criar a conta e ligar o repositório (uma vez só)
 
-1. Abra <https://app.netlify.com/signup> e clique em **GitHub**. Autorize.
-2. Na primeira tela, escolha o plano **Free** (não precisa de cartão).
-3. Clique em **Add new project** → **Import an existing project** → **GitHub**.
-4. Na janela do GitHub, permita o acesso ao repositório **beleza** (pode
-   escolher "Only select repositories" e marcar só ele).
-5. Escolha `danilokaiquesl/beleza`. Confira o que o Netlify preencheu sozinho
-   (vem do `netlify.toml`):
-   - Branch to deploy: `main`
-   - Build command: `npx expo export -p web`
-   - Publish directory: `dist`
-6. Em **Project name**, escreva um nome livre, por exemplo `mimo-beleza`. Esse
-   nome vira o endereço `https://mimo-beleza.netlify.app`.
-7. Clique em **Deploy**. Espere a bolinha ficar verde ("Published").
-8. Abra o endereço no celular e teste `/agendar/mihmakeups` no fim dele.
+1. Abra <https://dash.cloudflare.com/sign-up> e crie a conta com e-mail e senha
+   (não precisa de cartão). Confirme o e-mail.
+2. No menu da esquerda, abra **Compute (Workers)** → **Workers & Pages** e
+   clique em **Create** (ou **Create application**).
+3. Escolha a aba **Pages** e clique em **Import an existing Git repository**
+   (ou **Connect to Git**). Se aparecer a opção, prefira Pages, não Workers.
+4. Clique em **Connect GitHub**, autorize e, na janela do GitHub, permita o
+   acesso só ao repositório **beleza** ("Only select repositories").
+5. Escolha `danilokaiquesl/beleza` e clique em **Begin setup**.
+6. Preencha:
+   - **Project name**: `mimo-beleza` (vira `https://mimo-beleza.pages.dev`).
+     Se o nome já estiver ocupado, escolha outro e avise no chat, porque o
+     endereço padrão fica no código.
+   - **Production branch**: `main`
+   - **Framework preset**: `None`
+   - **Build command**: `npx expo export -p web`
+   - **Build output directory**: `dist`
+   - Não precisa de variável de ambiente nem chave: o app usa a chave pública
+     do Supabase que já está no código.
+7. Clique em **Save and Deploy** e espere aparecer **Success**.
+8. Abra `https://mimo-beleza.pages.dev/agendar/mihmakeups` no celular.
 
-Não precisa colocar nenhuma chave no Netlify: o app já usa a chave pública do
-Supabase que está no código.
+O site já nasce público. Os ramos que não são a `main` também ganham um
+endereço de prévia, como `https://<ramo>.mimo-beleza.pages.dev`.
 
 ## 2. Avisar o Supabase do endereço novo
 
 No painel do Supabase (projeto `projetobeleza`) → **Authentication** →
 **URL Configuration**:
 
-- **Site URL**: troque para o endereço do Netlify, por exemplo
-  `https://mimo-beleza.netlify.app`.
-- **Redirect URLs** → **Add URL**: `https://mimo-beleza.netlify.app/**`.
-  Deixe também as que já existem (`http://localhost:8081/**` e as do celular).
+- **Site URL**: troque para `https://mimo-beleza.pages.dev`.
+- **Redirect URLs** → **Add URL**: `https://mimo-beleza.pages.dev/**`.
+  Deixe as que já existem (a do Netlify, `http://localhost:8081/**` e as do
+  celular) até a troca terminar.
 - Clique em **Save**.
 
 Sem isso, o login com Google e os e-mails de confirmação voltariam para o
-`localhost`.
+endereço antigo.
 
-## 3. Link certo também no app do celular
+## 3. Antes de largar o Netlify
+
+O que fica guardado só no aparelho não muda de endereço sozinho: cada site tem a
+sua memória no navegador. Então, **antes** de passar a usar o endereço novo:
+
+1. No endereço antigo, abra o Mimo com internet e espere sincronizar (o que não
+   subiu ainda vai para o Supabase).
+2. No endereço novo, entre com a mesma conta. Tudo volta do Supabase.
+3. Quem colocou o Mimo na Tela de Início: apague o atalho velho e adicione de
+   novo a partir do endereço novo.
+4. Troque o link das clientes onde ele estiver divulgado (bio do Instagram,
+   WhatsApp, etc.).
+5. No Google Agenda, o endereço da agenda muda. Em **Ajustes > Ver no Google
+   Agenda**, toque em **Abrir no Google Agenda** de novo e apague a agenda
+   antiga no Google.
+
+Depois disso, o Netlify passa a só mandar quem abrir o endereço antigo para o
+novo (por um tempo), e as publicações dele param.
+
+## 4. Link certo também no app do celular
 
 No navegador o link usa o próprio endereço do site. No app do celular ele usa
-`https://mimo-beleza.netlify.app`, que já vem no código (`src/lib/booking.ts`).
-Se um dia o site mudar de endereço, troque ali ou ponha
-`EXPO_PUBLIC_SITE_URL=https://novo-endereco` num arquivo `.env`.
+`https://mimo-beleza.pages.dev`, que já vem no código (`src/lib/booking.ts`).
+Se um dia o site mudar de endereço (um domínio próprio, por exemplo), troque ali
+ou ponha `EXPO_PUBLIC_SITE_URL=https://novo-endereco` num arquivo `.env`.
 
 ## Se algo der errado
 
-- **Build falhou (bolinha vermelha)**: clique no deploy, copie as últimas
-  linhas do log e mande no chat.
-- **Página em branco ou "Page not found" ao abrir `/agendar/...`**: confira se
-  o `netlify.toml` está na `main`.
-- **Quero outro nome**: Project configuration → **Change project name**. Depois
-  atualize o Site URL e as Redirect URLs no Supabase.
+- **Build falhou**: abra o deploy, copie as últimas linhas do log e mande no
+  chat.
+- **Página em branco ao abrir `/agendar/...`**: confira se o build terminou com
+  **Success** e se o diretório de saída é `dist`.
+- **Quero outro nome ou um domínio próprio**: em **Custom domains** dá para
+  ligar um domínio (como `mimo.app.br`). Depois atualize o Site URL e as
+  Redirect URLs no Supabase e o endereço padrão no código.

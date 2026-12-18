@@ -54,7 +54,7 @@ npx expo lint
 
 ## Publicar na web
 
-O app web é publicado no Netlify a cada push na `main` (`netlify.toml`).
+O app web é publicado no Cloudflare Pages a cada push na `main` (veja `docs/publicar-web.md`).
 Passo a passo da primeira vez: [docs/publicar-web.md](docs/publicar-web.md).
 
 ## Organização

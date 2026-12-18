@@ -1,4 +1,3 @@
-import { Platform } from 'react-native';
 
 // Tokens do visual v2 "pro" do protótipo.
 export const C = {
@@ -30,9 +29,8 @@ export const T = {
   label: { fontSize: 13, fontWeight: '500', color: C.ink2 },
 } as const;
 
-export const MAX_W = 560;
+export const MAX_W = 560; // na web o app fica numa coluna central
 
-// Na web publicada no Netlify grátis, o selo "Powered by Netlify" fica fixo no
-// canto de baixo à direita (uns 44 px de altura, 16 px da borda). As barras de
-// baixo com botão ganham esse espaço extra na web para o selo não cobrir nada.
-export const WEB_BADGE_SPACE = Platform.OS === 'web' ? 64 : 0; // na web o app fica numa coluna central
+// Espaço extra embaixo das barras com botão na web. Era para o selo do Netlify
+// grátis; no Cloudflare Pages não tem selo, então fica zerado.
+export const WEB_BADGE_SPACE = 0;
