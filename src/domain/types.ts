@@ -160,4 +160,8 @@ export interface Settings {
   pixKey?: string;
   /** desconta os materiais ao finalizar um atendimento (padrão: ligado) */
   autoStock?: boolean;
+  /** modelo da mensagem de confirmação do horário (vazio: texto padrão) */
+  msgConfirm?: string;
+  /** modelo da mensagem de pós-atendimento (vazio: texto padrão) */
+  msgAftercare?: string;
 }

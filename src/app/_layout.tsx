@@ -64,6 +64,7 @@ export default function RootLayout() {
           <Stack.Screen name="estoque/index" options={{ title: 'Materiais e estoque' }} />
           <Stack.Screen name="estoque/[id]" options={{ title: 'Material', presentation: 'modal' }} />
           <Stack.Screen name="ajustes" options={{ title: 'Ajustes e conta' }} />
+          <Stack.Screen name="mensagens" options={{ title: 'Mensagens' }} />
           <Stack.Screen name="link" options={{ title: 'Meu link de agendamento' }} />
           <Stack.Screen name="google-agenda" options={{ title: 'Ver no Google Agenda' }} />
           <Stack.Screen name="criar/horarios" options={{ title: 'Horários da semana' }} />

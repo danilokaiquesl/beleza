@@ -75,6 +75,8 @@ export function toSnapshot(data: AppData, businessId: string, ownerId: string): 
         deposit_percent: s.depositPercent,
         refund_notice_hours: s.refundNoticeHours,
         auto_stock: s.autoStock !== false,
+        msg_confirm: n(s.msgConfirm),
+        msg_aftercare: n(s.msgAftercare),
       },
     ],
     business_hours: Object.entries(s.hours)
@@ -226,6 +228,8 @@ export function fromRows(raw: Record<string, Row[]>, fallback: Settings): AppDat
         depositPercent: num(biz.deposit_percent),
         refundNoticeHours: num(biz.refund_notice_hours),
         autoStock: biz.auto_stock == null ? true : Boolean(biz.auto_stock),
+        msgConfirm: str(biz.msg_confirm),
+        msgAftercare: str(biz.msg_aftercare),
       }
     : fallback;
 
