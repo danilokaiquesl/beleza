@@ -102,6 +102,7 @@ export default function Atendimento() {
               <Text style={T.sub}>Chegou {hhmm(a.arrivedAtMin)} · terminou {hhmm(a.finishedAtMin)}</Text>
             ) : null}
             {chosen.some((x) => x.aftercare) ? <Button kind="secondary" icon="wa" label="Enviar cuidados pós" onPress={sendAftercare} /> : null}
+            <Button kind="secondary" icon="star" label="Post de antes e depois" onPress={() => router.push({ pathname: '/criar/antes-depois', params: { appt: a.id } })} />
             <Button kind="secondary" icon="plus" label="Marcar a próxima" onPress={() => router.push({ pathname: '/novo-horario', params: { clientId: a.clientId } })} />
           </Section>
         ) : null}
