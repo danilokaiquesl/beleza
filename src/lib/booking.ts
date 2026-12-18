@@ -33,6 +33,10 @@ export interface BookingRequest {
   place: 'salao' | 'domicilio';
   zoneId?: string;
   address?: string;
+  /** Ponto da casa e km de carro, quando cobra por km. */
+  lat?: number;
+  lng?: number;
+  km?: number | null;
   name: string;
   phone: string;
   marketing: boolean;
@@ -57,6 +61,8 @@ export async function requestBooking(r: BookingRequest): Promise<BookingResult> 
     p_photos: r.photos,
     p_health: r.health ?? null,
     p_notes: r.notes ?? null,
+    // só manda quando tem: assim o pedido no espaço funciona até sem a migração 0007
+    ...(r.lat != null && r.lng != null && { p_lat: r.lat, p_lng: r.lng, p_km: r.km ?? null }),
   });
   if (error) throw new Error(errorText(error));
   return data as BookingResult;
@@ -74,6 +80,34 @@ export interface LinkSettings {
   min_notice_min: number;
   address: string | null;
   about: string | null;
+  // deslocamento por km (migração 0007)
+  travel_mode: 'regiao' | 'km';
+  km_fee_cents: Cents;
+  km_min_fee_cents: Cents;
+  km_round_trip: boolean;
+  km_max: number;
+  base_lat: number | null;
+  base_lng: number | null;
+  base_label: string | null;
+}
+
+const LINK_COLS = 'business_id, slug, enabled, ask_deposit, home_service, days_ahead, min_notice_min, address, about';
+const KM_COLS = 'travel_mode, km_fee_cents, km_min_fee_cents, km_round_trip, km_max, base_lat, base_lng, base_label';
+const KM_DEFAULTS = {
+  travel_mode: 'regiao',
+  km_fee_cents: 0,
+  km_min_fee_cents: 0,
+  km_round_trip: true,
+  km_max: 30,
+  base_lat: null,
+  base_lng: null,
+  base_label: null,
+} as const;
+
+/** Banco ainda sem a migração 0007 (as colunas de km não existem). */
+let noKmColumns = false;
+export function kmAvailable() {
+  return !noKmColumns;
 }
 
 export interface Zone {
@@ -85,12 +119,21 @@ export interface Zone {
 
 /** O link desta conta (null se o negócio ainda não chegou na nuvem). */
 export async function loadLink(): Promise<{ link: LinkSettings; zones: Zone[] } | null> {
-  const { data, error } = await db()
+  let res: { data: unknown[] | null; error: { message: string } | null } = await db()
     .from('booking_links')
-    .select('business_id, slug, enabled, ask_deposit, home_service, days_ahead, min_notice_min, address, about')
+    .select(`${LINK_COLS}, ${KM_COLS}`)
     .limit(1);
+  // sem a 0007 a leitura das colunas novas falha: lê só as antigas
+  if (res.error && /travel_mode|km_|base_l/.test(res.error.message)) {
+    noKmColumns = true;
+    res = await db().from('booking_links').select(LINK_COLS).limit(1);
+  } else if (!res.error) {
+    noKmColumns = false;
+  }
+  const { data, error } = res;
   if (error) throw new Error(errorText(error));
-  const link = data?.[0] as LinkSettings | undefined;
+  const row = data?.[0] as Partial<LinkSettings> | undefined;
+  const link = row ? ({ ...KM_DEFAULTS, ...row } as LinkSettings) : undefined;
   if (!link) return null;
   const z = await db()
     .from('travel_zones')
@@ -104,7 +147,9 @@ export async function loadLink(): Promise<{ link: LinkSettings; zones: Zone[] } 
 
 /** Salva o link e troca a lista de regiões pela nova. */
 export async function saveLink(link: LinkSettings, zones: Zone[]) {
-  const { business_id, ...rest } = link;
+  const { business_id, ...all } = link;
+  const rest: Partial<LinkSettings> = { ...all };
+  if (noKmColumns) for (const k of Object.keys(KM_DEFAULTS)) delete rest[k as keyof typeof KM_DEFAULTS];
   const { error } = await db()
     .from('booking_links')
     .update({ ...rest, updated_at: new Date().toISOString() })

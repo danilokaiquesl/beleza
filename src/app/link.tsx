@@ -4,7 +4,9 @@ import { ActivityIndicator, Platform, Share, Text, View } from 'react-native';
 
 import { brl, parseBRL } from '@/domain/money';
 import { isValidSlug, slugify } from '@/domain/publicBooking';
-import { loadLink, publicLinkUrl, saveLink, type LinkSettings, type Zone } from '@/lib/booking';
+import { formatKm, kmFeeCents, kmTravelMin } from '@/domain/travel';
+import { kmAvailable, loadLink, publicLinkUrl, saveLink, type LinkSettings, type Zone } from '@/lib/booking';
+import { geocodeText } from '@/lib/geo';
 import { supabaseConfigured } from '@/lib/supabase';
 import { syncNow, useAccount } from '@/sync/engine';
 import { Button, Card, Field, Pill, Section, Segmented, Page, st } from '@/ui/kit';
@@ -22,6 +24,9 @@ const NOTICE = [
 const AHEAD = [15, 30, 60, 90];
 const TRAVEL = [15, 30, 45, 60];
 const FEES = [0, 1000, 2000, 3000];
+const PER_KM = [150, 200, 250, 300];
+const MIN_FEES = [0, 1000, 1500, 2000];
+const MAX_KM = [10, 20, 30, 50];
 
 export default function MeuLink() {
   const session = useAccount((a) => a.session);
@@ -37,6 +42,11 @@ export default function MeuLink() {
   const [zMin, setZMin] = useState(30);
   const [zFee, setZFee] = useState(1000);
   const [zFeeOther, setZFeeOther] = useState('');
+
+  // por km: "outro valor" e o ponto de saída
+  const [perKmOther, setPerKmOther] = useState('');
+  const [minOther, setMinOther] = useState('');
+  const [locating, setLocating] = useState(false);
 
   const [reload, setReload] = useState(0);
   useEffect(() => {
@@ -126,7 +136,12 @@ export default function MeuLink() {
   async function save() {
     if (!link) return;
     if (!isValidSlug(link.slug)) return setMsg('O endereço precisa ter de 3 a 40 letras minúsculas, números ou hífen.');
-    if (link.home_service && zones.length === 0) return setMsg('Para atender em casa pelo link, cadastre pelo menos uma região.');
+    const byKm = link.travel_mode === 'km';
+    if (link.home_service && !byKm && zones.length === 0) return setMsg('Para atender em casa pelo link, cadastre pelo menos uma região.');
+    if (link.home_service && byKm && (link.base_lat == null || link.base_lng == null))
+      return setMsg('Marque de onde você sai (o espaço) para o link calcular a distância.');
+    if (link.home_service && byKm && link.km_fee_cents <= 0 && link.km_min_fee_cents <= 0)
+      return setMsg('Coloque o valor do km (ou uma taxa mínima).');
     setSaving(true);
     setMsg(null);
     try {
@@ -143,6 +158,44 @@ export default function MeuLink() {
       setSaving(false);
     }
   }
+
+  async function findBase() {
+    if (!link) return;
+    const text = (link.address ?? '').trim();
+    if (text.length < 8) return setMsg('Escreva o endereço do espaço com rua, número, bairro e cidade em "Como aparece".');
+    setLocating(true);
+    setMsg(null);
+    try {
+      const p = await geocodeText(text);
+      if (!p) return setMsg('Não achamos esse endereço no mapa. Coloque a cidade e o estado (ex.: Rua X, 123, Centro, São Paulo - SP).');
+      set({ base_lat: p.lat, base_lng: p.lng, base_label: p.label.slice(0, 200) });
+    } catch {
+      setMsg('Não deu para buscar no mapa agora. Confira a internet e tente de novo.');
+    } finally {
+      setLocating(false);
+    }
+  }
+
+  const canGps = Platform.OS === 'web' && typeof navigator !== 'undefined' && !!navigator.geolocation;
+  function hereBase() {
+    if (!canGps) return;
+    setLocating(true);
+    setMsg(null);
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        setLocating(false);
+        set({ base_lat: pos.coords.latitude, base_lng: pos.coords.longitude, base_label: 'Onde você estava ao marcar pelo celular' });
+      },
+      () => {
+        setLocating(false);
+        setMsg('Não deu para pegar sua localização. Libere a localização no navegador ou use o endereço.');
+      },
+      { enableHighAccuracy: true, timeout: 15000 },
+    );
+  }
+
+  const rule = { perKmCents: link.km_fee_cents, minFeeCents: link.km_min_fee_cents, roundTrip: link.km_round_trip, maxKm: link.km_max };
+  const byKm = link.travel_mode === 'km';
 
   return (
     <Page
@@ -233,7 +286,97 @@ export default function MeuLink() {
               { value: 'sim', label: 'Também em casa' },
             ]}
           />
-          {link.home_service ? (
+          {link.home_service && kmAvailable() ? (
+            <>
+              <Text style={T.label}>Como cobra o deslocamento</Text>
+              <Segmented<'km' | 'regiao'>
+                value={link.travel_mode}
+                onChange={(v) => set({ travel_mode: v })}
+                options={[
+                  { value: 'km', label: 'Por km' },
+                  { value: 'regiao', label: 'Por região' },
+                ]}
+              />
+            </>
+          ) : null}
+          {link.home_service && byKm ? (
+            <>
+              <Text style={T.sub}>
+                A cliente escreve o endereço completo e o link calcula a distância de carro do espaço até a casa dela. A taxa e o tempo de ida entram sozinhos no pedido.
+              </Text>
+              <Card style={{ gap: 12 }}>
+                <Text style={T.label}>De onde você sai</Text>
+                <Text style={T.body}>{link.base_lat != null ? (link.base_label ?? 'Ponto marcado') : 'Ainda não marcado'}</Text>
+                <Text style={T.sub}>Usa o “Endereço do espaço” lá de cima. Confira se o mapa achou o lugar certo.</Text>
+                <View style={{ flexDirection: 'row', gap: 8 }}>
+                  <View style={{ flex: 1 }}>
+                    <Button small kind="secondary" icon="pin" label={locating ? 'Buscando…' : 'Achar pelo endereço'} onPress={findBase} disabled={locating} />
+                  </View>
+                  {canGps ? (
+                    <View style={{ flex: 1 }}>
+                      <Button small kind="ghost" label="Estou no espaço agora" onPress={hereBase} disabled={locating} />
+                    </View>
+                  ) : null}
+                </View>
+              </Card>
+              <Card style={{ gap: 12 }}>
+                <Text style={T.label}>Valor do km</Text>
+                <View style={st.wrap}>
+                  {PER_KM.map((v) => (
+                    <Pill key={v} label={brl(v)} selected={!perKmOther && link.km_fee_cents === v} onPress={() => { setPerKmOther(''); set({ km_fee_cents: v }); }} />
+                  ))}
+                </View>
+                <Field
+                  label="Outro valor do km"
+                  value={perKmOther}
+                  onChangeText={(t) => {
+                    setPerKmOther(t);
+                    const v = parseBRL(t);
+                    if (v != null && v >= 0 && v <= 100000) set({ km_fee_cents: v });
+                  }}
+                  placeholder="R$ 0,00"
+                  keyboardType="decimal-pad"
+                />
+                <Text style={T.label}>Cobrar</Text>
+                <Segmented<'ida-volta' | 'ida'>
+                  value={link.km_round_trip ? 'ida-volta' : 'ida'}
+                  onChange={(v) => set({ km_round_trip: v === 'ida-volta' })}
+                  options={[
+                    { value: 'ida-volta', label: 'Ida e volta' },
+                    { value: 'ida', label: 'Só a ida' },
+                  ]}
+                />
+                <Text style={T.label}>Taxa mínima</Text>
+                <View style={st.wrap}>
+                  {MIN_FEES.map((v) => (
+                    <Pill key={v} label={v ? brl(v) : 'Sem'} selected={!minOther && link.km_min_fee_cents === v} onPress={() => { setMinOther(''); set({ km_min_fee_cents: v }); }} />
+                  ))}
+                </View>
+                <Field
+                  label="Outra taxa mínima"
+                  value={minOther}
+                  onChangeText={(t) => {
+                    setMinOther(t);
+                    const v = parseBRL(t);
+                    if (v != null && v >= 0 && v <= 1000000) set({ km_min_fee_cents: v });
+                  }}
+                  placeholder="R$ 0,00"
+                  keyboardType="decimal-pad"
+                />
+                <Text style={T.label}>Até onde vai</Text>
+                <View style={st.wrap}>
+                  {MAX_KM.map((v) => (
+                    <Pill key={v} label={`${v} km`} selected={link.km_max === v} onPress={() => set({ km_max: v })} />
+                  ))}
+                </View>
+              </Card>
+              <Text style={T.sub}>
+                Exemplo: a {formatKm(5)} dá {brl(kmFeeCents(5, rule))} e {kmTravelMin(5)} min de ida; a {formatKm(12)}, {brl(kmFeeCents(12, rule))} e{' '}
+                {kmTravelMin(12)} min. O tempo de ida e de volta fica livre na agenda.
+              </Text>
+            </>
+          ) : null}
+          {link.home_service && !byKm ? (
             <>
               <Text style={T.sub}>
                 Cada região tem o tempo de ida (a volta conta igual) e a taxa. O link só mostra horários em que cabe o deslocamento.

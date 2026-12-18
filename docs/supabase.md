@@ -129,6 +129,27 @@ agendamento**.
   para o app do celular mostrar o link certo. Enquanto isso, teste em
   `http://localhost:8081/agendar/<seu-link>`.
 
+## Taxa de deslocamento por km
+
+Precisa da migração `0007_deslocamento_km.sql`. Em **Ajustes > Meu link de
+agendamento > Atendimento em casa**, a dona escolhe **Por km** (ou continua
+**Por região**), marca de onde sai (pelo endereço do espaço ou "Estou no espaço
+agora") e diz o valor do km, se cobra ida e volta, a taxa mínima e até quantos
+km vai.
+
+- A cliente preenche o endereço completo (CEP, rua, número, complemento,
+  bairro, cidade e UF). O CEP preenche o resto sozinho (ViaCEP).
+- "Calcular deslocamento" acha o endereço no mapa (OpenStreetMap/Nominatim) e
+  a distância de carro (OSRM). Taxa = km × valor do km (× 2 com ida e volta),
+  para cima no real, nunca abaixo da mínima. Tempo de ida = 10 min + 2 min por
+  km, de 5 em 5; a agenda guarda ida e volta.
+- O banco refaz a conta: a distância informada tem que ficar entre a linha reta
+  e 2,5× ela (sem rota, linha reta × 1,3). Acima do limite de km, o pedido é
+  recusado. O endereço do atendimento fica com os km no fim (ex.: "· 6,9 km").
+- Os três serviços de mapa são grátis e sem chave, com limite de uso justo
+  (1 busca por segundo no Nominatim). Para muito volume, trocar em
+  `src/lib/geo.ts`.
+
 ## Ver os atendimentos no Google Agenda
 
 Precisa da migração `0005_agenda_google.sql` e do site publicado no Cloudflare Pages
