@@ -67,7 +67,7 @@ export default function ClienteFicha() {
 
         <Section title="Histórico">
           {hist.length === 0 ? (
-            <Empty text="Nenhum atendimento ainda." />
+            <Empty icon="cal" text="Nenhum atendimento ainda." />
           ) : (
             <List>
               {hist.map((a, i) => (

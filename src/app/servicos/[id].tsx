@@ -7,6 +7,8 @@ import { fmtQty, materialCost, parseQty } from '@/domain/stock';
 import type { Service } from '@/domain/types';
 import { uid, useMimo } from '@/store/useMimo';
 import { Button, Field, Option, Page, Pill, st, SumLine } from '@/ui/kit';
+import { confirmAction } from '@/ui/confirm';
+import { toast } from '@/ui/Toast';
 import { T } from '@/ui/theme';
 
 const DURATIONS = [15, 20, 30, 45, 60, 90, 120];
@@ -60,6 +62,7 @@ export default function EditarServico() {
     if (!ok || cents == null) return;
     saveService({ ...s, name: s.name.trim(), priceCents: cents });
     router.back();
+    toast('Serviço salvo');
   };
 
   return (
@@ -68,7 +71,17 @@ export default function EditarServico() {
         <>
           <Button label="Salvar" onPress={save} disabled={!ok} />
           {existing ? (
-            <Button kind="danger" label="Excluir serviço" onPress={() => { archiveService(s.id); router.back(); }} />
+            <Button
+              kind="danger"
+              label="Excluir serviço"
+              onPress={() =>
+                confirmAction('Excluir serviço?', `${s.name} some da tabela e do link de agendamento. Os atendimentos antigos continuam no histórico.`, 'Excluir', () => {
+                  archiveService(s.id);
+                  router.back();
+                  toast('Serviço excluído');
+                })
+              }
+            />
           ) : null}
         </>
       }

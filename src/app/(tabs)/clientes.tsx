@@ -62,7 +62,7 @@ export default function Clientes() {
         ]}
       />
       {rows.length === 0 ? (
-        <Empty text={filter === 'ativas' ? 'Nenhuma cliente ainda. Toque em Nova para cadastrar.' : 'Nenhuma cliente inativa.'} />
+        <Empty icon="users" text={filter === 'ativas' ? 'Nenhuma cliente ainda. Toque em Nova para cadastrar.' : 'Nenhuma cliente inativa.'} />
       ) : (
         <List>
           {rows.map(({ c, s }, i) => (

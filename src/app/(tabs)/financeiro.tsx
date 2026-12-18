@@ -87,7 +87,7 @@ export default function Financeiro() {
 
       <Section title="Lançamentos">
         {list.length === 0 ? (
-          <Empty text="Os atendimentos concluídos e sinais recebidos entram aqui sozinhos." />
+          <Empty icon="wallet" text="Os atendimentos concluídos e sinais recebidos entram aqui sozinhos." />
         ) : (
           <List>
             {list.map((t, i) => (
