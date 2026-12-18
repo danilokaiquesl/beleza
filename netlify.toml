@@ -1,16 +1,13 @@
-# Publicação do app web no Netlify (veja docs/publicar-web.md).
-# A cada push na main, o Netlify roda o build e publica a pasta dist.
+# O app saiu do Netlify e foi para o Cloudflare Pages (docs/publicar-web.md).
+# O Netlify agora só manda quem abrir o endereço antigo para o novo, mantendo o
+# caminho: /agendar/mihmakeups, /agenda/<token>.ics etc. Não monta mais o app,
+# então cada publicação aqui é quase instantânea e gasta o mínimo de créditos.
 [build]
-  command = "npx expo export -p web"
-  publish = "dist"
+  command = "mkdir -p netlify-redirect"
+  publish = "netlify-redirect"
 
-[build.environment]
-  NODE_VERSION = "22"
-
-# O app web é uma página só (web.output "single" no app.json): qualquer
-# endereço, como /agendar/mihmakeups, abre o index.html e o Expo Router
-# mostra a tela certa.
 [[redirects]]
   from = "/*"
-  to = "/index.html"
-  status = 200
+  to = "https://mimo-beleza.pages.dev/:splat"
+  status = 301
+  force = true

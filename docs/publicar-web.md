@@ -74,8 +74,13 @@ sua memória no navegador. Então, **antes** de passar a usar o endereço novo:
    Agenda**, toque em **Abrir no Google Agenda** de novo e apague a agenda
    antiga no Google.
 
-Depois disso, o Netlify passa a só mandar quem abrir o endereço antigo para o
-novo (por um tempo), e as publicações dele param.
+O `netlify.toml` já faz o Netlify só mandar quem abrir o endereço antigo
+(`mimo-beleza.netlify.app/...`) para o mesmo caminho no endereço novo. Ele não
+monta mais o app. Para gastar ainda menos créditos, no painel do Netlify:
+**Project configuration** → **Build & deploy** → **Deploy Previews** → **Don't
+deploy pull requests**. Depois de uns meses, quando ninguém mais usar o link
+velho, dá para apagar o projeto do Netlify, o `netlify.toml` e a Redirect URL do
+Netlify no Supabase.
 
 ## 4. Link certo também no app do celular
 
