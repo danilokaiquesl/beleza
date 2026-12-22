@@ -1,16 +1,17 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { ScrollView, Text, TextInput, View } from 'react-native';
+import { Text, View } from 'react-native';
 
 import { suggestedDeposit, sumServices } from '@/domain/booking';
-import { addDays, dayMonth, hhmm, nowMin, shortWeekday, today } from '@/domain/dates';
+import { dayMonth, hhmm, nowMin, today } from '@/domain/dates';
 import { brl, parseBRL } from '@/domain/money';
 import { freeSlots } from '@/domain/slots';
 import type { Place } from '@/domain/types';
 import { useMimo } from '@/store/useMimo';
-import { Button, Card, Field, Option, Page, Pill, Section, Segmented, SumLine, st } from '@/ui/kit';
+import { Button, Card, Field, Page, Pill, Section, Segmented, SumLine, st } from '@/ui/kit';
+import { ClientPicker, NextDays, ServicePicker, SlotPills } from '@/ui/pickers';
 import { toast } from '@/ui/Toast';
-import { C, T } from '@/ui/theme';
+import { T } from '@/ui/theme';
 
 const TRAVEL = [15, 30, 45, 60];
 const FEES = [0, 1000, 2000, 3000];
@@ -20,7 +21,6 @@ export default function NovoHorario() {
   const { clients, services, appointments, blocks, settings, book } = useMimo();
 
   const [clientId, setClientId] = useState(params.clientId ?? '');
-  const [q, setQ] = useState('');
   const [serviceIds, setServiceIds] = useState<string[]>([]);
   const [place, setPlace] = useState<Place>('salao');
   const [travelMin, setTravelMin] = useState(30);
@@ -55,10 +55,6 @@ export default function NovoHorario() {
     [date, durationMin, place, travelMin, settings, appointments, blocks],
   );
 
-  const activeClients = clients
-    .filter((c) => c.active)
-    .filter((c) => !q || c.name.toLowerCase().includes(q.toLowerCase()))
-    .slice(0, q ? 20 : 6);
   const client = clients.find((c) => c.id === clientId);
   const ready = !!client && chosen.length > 0 && startMin != null && slots.includes(startMin);
 
@@ -100,34 +96,8 @@ export default function NovoHorario() {
       }
     >
       <View style={{ gap: 28 }}>
-        <Section title="Cliente">
-          {client ? (
-            <Option label={client.name} sub={client.phone} selected onPress={() => setClientId('')} />
-          ) : (
-            <>
-              <TextInput value={q} onChangeText={setQ} placeholder="Buscar cliente" placeholderTextColor={C.faint} style={st.input} />
-              {activeClients.map((c) => (
-                <Option key={c.id} label={c.name} sub={c.phone} selected={false} onPress={() => setClientId(c.id)} />
-              ))}
-              <Button kind="secondary" small icon="plus" label="Cadastrar nova cliente" onPress={() => router.push('/cliente/editar')} />
-            </>
-          )}
-        </Section>
-
-        <Section title="Serviços">
-          {services
-            .filter((s) => s.active)
-            .map((s) => (
-              <Option
-                key={s.id}
-                multi
-                label={s.name}
-                sub={`${brl(s.priceCents)} · ${s.durationMin} min`}
-                selected={serviceIds.includes(s.id)}
-                onPress={() => toggle(s.id)}
-              />
-            ))}
-        </Section>
+        <ClientPicker clientId={clientId} onChange={setClientId} />
+        <ServicePicker serviceIds={serviceIds} onToggle={toggle} />
 
         <Section title="Onde">
           <Segmented<Place>
@@ -162,24 +132,14 @@ export default function NovoHorario() {
         </Section>
 
         <Section title="Dia">
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
-            {Array.from({ length: 30 }, (_, i) => addDays(today(), i)).map((d) => (
-              <Pill key={d} label={`${shortWeekday(d)} ${dayMonth(d)}`} selected={d === date} onPress={() => { setDate(d); setStartMin(null); }} />
-            ))}
-          </ScrollView>
+          <NextDays date={date} onChange={(d) => { setDate(d); setStartMin(null); }} />
         </Section>
 
         <Section title="Horário">
           {durationMin === 0 ? (
             <Text style={T.sub}>Escolha os serviços para ver os horários que cabem.</Text>
-          ) : slots.length === 0 ? (
-            <Text style={T.sub}>Nenhum horário livre de {durationMin} min neste dia. Tente outro dia.</Text>
           ) : (
-            <View style={st.wrap}>
-              {slots.map((m) => (
-                <Pill key={m} label={hhmm(m)} selected={startMin === m} onPress={() => setStartMin(m)} />
-              ))}
-            </View>
+            <SlotPills slots={slots} value={startMin} onChange={setStartMin} durationMin={durationMin} />
           )}
         </Section>
 

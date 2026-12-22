@@ -4,11 +4,12 @@ import { Linking, Text, View } from 'react-native';
 import { blockRange, blockTitle } from '@/domain/blocks';
 import { amountDue } from '@/domain/booking';
 import { whatsappLink, whoToCall, winBackMessage } from '@/domain/clients';
-import { dayMonth, longDay, monthKey, today } from '@/domain/dates';
+import { dayMonth, longDay, monthKey, nowMin, today } from '@/domain/dates';
 import { monthSummary } from '@/domain/finance';
 import { brl } from '@/domain/money';
+import { needsOutcome } from '@/domain/outcome';
 import { useMimo } from '@/store/useMimo';
-import { byTime, DEPOSIT, serviceNames, STATUS, timeRange } from '@/ui/appt';
+import { byTime, DEPOSIT, serviceNames, statusOf, timeRange } from '@/ui/appt';
 import { Avatar, Button, Card, Empty, IconBox, Kpis, List, Row, Section, Status, TabScreen } from '@/ui/kit';
 import { T } from '@/ui/theme';
 
@@ -29,6 +30,9 @@ export default function Hoje() {
   const requests = appointments
     .filter((a) => a.source === 'link' && a.status === 'agendado' && a.date >= day)
     .sort(byTime);
+
+  // horários que já passaram e ela ainda não contou como foram (mais recentes primeiro)
+  const pending = appointments.filter((a) => needsOutcome(a, day, nowMin())).sort(byTime).reverse();
 
   return (
     <TabScreen
@@ -72,6 +76,26 @@ export default function Hoje() {
         </Section>
       ) : null}
 
+      {pending.length ? (
+        <Section title="Como foi?">
+          <List>
+            {pending.slice(0, 5).map((a, i) => (
+              <Row
+                key={a.id}
+                first={i === 0}
+                left={<Avatar name={name(a.clientId)} />}
+                title={`${name(a.clientId)} · ${a.date === day ? 'hoje' : dayMonth(a.date)} ${timeRange(a)}`}
+                sub={serviceNames(a, services)}
+                onPress={() => router.push(`/atendimento/${a.id}`)}
+              />
+            ))}
+          </List>
+          <Text style={T.sub}>
+            {pending.length > 5 ? `E mais ${pending.length - 5}. ` : ''}Conte quando puder se atendeu, não veio ou remarcou. Não conta como atraso.
+          </Text>
+        </Section>
+      ) : null}
+
       <Section title="Agenda de hoje" link="Ver agenda" onLink={() => router.navigate('/agenda')}>
         {todays.length === 0 && todayBlocks.length === 0 ? (
           <Empty icon="cal" text="Nenhum horário hoje. Que tal chamar alguém da lista abaixo?" />
@@ -100,10 +124,11 @@ export default function Hoje() {
         {todays.length > 0 ? (
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
             {todays.map((a) => (
-              <Status key={a.id} label={`${name(a.clientId).split(' ')[0]}: ${STATUS[a.status].label}`} tone={STATUS[a.status].tone} />
+              <Status key={a.id} label={`${name(a.clientId).split(' ')[0]}: ${statusOf(a).label}`} tone={statusOf(a).tone} />
             ))}
           </View>
         ) : null}
+        <Button small kind="secondary" icon="check" label="Já atendi (fora da agenda)" onPress={() => router.push('/ja-atendi')} />
       </Section>
 
       <Section title="Quem chamar hoje">

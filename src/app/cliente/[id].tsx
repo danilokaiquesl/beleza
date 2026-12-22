@@ -4,14 +4,15 @@ import { Linking, Text, View } from 'react-native';
 import { clientStats, whatsappLink } from '@/domain/clients';
 import { dayMonth, today } from '@/domain/dates';
 import { brl } from '@/domain/money';
+import { receivedFor } from '@/domain/outcome';
 import { useMimo } from '@/store/useMimo';
-import { byTime, serviceNames, STATUS } from '@/ui/appt';
+import { byTime, serviceNames, statusOf } from '@/ui/appt';
 import { Button, Card, Empty, Kpis, List, Row, Section, Status, Page } from '@/ui/kit';
 import { C, T } from '@/ui/theme';
 
 export default function ClienteFicha() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { clients, appointments, services, inactivateClient, reactivateClient } = useMimo();
+  const { clients, appointments, services, transactions, inactivateClient, reactivateClient } = useMimo();
   const c = clients.find((x) => x.id === id);
   if (!c) return <Page><Empty text="Cliente não encontrada." /></Page>;
 
@@ -75,7 +76,7 @@ export default function ClienteFicha() {
                   key={a.id}
                   first={i === 0}
                   title={`${dayMonth(a.date)} · ${serviceNames(a, services)}`}
-                  sub={STATUS[a.status].label}
+                  sub={`${statusOf(a).label}${receivedFor(a.id, transactions) > 0 ? ` · recebeu ${brl(receivedFor(a.id, transactions))}` : ''}`}
                   onPress={() => router.push(`/atendimento/${a.id}`)}
                 />
               ))}
