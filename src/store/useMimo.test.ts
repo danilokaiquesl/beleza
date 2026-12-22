@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('expo-crypto', () => ({ randomUUID }));
 vi.mock('@react-native-async-storage/async-storage', () => {
@@ -64,5 +64,116 @@ describe('estoque no app', () => {
     useMimo.getState().archiveStockItem(id);
     expect(henna().active).toBe(false);
     expect(useMimo.getState().services.some((s) => s.materials.some((m) => m.itemId === id))).toBe(false);
+  });
+});
+
+describe('acertar depois', () => {
+  // 22/12/2026 às 17h
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date(2026, 11, 22, 17, 0) });
+    useMimo.getState().resetDemo();
+  });
+  afterEach(() => vi.useRealTimers());
+
+  const get = (id: string) => useMimo.getState().appointments.find((a) => a.id === id)!;
+  const txs = () => useMimo.getState().transactions;
+  const times = { date: '2026-12-17', startMin: 600, arrivedAtMin: 600, finishedAtMin: 645 };
+
+  it('atendi: guarda a hora real e o dinheiro entra no dia do atendimento', () => {
+    const a = bookHenna();
+    useMimo.getState().settle(a.id, { ...times, arrivedAtMin: 610, finishedAtMin: 660, receivedCents: 4500, method: 'dinheiro', notes: 'encaixe' });
+    expect(get(a.id)).toMatchObject({ status: 'concluido', arrivedAtMin: 610, finishedAtMin: 660, discountCents: 0, notes: 'encaixe' });
+    expect(txs()).toEqual([expect.objectContaining({ date: '2026-12-17', category: 'atendimento', amountCents: 4500, method: 'dinheiro', appointmentId: a.id })]);
+    expect(useMimo.getState().stockMoves[0].date).toBe('2026-12-17');
+  });
+
+  it('atendi duas vezes não lança duas vezes', () => {
+    const a = bookHenna();
+    const p = { ...times, receivedCents: 4500, method: 'pix' as const };
+    useMimo.getState().settle(a.id, p);
+    useMimo.getState().settle(a.id, p);
+    expect(txs()).toHaveLength(1);
+    expect(henna().qty).toBe(1.9);
+  });
+
+  it('recebeu diferente da tabela: o total do atendimento acompanha', () => {
+    const a = bookHenna();
+    useMimo.getState().settle(a.id, { ...times, receivedCents: 4000, method: 'pix' });
+    expect(get(a.id).discountCents).toBe(500);
+    const b = bookHenna();
+    useMimo.getState().settle(b.id, { ...times, receivedCents: 5000, method: 'pix' });
+    expect(get(b.id).discountCents).toBe(-500);
+  });
+
+  it('chegou aceita a hora certa em vez de agora', () => {
+    const a = bookHenna();
+    useMimo.getState().checkIn(a.id, 605);
+    expect(get(a.id)).toMatchObject({ status: 'chegou', arrivedAtMin: 605 });
+    useMimo.getState().checkIn(a.id);
+    expect(get(a.id).arrivedAtMin).toBe(17 * 60);
+  });
+
+  it('corrigir o dia de um concluído leva junto o recebimento e a baixa', () => {
+    const a = bookHenna();
+    useMimo.getState().settle(a.id, { ...times, receivedCents: 4500, method: 'pix' });
+    useMimo.getState().correctTimes(a.id, { date: '2026-12-18', startMin: 900, arrivedAtMin: 905, finishedAtMin: 950 });
+    expect(get(a.id)).toMatchObject({ date: '2026-12-18', startMin: 900, arrivedAtMin: 905, finishedAtMin: 950, status: 'concluido' });
+    expect(txs()[0].date).toBe('2026-12-18');
+    expect(useMimo.getState().stockMoves[0].date).toBe('2026-12-18');
+  });
+
+  const received = { cents: 4500, method: 'pix' as const, date: '2026-12-22' };
+  const next = { date: '2026-12-29', startMin: 870 };
+
+  it('remarcou e pagou o dia perdido: entra no caixa e o próximo continua com o valor cheio', () => {
+    const a = bookHenna();
+    const n = useMimo.getState().notAttended(a.id, { outcome: 'remarcou', next, received, moneyUse: 'dia', notes: 'imprevisto' })!;
+    expect(get(a.id)).toMatchObject({ status: 'desmarcado', notes: 'Remarcou para 29/12 às 14:30\nimprevisto' });
+    expect(txs()).toEqual([expect.objectContaining({ date: '2026-12-22', category: 'horário perdido', amountCents: 4500, appointmentId: a.id })]);
+    expect(n).toMatchObject({ ...next, status: 'agendado', servicesCents: 4500, depositCents: 0, depositStatus: 'sem_sinal' });
+    expect(henna().qty).toBe(2);
+  });
+
+  it('remarcou e o valor é sinal: desconta do próximo', () => {
+    const a = bookHenna();
+    const n = useMimo.getState().notAttended(a.id, { outcome: 'remarcou', next, received: { ...received, cents: 2000 }, moneyUse: 'proximo' })!;
+    expect(n).toMatchObject({ depositCents: 2000, depositStatus: 'pago' });
+    expect(txs()).toEqual([expect.objectContaining({ category: 'sinal', amountCents: 2000, appointmentId: n.id })]);
+  });
+
+  it('sinal que já tinha sido pago acompanha a remarcação sem entrar de novo no caixa', () => {
+    const a = bookHenna();
+    useMimo.setState((s) => ({ appointments: s.appointments.map((x) => ({ ...x, depositCents: 1350, depositStatus: 'aguardando' as const })) }));
+    useMimo.getState().depositReceived(a.id, 'pix');
+    const n = useMimo.getState().notAttended(a.id, { outcome: 'remarcou', next, moneyUse: 'proximo' })!;
+    expect(n).toMatchObject({ depositCents: 1350, depositStatus: 'pago' });
+    expect(get(a.id)).toMatchObject({ depositCents: 0, depositStatus: 'sem_sinal' });
+    expect(txs()).toEqual([expect.objectContaining({ amountCents: 1350, appointmentId: n.id })]);
+  });
+
+  it('sinal pago fica retido quando é do dia perdido', () => {
+    const a = bookHenna();
+    useMimo.setState((s) => ({ appointments: s.appointments.map((x) => ({ ...x, depositCents: 1350, depositStatus: 'pago' as const })) }));
+    const n = useMimo.getState().notAttended(a.id, { outcome: 'remarcou', next, moneyUse: 'dia' })!;
+    expect(get(a.id).depositStatus).toBe('retido');
+    expect(n.depositStatus).toBe('sem_sinal');
+  });
+
+  it('não veio, pagou, e depois se descobre que veio: não cobra de novo', () => {
+    const a = bookHenna();
+    expect(useMimo.getState().notAttended(a.id, { outcome: 'faltou', received: { ...received, cents: 2000 }, moneyUse: 'proximo' })).toBeNull();
+    expect(get(a.id).status).toBe('faltou');
+    expect(txs()[0]).toMatchObject({ category: 'horário perdido', amountCents: 2000 });
+    useMimo.getState().settle(a.id, { ...times, receivedCents: 2500, method: 'pix' });
+    expect(get(a.id)).toMatchObject({ status: 'concluido', discountCents: 0 });
+    expect(txs().reduce((s, t) => s + t.amountCents, 0)).toBe(4500);
+  });
+
+  it('valor recebido depois, num horário já desmarcado, não muda a situação', () => {
+    const a = bookHenna();
+    useMimo.getState().cancel(a.id);
+    useMimo.getState().receiveForDay(a.id, received);
+    expect(get(a.id).status).toBe('desmarcado');
+    expect(txs()).toEqual([expect.objectContaining({ category: 'horário perdido', amountCents: 4500, appointmentId: a.id })]);
   });
 });

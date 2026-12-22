@@ -1,7 +1,8 @@
-import { hhmm } from '@/domain/dates';
+import { hhmm, nowMin, today } from '@/domain/dates';
+import { isRescheduled, needsOutcome } from '@/domain/outcome';
 import type { Appointment, AppointmentStatus, DepositStatus, PayMethod, Service } from '@/domain/types';
 
-export const STATUS: Record<AppointmentStatus, { label: string; tone: 'ok' | 'warn' | 'info' | 'bad' | 'neutral' }> = {
+const STATUS: Record<AppointmentStatus, { label: string; tone: 'ok' | 'warn' | 'info' | 'bad' | 'neutral' }> = {
   agendado: { label: 'Agendado', tone: 'neutral' },
   confirmado: { label: 'Confirmado', tone: 'info' },
   chegou: { label: 'Em atendimento', tone: 'warn' },
@@ -9,6 +10,13 @@ export const STATUS: Record<AppointmentStatus, { label: string; tone: 'ok' | 'wa
   desmarcado: { label: 'Desmarcado', tone: 'bad' },
   faltou: { label: 'Faltou', tone: 'bad' },
 };
+
+/** Situação para mostrar: também diz quando falta contar como foi e quando remarcou. */
+export function statusOf(a: Appointment): (typeof STATUS)[AppointmentStatus] {
+  if (isRescheduled(a)) return { label: 'Remarcado', tone: 'info' };
+  if (needsOutcome(a, today(), nowMin())) return { label: 'Como foi?', tone: 'warn' };
+  return STATUS[a.status];
+}
 
 export const DEPOSIT: Record<DepositStatus, string> = {
   sem_sinal: 'Sem sinal',

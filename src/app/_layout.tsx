@@ -53,6 +53,9 @@ export default function RootLayout() {
         <Stack.Protected guard={signedIn}>
           <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
           <Stack.Screen name="novo-horario" options={{ title: 'Novo horário', presentation: 'modal' }} />
+          <Stack.Screen name="ja-atendi" options={{ title: 'Já atendi', presentation: 'modal' }} />
+          <Stack.Screen name="acertar" options={{ title: 'Como foi', presentation: 'modal' }} />
+          <Stack.Screen name="nao-veio" options={{ title: 'Não veio ou remarcou', presentation: 'modal' }} />
           <Stack.Screen name="atendimento/[id]" options={{ title: 'Atendimento' }} />
           <Stack.Screen name="cliente/[id]" options={{ title: 'Cliente' }} />
           <Stack.Screen name="cliente/editar" options={{ title: 'Cliente', presentation: 'modal' }} />

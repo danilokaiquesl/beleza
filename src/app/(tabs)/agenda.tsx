@@ -1,24 +1,37 @@
 import { router } from 'expo-router';
-import { useState } from 'react';
-import { ScrollView, Text } from 'react-native';
+import { useRef, useState } from 'react';
+import { ScrollView, Text, type ScrollViewInstance } from 'react-native';
 
 import { blockRange, blockTitle } from '@/domain/blocks';
 import { addDays, dayMonth, hhmm, longDay, shortWeekday, today, weekday } from '@/domain/dates';
+import { brl } from '@/domain/money';
+import { receivedFor } from '@/domain/outcome';
 import { freeSlots } from '@/domain/slots';
 import { useMimo } from '@/store/useMimo';
-import { byTime, serviceNames, STATUS, timeRange } from '@/ui/appt';
+import { byTime, serviceNames, statusOf, timeRange } from '@/ui/appt';
 import type { Appointment, Block } from '@/domain/types';
 import { BlockSheet } from '@/ui/BlockSheet';
 import { Avatar, Button, Card, Empty, IconBox, List, Row, Section, TabScreen, Tap } from '@/ui/kit';
 import { C, F, T } from '@/ui/theme';
 
+const PAST_DAYS = 30;
+const DAY_W = 56;
+const DAY_GAP = 8;
+
 export default function Agenda() {
-  const { appointments, clients, services, settings, blocks } = useMimo();
+  const { appointments, clients, services, settings, blocks, transactions } = useMimo();
   const [day, setDay] = useState(today());
   // undefined = fechada; null = novo bloqueio; Block = editar/liberar
   const [sheet, setSheet] = useState<Block | null | undefined>(undefined);
-  const days = Array.from({ length: 14 }, (_, i) => addDays(today(), i));
+  // 30 dias para trás, para ver e acertar o que já aconteceu; a fila abre em hoje
+  const days = Array.from({ length: PAST_DAYS + 14 }, (_, i) => addDays(today(), i - PAST_DAYS));
+  const strip = useRef<ScrollViewInstance>(null);
+  const placed = useRef(false);
   const list = appointments.filter((a) => a.date === day && a.status !== 'desmarcado').sort(byTime);
+  // desmarcados e remarcados que já passaram ou deixaram dinheiro: para lembrar o que houve
+  const off = appointments
+    .filter((a) => a.date === day && a.status === 'desmarcado' && (day <= today() || receivedFor(a.id, transactions) > 0))
+    .sort(byTime);
   const dayBlocks = blocks.filter((b) => b.date === day);
   // atendimentos e compromissos dela na mesma lista, por horário
   const items: ({ kind: 'appt'; at: number; a: Appointment } | { kind: 'block'; at: number; b: Block })[] = [
@@ -33,9 +46,19 @@ export default function Agenda() {
     <TabScreen
       title="Agenda"
       subtitle={longDay(day)}
-      action={<Button small icon="plus" label="Novo" onPress={() => router.push({ pathname: '/novo-horario', params: { date: day } })} />}
+      action={<Button small icon="plus" label="Novo" onPress={() => router.push({ pathname: '/novo-horario', params: day >= today() ? { date: day } : {} })} />}
     >
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
+      <ScrollView
+        ref={strip}
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        contentContainerStyle={{ gap: DAY_GAP }}
+        onContentSizeChange={() => {
+          if (placed.current) return;
+          placed.current = true;
+          strip.current?.scrollTo({ x: PAST_DAYS * (DAY_W + DAY_GAP), animated: false });
+        }}
+      >
         {days.map((d) => {
           const sel = d === day;
           const count = appointments.filter((a) => a.date === d && a.status !== 'desmarcado').length;
@@ -47,7 +70,7 @@ export default function Agenda() {
               accessibilityLabel={`${shortWeekday(d)} ${d.slice(8)}${count ? `, ${count} atendimento${count > 1 ? 's' : ''}` : ''}`}
               onPress={() => setDay(d)}
               style={{
-                width: 56,
+                width: DAY_W,
                 paddingVertical: 10,
                 borderRadius: 28,
                 alignItems: 'center',
@@ -65,37 +88,42 @@ export default function Agenda() {
         })}
       </ScrollView>
 
-      {!hours ? (
-        <Empty icon="ban" text={`Fechado neste dia (${dayMonth(day)}). Ajuste os dias de trabalho em Ajustes.`} />
-      ) : (
-        <Section title="Horários">
-          {items.length === 0 ? (
-            <Empty icon="cal" text="Nenhum atendimento neste dia." />
-          ) : (
-            <List>
-              {items.map((it, i) =>
-                it.kind === 'block' ? (
-                  <Row
-                    key={it.b.id}
-                    first={i === 0}
-                    left={<IconBox name="ban" />}
-                    title={`${blockRange(it.b)} · ${blockTitle(it.b)}`}
-                    sub="Bloqueado · fora do link de agendamento"
-                    onPress={() => setSheet(it.b)}
-                  />
-                ) : (
-                  <Row
-                    key={it.a.id}
-                    first={i === 0}
-                    left={<Avatar name={name(it.a.clientId)} />}
-                    title={`${timeRange(it.a)} · ${name(it.a.clientId)}`}
-                    sub={`${it.a.source === 'link' ? 'Pelo link · ' : ''}${serviceNames(it.a, services)} · ${STATUS[it.a.status].label}${it.a.place === 'domicilio' ? ` · domicílio (+${it.a.travelMin} min ida e volta)` : ''}`}
-                    onPress={() => router.push(`/atendimento/${it.a.id}`)}
-                  />
-                ),
-              )}
-            </List>
-          )}
+      <Section title="Horários">
+        {items.length === 0 ? (
+          <Empty
+            icon={hours ? 'cal' : 'ban'}
+            text={hours ? 'Nenhum atendimento neste dia.' : `Fechado neste dia (${dayMonth(day)}). Ajuste os dias de trabalho em Ajustes.`}
+          />
+        ) : (
+          <List>
+            {items.map((it, i) =>
+              it.kind === 'block' ? (
+                <Row
+                  key={it.b.id}
+                  first={i === 0}
+                  left={<IconBox name="ban" />}
+                  title={`${blockRange(it.b)} · ${blockTitle(it.b)}`}
+                  sub="Bloqueado · fora do link de agendamento"
+                  onPress={() => setSheet(it.b)}
+                />
+              ) : (
+                <Row
+                  key={it.a.id}
+                  first={i === 0}
+                  left={<Avatar name={name(it.a.clientId)} />}
+                  title={`${timeRange(it.a)} · ${name(it.a.clientId)}`}
+                  sub={`${it.a.source === 'link' ? 'Pelo link · ' : ''}${serviceNames(it.a, services)} · ${statusOf(it.a).label}${it.a.place === 'domicilio' ? ` · domicílio${it.a.travelMin ? ` (+${it.a.travelMin} min ida e volta)` : ''}` : ''}`}
+                  onPress={() => router.push(`/atendimento/${it.a.id}`)}
+                />
+              ),
+            )}
+          </List>
+        )}
+        {day <= today() ? (
+          <Button small kind="secondary" icon="check" label="Já atendi (fora da agenda)" onPress={() => router.push({ pathname: '/ja-atendi', params: { date: day } })} />
+        ) : null}
+        {hours && day >= today() ? (
+          <>
           <Button small kind="secondary" icon="ban" label="Bloquear horário" onPress={() => setSheet(null)} />
           <Card style={{ gap: 8 }}>
             <Text style={T.label}>
@@ -106,8 +134,29 @@ export default function Agenda() {
               {free.length ? `Livre para 30 min: ${free.map(hhmm).join(', ')}` : 'Dia cheio.'}
             </Text>
           </Card>
+          </>
+        ) : null}
+      </Section>
+
+      {off.length ? (
+        <Section title="Não aconteceram">
+          <List>
+            {off.map((a, i) => {
+              const got = receivedFor(a.id, transactions);
+              return (
+                <Row
+                  key={a.id}
+                  first={i === 0}
+                  left={<Avatar name={name(a.clientId)} />}
+                  title={`${timeRange(a)} · ${name(a.clientId)}`}
+                  sub={`${statusOf(a).label}${got > 0 ? ` · recebeu ${brl(got)}` : ''}`}
+                  onPress={() => router.push(`/atendimento/${a.id}`)}
+                />
+              );
+            })}
+          </List>
         </Section>
-      )}
+      ) : null}
 
       {hours ? (
         <BlockSheet

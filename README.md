@@ -11,13 +11,17 @@ Expo Router. Banco: Supabase (Postgres) — esquema em `supabase/migrations`.
 - **Hoje**: atendimentos do dia, quanto falta receber, lucro do mês, primeiros
   passos e **quem chamar hoje** (clientes que passaram do ritmo de volta, com
   mensagem pronta no WhatsApp).
-- **Agenda**: 14 dias, expediente e almoço, horários livres, bloqueio de manhã/tarde.
+- **Agenda**: 14 dias para a frente e 30 para trás, expediente e almoço, horários livres, bloqueio de manhã/tarde.
 - **Novo horário**: um ou mais serviços (soma preço e tempo), no espaço ou a
   domicílio (tempo de ida e volta + taxa), e **só mostra horários que cabem**.
   Sinal opcional de 30%, descontado no final.
 - **Atendimento**: lembrar e confirmar pelo WhatsApp, "Recebi o Pix" do sinal,
   chegou (registra atraso), terminou (recebe o restante e dá baixa no estoque),
-  faltou, desmarcar (devolve o sinal com 48h, senão retém), cuidados pós.
+  desmarcar (devolve o sinal com 48h, senão retém), cuidados pós.
+- **Acertar depois**: horário que já passou vira **Como foi?** (atendi, não veio
+  ou remarcou), com as horas de verdade. **Já atendi** registra encaixe em
+  qualquer dia e hora passados. Se a cliente pagou sem ser atendida, o valor
+  entra no caixa como "horário perdido" ou vira sinal do próximo horário.
 - **Clientes**: cadastro, busca, ordem por quem mais gastou, ficha com LTV,
   ticket médio, ritmo de volta e histórico. **Clientes nunca são apagadas**,
   só inativadas.

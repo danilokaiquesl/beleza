@@ -3,16 +3,19 @@ import { randomUUID } from 'expo-crypto';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 
-import { amountDue, depositOnCancel, totalCents } from '@/domain/booking';
+import { depositOnCancel, totalCents } from '@/domain/booking';
 import { nowMin, today } from '@/domain/dates';
 import { remapIds } from '@/domain/ids';
+import { dueNow, heldDeposit, LOST_DAY, rescheduleNote } from '@/domain/outcome';
 import { addQty, materialsFor } from '@/domain/stock';
 import { SEED_FIXED_COSTS, SEED_SERVICES, SEED_SETTINGS, SEED_STOCK } from '@/domain/seed';
 import type {
   Appointment,
   Block,
+  Cents,
   Client,
   FixedCost,
+  ISODate,
   PayMethod,
   Service,
   Settings,
@@ -33,6 +36,32 @@ export type NewAppointment = Omit<
   Appointment,
   'id' | 'status' | 'createdAt' | 'arrivedAtMin' | 'finishedAtMin'
 >;
+
+/** Quando o atendimento aconteceu de verdade. */
+export interface RealTimes {
+  date: ISODate;
+  /** horário combinado */
+  startMin: number;
+  arrivedAtMin: number;
+  finishedAtMin: number;
+}
+
+export interface Received {
+  cents: Cents;
+  method: PayMethod;
+  date: ISODate;
+}
+
+export interface NotAttended {
+  outcome: 'faltou' | 'remarcou';
+  /** novo horário; sem ele, a cliente ainda vai dizer a data */
+  next?: { date: ISODate; startMin: number };
+  /** o que ela recebeu agora, mesmo sem atender */
+  received?: Received;
+  /** 'dia' = paga o horário perdido; 'proximo' = vira sinal do novo horário */
+  moneyUse: 'dia' | 'proximo';
+  notes?: string;
+}
 
 interface MimoState {
   settings: Settings;
@@ -58,11 +87,18 @@ interface MimoState {
   book: (a: NewAppointment) => Appointment;
   confirm: (id: string) => void;
   depositReceived: (id: string, method: PayMethod) => void;
-  checkIn: (id: string) => void;
+  /** Chegou agora ou, se ela só marcou depois, na hora informada */
+  checkIn: (id: string, atMin?: number) => void;
   finish: (id: string, method: PayMethod) => void;
-  markNoShow: (id: string) => void;
+  /** "Atendi", preenchido na hora ou depois: horas reais e quanto recebeu no fim */
+  settle: (id: string, p: RealTimes & { receivedCents: Cents; method: PayMethod; notes?: string }) => void;
+  /** Corrige dia e horas de um atendimento concluído */
+  correctTimes: (id: string, p: RealTimes) => void;
+  /** Não veio ou remarcou, com ou sem dinheiro. Devolve o novo horário, se houver */
+  notAttended: (id: string, p: NotAttended) => Appointment | null;
+  /** Dinheiro que entrou por um horário que não aconteceu */
+  receiveForDay: (id: string, r: Received) => void;
   cancel: (id: string) => void;
-  reschedule: (id: string, date: string, startMin: number) => void;
 
   addTransaction: (t: Omit<Transaction, 'id'>) => void;
   removeTransaction: (id: string) => void;
@@ -164,21 +200,44 @@ export const useMimo = create<MimoState>()(
           });
         },
 
-        checkIn: (id) => patchAppt(id, { status: 'chegou', arrivedAtMin: nowMin() }),
+        checkIn: (id, atMin) => patchAppt(id, { status: 'chegou', arrivedAtMin: atMin ?? nowMin() }),
 
-        // Terminou: recebe o restante e dá baixa no estoque dos serviços feitos.
+        // Terminou agora: recebe o que falta.
         finish: (id, method) => {
           const a = find(id);
+          if (!a) return;
+          get().settle(id, {
+            date: a.date,
+            startMin: a.startMin,
+            arrivedAtMin: a.arrivedAtMin ?? a.startMin,
+            finishedAtMin: nowMin(),
+            receivedCents: dueNow(a, get().transactions),
+            method,
+          });
+        },
+
+        // Recebe o restante e dá baixa no estoque dos serviços feitos, tudo no
+        // dia do atendimento (ela pode estar preenchendo no dia seguinte).
+        settle: (id, { receivedCents, method, notes, ...times }) => {
+          const a = find(id);
           if (!a || a.status === 'concluido') return;
-          const due = amountDue(a);
-          patchAppt(id, { status: 'concluido', finishedAtMin: nowMin(), arrivedAtMin: a.arrivedAtMin ?? a.startMin });
-          if (due > 0) {
+          const date = times.date < today() ? times.date : today();
+          const due = dueNow(a, get().transactions);
+          patchAppt(id, {
+            ...times,
+            status: 'concluido',
+            depositStatus: a.depositStatus === 'retido' ? 'pago' : a.depositStatus,
+            // recebeu a menos vira desconto; a mais, acréscimo (desconto negativo)
+            discountCents: a.discountCents + due - receivedCents,
+            notes: notes ?? a.notes,
+          });
+          if (receivedCents > 0) {
             get().addTransaction({
-              date: today(),
+              date,
               kind: 'entrada',
               category: 'atendimento',
               description: clientName(a.clientId),
-              amountCents: due,
+              amountCents: receivedCents,
               method,
               appointmentId: id,
             });
@@ -190,7 +249,7 @@ export const useMimo = create<MimoState>()(
           const moves: StockMove[] = items.map((it) => ({
             id: uid('mv'),
             itemId: it.id,
-            date: today(),
+            date,
             kind: 'baixa',
             qty: -(uses.get(it.id) ?? 0),
             appointmentId: id,
@@ -201,10 +260,93 @@ export const useMimo = create<MimoState>()(
           }));
         },
 
-        markNoShow: (id) => {
+        correctTimes: (id, times) => {
           const a = find(id);
           if (!a) return;
-          patchAppt(id, { status: 'faltou', depositStatus: a.depositStatus === 'pago' ? 'retido' : a.depositStatus });
+          patchAppt(id, times);
+          if (times.date === a.date) return;
+          // o recebimento e a baixa daquele dia mudam de dia junto
+          const moved = (x: { appointmentId?: string; date: ISODate }) => x.appointmentId === id && x.date === a.date;
+          set((s) => ({
+            transactions: s.transactions.map((t) => (moved(t) && t.category === 'atendimento' ? { ...t, date: times.date } : t)),
+            stockMoves: s.stockMoves.map((m) => (moved(m) ? { ...m, date: times.date } : m)),
+          }));
+        },
+
+        notAttended: (id, { outcome, next, received, moneyUse, notes }) => {
+          const a = find(id);
+          if (!a) return null;
+          const rescheduled = outcome === 'remarcou';
+          const target = rescheduled ? next : undefined;
+          const toNext = !!target && moneyUse === 'proximo';
+          const held = heldDeposit(a);
+          const credit = toNext ? held + (received?.cents ?? 0) : 0;
+          const waiting = a.depositStatus === 'aguardando';
+
+          patchAppt(id, {
+            status: rescheduled ? 'desmarcado' : 'faltou',
+            notes: rescheduled ? rescheduleNote(notes, next) : notes,
+            depositCents: toNext && held ? 0 : a.depositCents,
+            depositStatus: held ? (toNext ? 'sem_sinal' : 'retido') : waiting ? 'sem_sinal' : a.depositStatus,
+          });
+
+          let created: Appointment | null = null;
+          if (target) {
+            created = get().book({
+              clientId: a.clientId,
+              serviceIds: a.serviceIds,
+              ...target,
+              durationMin: a.durationMin,
+              place: a.place,
+              address: a.address,
+              travelMin: a.travelMin,
+              servicesCents: a.servicesCents,
+              travelFeeCents: a.travelFeeCents,
+              discountCents: a.discountCents,
+              // sinal que ainda ia ser pago continua pedido no novo horário
+              depositCents: credit || (waiting ? a.depositCents : 0),
+              depositStatus: credit ? 'pago' : waiting ? 'aguardando' : 'sem_sinal',
+            });
+          }
+
+          if (toNext && created) {
+            const newId = created.id;
+            if (held) {
+              set((s) => ({
+                transactions: s.transactions.map((t) =>
+                  t.appointmentId === id && t.category === 'sinal' ? { ...t, appointmentId: newId } : t,
+                ),
+              }));
+            }
+            if (received && received.cents > 0) {
+              get().addTransaction({
+                date: received.date,
+                kind: 'entrada',
+                category: 'sinal',
+                description: `Sinal · ${clientName(a.clientId)}`,
+                amountCents: received.cents,
+                method: received.method,
+                appointmentId: newId,
+              });
+            }
+          } else if (received) {
+            get().receiveForDay(id, received);
+          }
+          return created;
+        },
+
+        receiveForDay: (id, r) => {
+          const a = find(id);
+          if (!a || r.cents <= 0) return;
+          get().addTransaction({
+            date: r.date,
+            kind: 'entrada',
+            category: LOST_DAY,
+            description: `Horário perdido · ${clientName(a.clientId)}`,
+            amountCents: r.cents,
+            method: r.method,
+            appointmentId: id,
+          });
         },
 
         cancel: (id) => {
@@ -224,8 +366,6 @@ export const useMimo = create<MimoState>()(
             });
           }
         },
-
-        reschedule: (id, date, startMin) => patchAppt(id, { date, startMin, status: 'agendado' }),
 
         addTransaction: (t) => set((s) => ({ transactions: [...s.transactions, { ...t, id: uid('tx') }] })),
         removeTransaction: (id) => set((s) => ({ transactions: s.transactions.filter((t) => t.id !== id) })),
