@@ -59,6 +59,12 @@ Expo Router. Banco: Supabase (Postgres) — esquema em `supabase/migrations`.
   ao abrir o app, o que mudou em outro aparelho é trazido. Já vem ligado ao projeto
   `projetobeleza`; com `EXPO_PUBLIC_SUPABASE_URL=off` no `.env` roda só no aparelho. Como configurar: [docs/supabase.md](docs/supabase.md).
 
+## Site de apresentação
+
+`public/conheca/index.html` é a página que apresenta o Mimo para outras
+profissionais, publicada em `/conheca/`. É um HTML só, sem build; o app continua
+na raiz do endereço.
+
 ## Rodar
 
 ```bash
