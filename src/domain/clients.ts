@@ -89,9 +89,14 @@ export function plural(n: number, one: string, many: string): string {
   return `${n} ${n === 1 ? one : many}`;
 }
 
-export function whatsappLink(phone: string, text: string): string {
+/** Número com o país na frente. Sem o +, até 11 dígitos é do Brasil. */
+export function whatsappDigits(phone: string): string {
   const digits = phone.replace(/\D/g, '');
-  const withCountry = digits.length <= 11 ? `55${digits}` : digits;
+  return digits.length <= 11 && !phone.trim().startsWith('+') ? `55${digits}` : digits;
+}
+
+export function whatsappLink(phone: string, text: string): string {
+  const withCountry = whatsappDigits(phone);
   // o wa.me redireciona e estraga os emojis no caminho; este endereço abre direto
   return `https://api.whatsapp.com/send?phone=${withCountry}&text=${encodeURIComponent(text)}`;
 }

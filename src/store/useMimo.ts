@@ -88,6 +88,8 @@ interface MimoState {
   archiveService: (id: string) => void;
 
   saveClient: (c: Client) => void;
+  /** Várias de uma vez (importar dos contatos) */
+  addClients: (list: { name: string; phone: string }[]) => void;
   inactivateClient: (id: string, reason?: string) => void;
   reactivateClient: (id: string) => void;
 
@@ -170,6 +172,10 @@ export const useMimo = create<MimoState>()(
             clients: s.clients.some((x) => x.id === c.id)
               ? s.clients.map((x) => (x.id === c.id ? c : x))
               : [...s.clients, c],
+          })),
+        addClients: (list) =>
+          set((s) => ({
+            clients: [...s.clients, ...list.map((c) => ({ ...c, id: uid('cl'), createdAt: today(), active: true }))],
           })),
         inactivateClient: (id, reason) =>
           set((s) => ({
