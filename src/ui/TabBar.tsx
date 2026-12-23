@@ -9,8 +9,8 @@ import { Icon } from './Icon';
 import { IconBox, List, Row, Sheet } from './kit';
 import { usePressScale } from './motion';
 import type { IconName } from './svgData';
-import { Text } from './Text';
-import { C, HAIR, MAX_W } from './theme';
+import { menuStyles, TabItem } from './TabItem';
+import { C } from './theme';
 import { spot } from './tourSpots';
 
 const APress = Animated.createAnimatedComponent(Pressable);
@@ -28,8 +28,8 @@ export function TabBar({ state, descriptors, emitter, navigateToTab, insets, ico
   const [adding, setAdding] = useState(false);
   const press = usePressScale(0.92);
   return (
-    <View style={[s.bar, { paddingBottom: Math.max(insets.bottom, 6) }]}>
-      <View style={s.col}>
+    <View style={[menuStyles.bar, { paddingBottom: Math.max(insets.bottom, 6) }]}>
+      <View style={menuStyles.col}>
         <APress
           ref={spot('add')}
           accessibilityRole="button"
@@ -45,24 +45,19 @@ export function TabBar({ state, descriptors, emitter, navigateToTab, insets, ico
           const focused = index === state.index;
           const { options } = descriptors[route.key];
           const label = typeof options.title === 'string' ? options.title : route.name;
-          const color = focused ? C.lipText : C.muted;
           return (
-            <Pressable
+            <TabItem
               key={route.key}
               ref={spot(route.name as TourTarget)}
-              accessibilityRole="tab"
-              accessibilityState={{ selected: focused }}
-              accessibilityLabel={label}
+              icon={icons[route.name] ?? 'home'}
+              label={label}
+              selected={focused}
               onPress={() => {
                 const event = emitter.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
                 if (!focused && !event.defaultPrevented) navigateToTab(route.key);
               }}
               onLongPress={() => emitter.emit({ type: 'tabLongPress', target: route.key })}
-              style={s.tab}
-            >
-              <Icon name={icons[route.name] ?? 'home'} color={color} size={23} stroke={focused ? 2.2 : 1.7} />
-              <Text style={{ fontSize: 11.5, fontWeight: focused ? '700' : '500', color }} numberOfLines={1}>{label}</Text>
-            </Pressable>
+            />
           );
         })}
       </View>
@@ -88,9 +83,6 @@ export function TabBar({ state, descriptors, emitter, navigateToTab, insets, ico
 }
 
 const s = StyleSheet.create({
-  bar: { backgroundColor: C.bg, borderTopWidth: HAIR, borderTopColor: C.line, paddingTop: 4 },
-  col: { flexDirection: 'row', width: '100%', maxWidth: MAX_W, alignSelf: 'center', paddingHorizontal: 4 },
-  tab: { flex: 1, minHeight: 52, alignItems: 'center', justifyContent: 'center', gap: 3 },
   fab: {
     position: 'absolute',
     right: 16,

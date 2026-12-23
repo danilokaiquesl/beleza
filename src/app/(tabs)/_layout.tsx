@@ -1,16 +1,9 @@
 import { Tabs } from 'expo-router/js-tabs';
 
 import type { IconName } from '@/ui/svgData';
+import { TABS } from '@/ui/tabs';
 import { TabBar } from '@/ui/TabBar';
 import { TourHost } from '@/ui/Tour';
-
-const TABS: { name: string; title: string; icon: IconName }[] = [
-  { name: 'index', title: 'Hoje', icon: 'home' },
-  { name: 'agenda', title: 'Agenda', icon: 'cal' },
-  { name: 'clientes', title: 'Clientes', icon: 'users' },
-  { name: 'financeiro', title: 'Financeiro', icon: 'wallet' },
-  { name: 'criar', title: 'Criar', icon: 'spark' },
-];
 
 const ICONS = Object.fromEntries(TABS.map((t) => [t.name, t.icon])) as Record<string, IconName>;
 

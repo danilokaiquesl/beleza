@@ -39,7 +39,7 @@ export default function Lancamento() {
   };
 
   return (
-    <Page footer={<Button label={ok ? `Lançar ${brl(cents!)}` : 'Lançar'} onPress={save} disabled={!ok} />}>
+    <Page draft footer={<Button label={ok ? `Lançar ${brl(cents!)}` : 'Lançar'} onPress={save} disabled={!ok} />}>
       <View style={{ gap: 18 }}>
         <Segmented<TxKind>
           value={kind}

@@ -103,7 +103,7 @@ function Form({ a }: { a: Appointment }) {
           : 'Salvar';
 
   return (
-    <Page footer={<Button label={label} onPress={save} disabled={!ready} />}>
+    <Page draft footer={<Button label={label} onPress={save} disabled={!ready} />}>
       <View style={{ gap: 28 }}>
         <View style={{ gap: 8 }}>
           <Text style={T.display}>{first}</Text>

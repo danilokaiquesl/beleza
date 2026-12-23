@@ -173,7 +173,7 @@ export default function ImportarContatos() {
   }
 
   return (
-    <Page
+    <Page draft
       footer={
         <>
           {err ? <Text accessibilityRole="alert" style={[T.sub, { color: C.bad.fg }]}>{err}</Text> : null}

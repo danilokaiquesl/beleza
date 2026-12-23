@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import type React from 'react';
-import { Children, useEffect, useRef, useState, type ReactNode } from 'react';
+import { Children, createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import {
   Animated,
   Modal,
@@ -20,6 +20,7 @@ import { useNotices } from '@/lib/notices';
 import { useMimo } from '@/store/useMimo';
 
 import { Icon, Wordmark } from './Icon';
+import { InnerMenu } from './InnerMenu';
 import { DUR, EASE, NATIVE, STAGGER, usePressScale, useReducedMotion, useToggleAnim } from './motion';
 import type { IconName } from './svgData';
 import { Text } from './Text';
@@ -118,9 +119,9 @@ export function TabScreen({ title, subtitle, children, action, avatarRef }: { ti
         </View>
         <ScrollView contentContainerStyle={[st.scroll, { paddingBottom: 112 }]}>
           <Appear style={st.titleRow}>
-            <View style={{ flex: 1 }}>
+            <View style={st.titleBox}>
               <Text style={T.display}>{title}</Text>
-              {subtitle ? <Text style={[T.sub, { marginTop: 3, fontSize: 14.5 }]}>{subtitle}</Text> : null}
+              {subtitle ? <Text style={[T.sub, st.subtitle]}>{subtitle}</Text> : null}
             </View>
             {action}
           </Appear>
@@ -135,19 +136,37 @@ export function TabScreen({ title, subtitle, children, action, avatarRef }: { ti
   );
 }
 
-/** Tela interna (com voltar). O título vai no cabeçalho da pilha. */
-export function Page({ children, footer }: { children: ReactNode; footer?: ReactNode }) {
+/** Avisa a tela que ela começou a preencher alguma coisa. */
+const Touched = createContext<() => void>(() => {});
+
+/**
+ * Tela interna (com voltar) e o menu das abas embaixo. O título vai no cabeçalho
+ * da pilha. `draft`: o que ela preenche só vale depois de salvar, então o menu
+ * pergunta antes de sair. `saves`: muda a cada salvar, nas telas que continuam
+ * abertas depois disso.
+ */
+export function Page({ children, footer, draft, saves }: { children: ReactNode; footer?: ReactNode; draft?: boolean; saves?: number }) {
+  const touched = useRef(false);
+  const [touch] = useState(() => () => {
+    touched.current = true;
+  });
+  useEffect(() => {
+    touched.current = false;
+  }, [saves]);
   return (
-    <View style={st.root}>
-      <ScrollView contentContainerStyle={[st.scroll, { paddingTop: 16 }]} keyboardShouldPersistTaps="handled">
-        <Appear style={st.col}>{children}</Appear>
-      </ScrollView>
-      {footer ? (
-        <SafeAreaView edges={['bottom']} style={st.footer}>
-          <View style={[st.col, { gap: 8 }]}>{footer}</View>
-        </SafeAreaView>
-      ) : null}
-    </View>
+    <Touched.Provider value={touch}>
+      <View style={st.root}>
+        <ScrollView style={{ flex: 1 }} contentContainerStyle={[st.scroll, { paddingTop: 16 }]} keyboardShouldPersistTaps="handled">
+          <Appear style={st.col}>{children}</Appear>
+        </ScrollView>
+        {footer ? (
+          <View style={st.footer}>
+            <View style={[st.col, { gap: 8 }]}>{footer}</View>
+          </View>
+        ) : null}
+        <InnerMenu unsaved={() => !!draft && touched.current} />
+      </View>
+    </Touched.Provider>
   );
 }
 
@@ -284,12 +303,16 @@ export function Button({
 }
 
 export function Pill({ label, selected, onPress }: { label: string; selected?: boolean; onPress: () => void }) {
+  const touch = useContext(Touched);
   const press = usePressScale(0.95);
   return (
     <APress
       accessibilityRole="button"
       accessibilityState={{ selected: !!selected }}
-      onPress={onPress}
+      onPress={() => {
+        touch();
+        onPress();
+      }}
       onPressIn={press.onPressIn}
       onPressOut={press.onPressOut}
       style={[st.pill, selected && st.pillSel, press.style]}
@@ -300,6 +323,7 @@ export function Pill({ label, selected, onPress }: { label: string; selected?: b
 }
 
 export function Option({ label, sub, selected, onPress, multi }: { label: string; sub?: string; selected: boolean; onPress: () => void; multi?: boolean }) {
+  const touch = useContext(Touched);
   const press = usePressScale(0.98);
   // marcar dá um "pop" no check (1 → 1,15 → 1): feedback sem atrapalhar a lista
   const pop = useToggleAnim(selected, DUR.base);
@@ -308,7 +332,10 @@ export function Option({ label, sub, selected, onPress, multi }: { label: string
     <APress
       accessibilityRole={multi ? 'checkbox' : 'radio'}
       accessibilityState={multi ? { checked: selected } : { selected }}
-      onPress={onPress}
+      onPress={() => {
+        touch();
+        onPress();
+      }}
       onPressIn={press.onPressIn}
       onPressOut={press.onPressOut}
       style={[st.opt, selected && st.optSel, press.style]}
@@ -326,6 +353,7 @@ export function Option({ label, sub, selected, onPress, multi }: { label: string
 
 /** Escolha entre poucas opções. O fundo branco desliza até a escolhida (ease-in-out). */
 export function Segmented<T extends string>({ value, options, onChange }: { value: T; options: { value: T; label: string }[]; onChange: (v: T) => void }) {
+  const touch = useContext(Touched);
   const idx = Math.max(0, options.findIndex((o) => o.value === value));
   const [w, setW] = useState(0);
   const segW = w ? (w - 6 - 3 * (options.length - 1)) / options.length : 0;
@@ -350,7 +378,10 @@ export function Segmented<T extends string>({ value, options, onChange }: { valu
           key={o.value}
           accessibilityRole="tab"
           accessibilityState={{ selected: value === o.value }}
-          onPress={() => onChange(o.value)}
+          onPress={() => {
+            touch();
+            onChange(o.value);
+          }}
           style={[st.segB, !segW && value === o.value && st.segSel]}
         >
           <Text style={{ fontSize: 14, fontWeight: '600', textAlign: 'center', color: value === o.value ? C.onWine : C.muted }}>{o.label}</Text>
@@ -364,7 +395,8 @@ export function Segmented<T extends string>({ value, options, onChange }: { valu
  * Campo de texto. Borda escura quando está digitando (foco visível) e, com
  * `error`, borda e texto vermelhos com a mensagem embaixo.
  */
-export function Field({ label, hint, error, onFocus, onBlur, ...props }: TextInputProps & { label: string; hint?: string; error?: string }) {
+export function Field({ label, hint, error, onFocus, onBlur, onChangeText, ...props }: TextInputProps & { label: string; hint?: string; error?: string }) {
+  const touch = useContext(Touched);
   const [focus, setFocus] = useState(false);
   return (
     <View style={{ gap: 6 }}>
@@ -373,6 +405,10 @@ export function Field({ label, hint, error, onFocus, onBlur, ...props }: TextInp
         placeholderTextColor={C.faint}
         accessibilityLabel={label}
         {...props}
+        onChangeText={(t) => {
+          touch();
+          onChangeText?.(t);
+        }}
         onFocus={(e) => {
           setFocus(true);
           onFocus?.(e);
@@ -395,12 +431,16 @@ export function Field({ label, hint, error, onFocus, onBlur, ...props }: TextInp
 
 /** Caixa de hora "14:00": aceita 14, 1430 ou 14h30 e arruma ao sair. */
 export function TimeField({ value, onChange, label }: { value: string; onChange: (t: string) => void; label: string }) {
+  const touch = useContext(Touched);
   const bad = parseTime(value) == null;
   return (
     <TextInput
       accessibilityLabel={label}
       value={value}
-      onChangeText={onChange}
+      onChangeText={(t) => {
+        touch();
+        onChange(t);
+      }}
       onBlur={() => {
         const m = parseTime(value);
         if (m != null) onChange(hhmm(m));
@@ -415,12 +455,16 @@ export function TimeField({ value, onChange, label }: { value: string; onChange:
 
 /** Liga/desliga no visual do protótipo. */
 export function Toggle({ value, onChange, label }: { value: boolean; onChange: (v: boolean) => void; label: string }) {
+  const touch = useContext(Touched);
   return (
     <Pressable
       accessibilityRole="switch"
       accessibilityLabel={label}
       accessibilityState={{ checked: value }}
-      onPress={() => onChange(!value)}
+      onPress={() => {
+        touch();
+        onChange(!value);
+      }}
       hitSlop={10}
     >
       <ToggleTrack value={value} />
@@ -534,7 +578,11 @@ export const st = StyleSheet.create({
   avatar: { width: 38, height: 38, borderRadius: 19, backgroundColor: C.blush, alignItems: 'center', justifyContent: 'center' },
   avatarT: { fontFamily: F.title, fontSize: 16, color: C.onBlush },
   scroll: { paddingHorizontal: 20, paddingTop: 14, paddingBottom: 48, gap: 28 },
-  titleRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  // sem espaço para o título inteiro, os botões descem: a palavra nunca quebra no meio
+  titleRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 12 },
+  titleBox: { flexGrow: 1, flexShrink: 1, flexBasis: 'auto', maxWidth: '100%' },
+  // largura 0 + mínimo de 100%: quem mede a coluna é o título, não o subtítulo
+  subtitle: { marginTop: 3, fontSize: 14.5, width: 0, minWidth: '100%' },
   footer: { backgroundColor: C.bg, borderTopWidth: HAIR, borderTopColor: C.line, padding: 16 },
   secH: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: 12 },
   link: { fontSize: 14, fontWeight: '600', color: C.lipText },

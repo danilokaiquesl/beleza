@@ -70,7 +70,7 @@ export default function EditarServico() {
   };
 
   return (
-    <Page
+    <Page draft
       footer={
         <>
           <Button label="Salvar" onPress={save} disabled={!ok} />

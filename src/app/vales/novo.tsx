@@ -57,7 +57,7 @@ export default function NovoVale() {
   };
 
   return (
-    <Page
+    <Page draft
       footer={
         <Button
           label={ok ? `Vender por ${brl(cents)}` : !cents ? 'Escolha o presente' : !dateOk ? 'Confira a validade' : 'Escreva para quem é'}

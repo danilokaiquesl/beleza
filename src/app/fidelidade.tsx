@@ -23,6 +23,7 @@ export default function Fidelidade() {
   const goalOk = Number.isInteger(goal) && goal >= 2 && goal <= 50;
   const ok = !on || (goalOk && reward.trim().length > 2);
 
+  const [saves, setSaves] = useState(0);
   const save = () => {
     updateSettings({
       loyaltyOn: on,
@@ -31,6 +32,7 @@ export default function Fidelidade() {
       // os selos contam a partir do dia em que ela ligou pela primeira vez
       loyaltySince: settings.loyaltySince ?? (on ? today() : undefined),
     });
+    setSaves((n) => n + 1);
     toast(on ? 'Cartão fidelidade ligado' : 'Cartão fidelidade desligado');
   };
 
@@ -41,7 +43,7 @@ export default function Fidelidade() {
     .sort((a, b) => b.card!.stamps / b.card!.goal - a.card!.stamps / a.card!.goal);
 
   return (
-    <Page footer={<Button label="Salvar" onPress={save} disabled={!ok} />}>
+    <Page draft saves={saves} footer={<Button label="Salvar" onPress={save} disabled={!ok} />}>
       <View style={{ gap: 24 }}>
         <StampCard stamps={3} goal={goalOk ? Math.min(goal, 20) : DEFAULT_GOAL} title={settings.businessName} text={`Complete e ganhe ${reward.trim() || 'um mimo'}`} />
         <Card style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>

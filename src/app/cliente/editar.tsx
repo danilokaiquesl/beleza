@@ -32,7 +32,7 @@ export default function EditarCliente() {
   };
 
   return (
-    <Page footer={<Button label="Salvar" onPress={save} disabled={!ok} />}>
+    <Page draft footer={<Button label="Salvar" onPress={save} disabled={!ok} />}>
       <View style={{ gap: 18 }}>
         <Field label="Nome" value={c.name} onChangeText={(name) => set({ name })} placeholder="Nome e sobrenome" autoFocus={!existing} />
         <Field

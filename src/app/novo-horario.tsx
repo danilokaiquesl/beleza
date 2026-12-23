@@ -88,7 +88,7 @@ export default function NovoHorario() {
   };
 
   return (
-    <Page
+    <Page draft
       footer={
         <>
           <SumLine label={chosen.length ? `${plural(chosen.length, 'serviço', 'serviços')} · ${inMinutes(durationMin)}` : 'Nenhum serviço'} value={brl(total)} bold />
