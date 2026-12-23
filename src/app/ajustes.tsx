@@ -131,6 +131,7 @@ export default function Ajustes() {
           <List>
             <Row first left={<IconBox name="tag" />} title="Serviços" sub="Preço, tempo, material e cuidados pós" onPress={() => router.push('/servicos')} />
             <Row left={<IconBox name="clock" />} title="Horário de trabalho" sub={open.length ? open.join(', ') : 'Nenhum dia aberto'} onPress={() => router.push('/horarios')} />
+            <Row left={<IconBox name="tv" />} title="Painel de atendimento" sub="Quem está sendo atendida e quem vem depois, na TV ou no tablet" onPress={() => router.push('/painel-link')} />
             <Row
               left={<IconBox name="box" />}
               title="Materiais e estoque"
@@ -145,7 +146,6 @@ export default function Ajustes() {
         <Section title="Faça suas clientes voltarem">
           <List>
             <Row first left={<IconBox name="send" />} title="Meu link de agendamento" sub="A cliente marca sozinha, só nos horários livres" onPress={() => router.push('/link')} />
-            <Row left={<IconBox name="tv" />} title="Painel de atendimento" sub="Quem está sendo atendida e quem vem depois, na TV ou no tablet" onPress={() => router.push('/painel')} />
             <Row left={<IconBox name="photo" />} title="Fotos do link" sub="Seus melhores trabalhos na página da cliente" onPress={() => router.push('/fotos')} />
             <Row left={<IconBox name="gift" />} title="Vale-mimo" sub="Vale-presente com o nome do seu espaço" onPress={() => router.push('/vales')} />
             <Row

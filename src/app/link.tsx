@@ -5,7 +5,7 @@ import { ActivityIndicator, Platform, Share, View } from 'react-native';
 import { brl, parseBRL } from '@/domain/money';
 import { isValidSlug, slugify } from '@/domain/publicBooking';
 import { formatKm, kmFeeCents, kmTravelMin } from '@/domain/travel';
-import { kmAvailable, loadLink, panelUrl, publicLinkUrl, saveLink, type LinkSettings, type Zone } from '@/lib/booking';
+import { kmAvailable, loadLink, publicLinkUrl, saveLink, type LinkSettings, type Zone } from '@/lib/booking';
 import { geocodeText } from '@/lib/geo';
 import { supabaseConfigured } from '@/lib/supabase';
 import { usePrefs } from '@/store/usePrefs';
@@ -30,39 +30,6 @@ const FEES = [0, 1000, 2000, 3000];
 const PER_KM = [150, 200, 250, 300];
 const MIN_FEES = [0, 1000, 1500, 2000];
 const MAX_KM = [10, 20, 30, 50];
-
-/** O endereço do painel, separado do link da cliente: este é só para as telas dela. */
-function PanelLink() {
-  const [copied, setCopied] = useState(false);
-  const url = panelUrl();
-  async function share() {
-    if (Platform.OS === 'web') {
-      await navigator.clipboard?.writeText(url);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 3000);
-    } else {
-      await Share.share({ message: url });
-    }
-  }
-  return (
-    <Section title="Link do painel de atendimento">
-      <Card style={{ gap: 12 }}>
-        <Text selectable style={[T.body, { fontWeight: '600' }]}>{url}</Text>
-        <Text style={T.sub}>
-          Abra na TV ou no tablet do seu espaço e entre com a sua conta. Mostra quem está sendo atendida e quem vem depois. É só para você: não mande para as clientes.
-        </Text>
-        <View style={{ flexDirection: 'row', gap: 8 }}>
-          <View style={{ flex: 1 }}>
-            <Button small kind="secondary" icon="send" label={Platform.OS === 'web' ? (copied ? 'Copiado' : 'Copiar link') : 'Compartilhar'} onPress={share} />
-          </View>
-          <View style={{ flex: 1 }}>
-            <Button small kind="secondary" icon="tv" label="Abrir painel" onPress={() => router.push('/painel')} />
-          </View>
-        </View>
-      </Card>
-    </Section>
-  );
-}
 
 export default function MeuLink() {
   const session = useAccount((a) => a.session);
@@ -277,8 +244,6 @@ export default function MeuLink() {
           />
           {!link.enabled ? <Text style={T.sub}>Fechado: quem abrir o link vê que a agenda não está aberta.</Text> : null}
         </Section>
-
-        <PanelLink />
 
         <Section title="Como aparece">
           <Card style={{ gap: 14 }}>
