@@ -131,6 +131,7 @@ export default function Ajustes() {
           <List>
             <Row first left={<IconBox name="tag" />} title="Serviços" sub="Preço, tempo, material e cuidados pós" onPress={() => router.push('/servicos')} />
             <Row left={<IconBox name="clock" />} title="Horário de trabalho" sub={open.length ? open.join(', ') : 'Nenhum dia aberto'} onPress={() => router.push('/horarios')} />
+            <Row left={<IconBox name="tv" />} title="Painel de atendimento" sub="Quem está sendo atendida e quem vem depois, na TV ou no tablet" onPress={() => router.push('/painel-link')} />
             <Row
               left={<IconBox name="box" />}
               title="Materiais e estoque"
@@ -186,7 +187,6 @@ export default function Ajustes() {
           ) : null}
           <List>
             <Row first left={<IconBox name="bell" />} title="Avisos" sub="Pedidos, trocas e desmarques pelo link" onPress={() => router.push('/avisos')} />
-            <Row left={<IconBox name="tv" />} title="Painel de atendimento" sub="Quem está sendo atendida e quem vem depois, na TV ou no tablet" onPress={() => router.push('/painel')} />
             <Row left={<IconBox name="cal" />} title="Ver no Google Agenda" sub="Seus atendimentos aparecem também lá" onPress={() => router.push('/google-agenda')} />
             <Row
               left={<IconBox name="spark" />}

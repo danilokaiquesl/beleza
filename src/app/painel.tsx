@@ -8,7 +8,7 @@ import { brl } from '@/domain/money';
 import { dueNow } from '@/domain/outcome';
 import { panelView, timeChoices, type PanelAppt, type PanelView } from '@/domain/panel';
 import type { Appointment, PayMethod } from '@/domain/types';
-import { siteUrl } from '@/lib/booking';
+import { panelUrl } from '@/lib/booking';
 import { useClock, useFullscreen, useKeepAwake } from '@/lib/panelScreen';
 import { supabaseConfigured } from '@/lib/supabase';
 import { useMimo } from '@/store/useMimo';
@@ -373,7 +373,7 @@ function Setup({ visible, onClose }: { visible: boolean; onClose: () => void }) 
       {line('Mostrar o serviço', 'Desligado, aparece só o primeiro nome e o horário.', panelServices, (v) => set({ panelServices: v }))}
       {supabaseConfigured ? (
         <Text style={T.sub}>
-          Para abrir em outra tela, entre com a sua conta em {siteUrl().replace(/^https?:\/\//, '')}/painel. O que você marcar no celular aparece lá em alguns segundos.
+          Para abrir em outra tela, entre com a sua conta em {panelUrl().replace(/^https?:\/\//, '')}. O que você marcar no celular aparece lá em alguns segundos.
         </Text>
       ) : null}
       <Button kind="ghost" label="Pronto" onPress={onClose} />
