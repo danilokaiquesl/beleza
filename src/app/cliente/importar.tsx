@@ -159,7 +159,7 @@ export default function ImportarContatos() {
           </View>
           {byFile && toChrome ? (
             <Section title="Pelo Chrome, mais fácil">
-              <Steps items={['Toque em Abrir no Chrome.', 'Entre na sua conta do Mimo, se ele pedir.', 'Em Clientes, toque em Importar e escolha nos contatos.']} />
+              <Steps items={['Toque em Abrir no Chrome.', 'Entre na sua conta do Me Mimei, se ele pedir.', 'Em Clientes, toque em Importar e escolha nos contatos.']} />
             </Section>
           ) : null}
           {byFile ? (
@@ -185,7 +185,7 @@ export default function ImportarContatos() {
         <View style={{ gap: 4 }}>
           <Text style={T.title}>Quem é cliente?</Text>
           <Text style={T.sub}>
-            {plural(list.length, 'contato', 'contatos')}. Só quem estiver marcado entra no Mimo.
+            {plural(list.length, 'contato', 'contatos')}. Só quem estiver marcado entra no Me Mimei.
           </Text>
         </View>
         {needsDdd ? (

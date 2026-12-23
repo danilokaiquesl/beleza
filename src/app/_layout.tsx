@@ -13,9 +13,9 @@ import { useMimo } from '@/store/useMimo';
 import { useWelcome } from '@/store/usePrefs';
 import { retrySignIn, startAccount, useAccount } from '@/sync/engine';
 import { APP_FONTS } from '@/ui/fonts';
-import { EyeLogo, Icon } from '@/ui/Icon';
+import { MarkLogo, Icon } from '@/ui/Icon';
 import { Button } from '@/ui/kit';
-import { MimoIntro } from '@/ui/MimoIntro';
+import { Intro } from '@/ui/Intro';
 import { NoticeHost } from '@/ui/NoticeHost';
 import { ToastHost } from '@/ui/Toast';
 import { Text } from '@/ui/Text';
@@ -128,7 +128,7 @@ export default function RootLayout() {
       </Stack>
       {(firstSync && signedIn) || (checking && !onPublicPage()) ? (
         <View style={s.overlay}>
-          <EyeLogo width={64} />
+          <MarkLogo width={64} />
           {stuck ? (
             <>
               <Text style={[T.body, { textAlign: 'center', maxWidth: 300 }]}>Não deu para buscar seus dados. Confira a internet e tente de novo.</Text>
@@ -144,7 +144,7 @@ export default function RootLayout() {
       ) : null}
       <NoticeHost />
       <ToastHost />
-      {intro ? <MimoIntro onDone={() => setIntro(false)} /> : null}
+      {intro ? <Intro onDone={() => setIntro(false)} /> : null}
     </>
   );
 }

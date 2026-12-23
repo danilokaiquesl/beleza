@@ -7,11 +7,11 @@ import { clearReturnError, lastReturnError, sendPasswordReset, signInWithEmail, 
 import { signInWithPasskey } from '@/lib/passkey';
 import { useFreshLoginOptions } from '@/store/useLoginOptions';
 import { usePrefs } from '@/store/usePrefs';
-import { Brand, EyeLogo, Icon } from '@/ui/Icon';
+import { Brand, Icon, Wordmark } from '@/ui/Icon';
 import { Button, Collapse, Field, Segmented, Tap } from '@/ui/kit';
 import { useToggleAnim } from '@/ui/motion';
 import { Text } from '@/ui/Text';
-import { C, F, MAX_W, R, T } from '@/ui/theme';
+import { C, MAX_W, R, T } from '@/ui/theme';
 
 type Mode = 'entrar' | 'criar';
 
@@ -99,8 +99,7 @@ export default function Entrar() {
         <ScrollView contentContainerStyle={s.scroll} keyboardShouldPersistTaps="handled">
           <View style={s.col}>
             <View style={s.brand}>
-              <EyeLogo width={open ? 60 : 84} blink />
-              <Text style={[s.name, open && s.nameSmall]}>mimo</Text>
+              <Wordmark width={open ? 170 : 230} blink />
               <Collapse open={!open}>
                 <Text style={[T.sub, { textAlign: 'center' }]}>Agenda, clientes e dinheiro do seu espaço, num lugar só.</Text>
               </Collapse>
@@ -177,7 +176,7 @@ export default function Entrar() {
 
             <Text style={[T.sub, { textAlign: 'center', fontSize: 12 }]}>
               {others && !open ? `Primeira vez? ${newAccountHint(options)}\n` : ''}
-              Ao continuar você concorda com os Termos de uso e a Política de privacidade do Mimo.
+              Ao continuar você concorda com os Termos de uso e a Política de privacidade do Me Mimei.
             </Text>
           </View>
         </ScrollView>
@@ -205,9 +204,7 @@ const s = StyleSheet.create({
   root: { flex: 1, backgroundColor: C.bg },
   scroll: { flexGrow: 1, justifyContent: 'center', padding: 24 },
   col: { width: '100%', maxWidth: MAX_W - 160, alignSelf: 'center', gap: 24 },
-  brand: { alignItems: 'center', gap: 8, marginBottom: 8 },
-  name: { fontFamily: F.brand, fontSize: 38, lineHeight: 46, letterSpacing: -1.6, color: C.ink },
-  nameSmall: { fontSize: 28, lineHeight: 34 },
+  brand: { alignItems: 'center', gap: 14, marginBottom: 8 },
   brandB: { minHeight: 50, paddingHorizontal: 18, borderRadius: R.btn, borderWidth: 1, borderColor: '#747775', backgroundColor: '#FFFFFF', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10 },
   brandT: { fontSize: 15.5, fontWeight: '600', color: '#1F1F1F' },
   email: { minHeight: 50, borderRadius: R.btn, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10 },

@@ -1,11 +1,11 @@
-# Como uma profissional nova começa a usar o Mimo
+# Como uma profissional nova começa a usar o Me Mimei
 
-O Mimo hoje é um **site que funciona como app**: https://mimo-beleza.pages.dev.
+O Me Mimei hoje é um **site que funciona como app**: https://mimo-beleza.pages.dev.
 Não precisa baixar nada de loja. As versões da Play Store e da App Store vêm
 depois (precisam de build no EAS e das contas de desenvolvedora: US$ 25 uma vez
 no Google, US$ 99 por ano na Apple).
 
-## 1. Pôr o Mimo na tela do celular
+## 1. Pôr o Me Mimei na tela do celular
 
 Abra o endereço no navegador do celular e:
 
@@ -13,7 +13,7 @@ Abra o endereço no navegador do celular e:
   Tela de Início** > Adicionar.
 - **Android (Chrome)**: menu ⋮ > **Adicionar à tela inicial** (ou **Instalar app**).
 
-Aparece o ícone do olho "Mimo" e ele abre em tela cheia, sem a barra do navegador.
+Aparece o ícone do M com cílios, "Me Mimei", e ele abre em tela cheia, sem a barra do navegador.
 O ícone, o nome e a tela cheia vêm de `public/manifest.webmanifest` e
 `public/index.html`.
 

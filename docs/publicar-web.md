@@ -63,10 +63,10 @@ endereço antigo.
 O que fica guardado só no aparelho não muda de endereço sozinho: cada site tem a
 sua memória no navegador. Então, **antes** de passar a usar o endereço novo:
 
-1. No endereço antigo, abra o Mimo com internet e espere sincronizar (o que não
+1. No endereço antigo, abra o Me Mimei com internet e espere sincronizar (o que não
    subiu ainda vai para o Supabase).
 2. No endereço novo, entre com a mesma conta. Tudo volta do Supabase.
-3. Quem colocou o Mimo na Tela de Início: apague o atalho velho e adicione de
+3. Quem colocou o Me Mimei na Tela de Início: apague o atalho velho e adicione de
    novo a partir do endereço novo.
 4. Troque o link das clientes onde ele estiver divulgado (bio do Instagram,
    WhatsApp, etc.).

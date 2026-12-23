@@ -10,8 +10,8 @@ import { Text } from '@/ui/Text';
 import { C, T } from '@/ui/theme';
 
 // "Ver no Google Agenda": um link secreto que o Google Agenda assina. Os
-// atendimentos do Mimo aparecem lá sozinhos (só para ver; mudar continua
-// sendo aqui no Mimo).
+// atendimentos do Me Mimei aparecem lá sozinhos (só para ver; mudar continua
+// sendo aqui no Me Mimei).
 
 function confirm(title: string, msg: string, ok: string, onOk: () => void) {
   if (Platform.OS === 'web') {
@@ -151,8 +151,8 @@ export default function GoogleAgenda() {
     <Page>
       <View style={{ gap: 28 }}>
         <Text style={T.sub}>
-          Seus atendimentos aparecem sozinhos numa agenda chamada “Mimo” no seu Google Agenda, junto com seus outros compromissos.
-          Para marcar, mudar ou desmarcar, continue usando o Mimo.
+          Seus atendimentos aparecem sozinhos numa agenda chamada “Me Mimei” no seu Google Agenda, junto com seus outros compromissos.
+          Para marcar, mudar ou desmarcar, continue usando o Me Mimei.
         </Text>
 
         <Section title="1. Adicionar no Google Agenda">
@@ -181,10 +181,10 @@ export default function GoogleAgenda() {
 
         <Section title="Bom saber">
           <Card style={{ gap: 8 }}>
-            <Text style={T.sub}>• O Google atualiza essa agenda sozinho, mas sem pressa: uma mudança no Mimo pode levar algumas horas para aparecer lá.</Text>
-            <Text style={T.sub}>• No celular Android, abra o app Google Agenda › Configurações › Mimo e ligue “Sincronizar”, se ela não aparecer.</Text>
+            <Text style={T.sub}>• O Google atualiza essa agenda sozinho, mas sem pressa: uma mudança no Me Mimei pode levar algumas horas para aparecer lá.</Text>
+            <Text style={T.sub}>• No celular Android, abra o app Google Agenda › Configurações › Me Mimei e ligue “Sincronizar”, se ela não aparecer.</Text>
             <Text style={T.sub}>• Horários a confirmar aparecem com “?” no começo.</Text>
-            <Text style={T.sub}>• Vai para lá só o horário, os serviços, o primeiro nome e o endereço do domicílio. Telefone, alergias, observações e valores ficam só no Mimo.</Text>
+            <Text style={T.sub}>• Vai para lá só o horário, os serviços, o primeiro nome e o endereço do domicílio. Telefone, alergias, observações e valores ficam só no Me Mimei.</Text>
           </Card>
         </Section>
 

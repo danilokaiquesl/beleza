@@ -107,8 +107,8 @@ export function TabScreen({ title, subtitle, children, action, avatarRef }: { ti
     <SafeAreaView edges={['top']} style={st.root}>
       <View style={st.col}>
         <View style={st.brand}>
-          <Pressable accessibilityLabel={`Mimo, início. ${name}`} onPress={() => router.navigate('/')} style={st.brandLeft}>
-            <Wordmark width={32} blink />
+          <Pressable accessibilityLabel={`Me Mimei, início. ${name}`} onPress={() => router.navigate('/')} style={st.brandLeft}>
+            <Wordmark blink />
             <Text style={st.brandSpace} numberOfLines={1}>{name}</Text>
           </Pressable>
           <Bell />

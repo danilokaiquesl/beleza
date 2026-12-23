@@ -73,7 +73,7 @@ configure um SMTP próprio em **Authentication** > **Emails** > **SMTP Settings*
 ## 5. Login com Google
 
 1. Em https://console.cloud.google.com crie um projeto (`projetobeleza`).
-2. Abra **Google Auth Platform** e preencha **Branding** (nome "Mimo", seu e-mail) e
+2. Abra **Google Auth Platform** e preencha **Branding** (nome "Me Mimei", seu e-mail) e
    **Audience** como **External**. Em **Data Access**, só `openid`,
    `userinfo.email` e `userinfo.profile`.
 3. **Clients** > **Create client** > **Web application**.
@@ -117,7 +117,7 @@ publicar na App Store. Em https://developer.apple.com/account, em
 
 Em **Authentication** > **Passkeys**, ligue e preencha:
 
-- **Relying Party Display Name**: `Mimo`
+- **Relying Party Display Name**: `Me Mimei`
 - **Relying Party ID**: `mimo-beleza.pages.dev` (sem `https://`)
 - **Relying Party Origins**: `https://mimo-beleza.pages.dev`
 
@@ -211,7 +211,7 @@ Agenda** e toca em **Abrir no Google Agenda**.
   serviços, primeiro nome da cliente (dá para trocar por "Cliente") e o endereço
   no domicílio. Nunca telefone, alergias, observações nem valores. A montagem do
   arquivo fica em `functions/agenda/[file].ts` → `src/server/agendaFeed.ts`.
-- Só leitura: o que ela mudar no Google não volta para o Mimo.
+- Só leitura: o que ela mudar no Google não volta para o Me Mimei.
 - O Google atualiza agendas assinadas no tempo dele (em geral algumas vezes por
   dia), então uma mudança pode levar algumas horas para aparecer lá.
 - Entram atendimentos de 60 dias atrás até 1 ano para frente; desmarcados e

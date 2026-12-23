@@ -1,10 +1,12 @@
-// Desenho dos stories (1080×1920) num <canvas> do navegador. O Mimo hoje roda
+// Desenho dos stories (1080×1920) num <canvas> do navegador. O Me Mimei hoje roda
 // como site instalado no celular, então a imagem é feita na web; no app nativo
 // as telas avisam que essa parte é só na versão web por enquanto.
 
 import type { DaySlots, PriceLine, StoryTheme } from '@/domain/stories';
 import { dayName, storyHour } from '@/domain/stories';
 import { dayMonth } from '@/domain/dates';
+
+import { MARK } from '../svgData';
 
 export const W = 1080;
 export const H = 1920;
@@ -616,20 +618,15 @@ export interface GiftStory {
   soft: string;
 }
 
-/** O olho da Piscadinha, no mesmo desenho do logo (EYE_SHUT em svgData). */
-function wink(ctx: Ctx, x: number, y: number, w: number, color: string) {
-  const k = w / 62;
+/** O "m" com cílios do logo (MARK em svgData). */
+function mark(ctx: Ctx, x: number, y: number, w: number, color: string) {
+  const [bx, by, bw] = MARK.box;
+  const k = w / bw;
   ctx.save();
-  ctx.translate(x - 4 * k, y - 4 * k);
+  ctx.translate(x - bx * k, y - by * k);
   ctx.scale(k, k);
   ctx.fillStyle = color;
-  ctx.strokeStyle = color;
-  ctx.lineCap = 'round';
-  ctx.fill(new Path2D('M12 17Q29 4 54 12Q31 9 14 21Q10 21 12 17Z'));
-  ctx.lineWidth = 5;
-  ctx.stroke(new Path2D('M8 34Q32 53 57 32'));
-  ctx.lineWidth = 3.6;
-  ctx.stroke(new Path2D('M17 42Q14.5 46 11 48.5M26.5 45.5Q25.5 50.5 23 54M37 45.5Q38 50.5 40.5 54M47 41Q50 45 54 47.5M56 33Q60 35.5 64 36'));
+  ctx.fill(new Path2D(MARK.body + MARK.lashes));
   ctx.restore();
 }
 
@@ -641,7 +638,7 @@ export function drawGift(ctx: Ctx, s: GiftStory) {
   const x = 96;
   const maxW = W - x * 2;
 
-  wink(ctx, x - 8, 300, 560, s.soft);
+  mark(ctx, x, 300, 540, s.soft);
 
   ctx.fillStyle = s.fg;
   let size = 148;

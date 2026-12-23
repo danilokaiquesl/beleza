@@ -43,7 +43,7 @@ export default function Avisos() {
               <Text style={[T.body, { flex: 1, fontWeight: '600' }]}>Avisar neste celular</Text>
               <Toggle value={notify} onChange={toggle} label="Avisar neste celular" />
             </View>
-            <Text style={T.sub}>Funciona enquanto o Mimo está aberto, mesmo atrás de outro app. Com ele fechado, os avisos esperam aqui.</Text>
+            <Text style={T.sub}>Funciona enquanto o Me Mimei está aberto, mesmo atrás de outro app. Com ele fechado, os avisos esperam aqui.</Text>
             {denied ? <Text style={[T.sub, { color: C.bad.fg }]}>As notificações estão bloqueadas para este site. Libere nas configurações do navegador.</Text> : null}
           </Card>
         ) : null}

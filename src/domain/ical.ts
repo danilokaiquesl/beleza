@@ -93,7 +93,7 @@ export function eventDescription(e: FeedEvent, appUrl?: string): string {
   if (e.place === 'domicilio') {
     lines.push(e.travel_min > 0 ? `Domicílio · ${e.travel_min} min de ida e ${e.travel_min} de volta` : 'Domicílio');
   }
-  if (appUrl) lines.push(`Detalhes no Mimo: ${appUrl}`);
+  if (appUrl) lines.push(`Detalhes no Me Mimei: ${appUrl}`);
   return lines.join('\n');
 }
 
@@ -103,10 +103,10 @@ export function buildIcs(data: FeedData, opts: { now?: Date; site?: string } = {
   const out = [
     'BEGIN:VCALENDAR',
     'VERSION:2.0',
-    'PRODID:-//Mimo//Agenda//PT-BR',
+    'PRODID:-//Me Mimei//Agenda//PT-BR',
     'CALSCALE:GREGORIAN',
     'METHOD:PUBLISH',
-    `X-WR-CALNAME:${escapeText(`Mimo · ${data.name}`)}`,
+    `X-WR-CALNAME:${escapeText(`Me Mimei · ${data.name}`)}`,
     `X-WR-TIMEZONE:${data.timezone}`,
     // pedido de atualização (o Google decide sozinho; a Apple respeita)
     'REFRESH-INTERVAL;VALUE=DURATION:PT1H',

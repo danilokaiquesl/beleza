@@ -84,7 +84,7 @@ export default function Painel() {
     <SafeAreaView style={{ flex: 1, backgroundColor: C.bg }}>
       <View style={{ flex: 1, padding: pad, gap }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: z(16, 8) }}>
-          <Wordmark width={z(44, 28)} />
+          <Wordmark width={z(170, 108)} />
           <Text numberOfLines={1} style={{ flex: 1, fontSize: z(22), color: C.muted }}>
             {settings.businessName}
             {wide ? `, ${longDay(day)}` : ''}

@@ -11,7 +11,7 @@ export function authMessage(e: unknown): string {
   if (/webauthn_challenge/.test(code)) return 'Demorou um pouco demais. Tente de novo.';
   if (/ERROR_INVALID_(DOMAIN|RP_ID)/.test(code)) return 'O endereço do site não confere com o que está em Passkeys no Supabase.';
   if (/^(webauthn_|ERROR_)/.test(code)) return 'Não deu para confirmar sua digital ou rosto. Tente de novo ou entre de outro jeito.';
-  if (/identity_already_exists/.test(code) || /identity is already linked/i.test(msg)) return 'Esse login já abriu outra conta do Mimo, então não dá para juntar com esta.';
+  if (/identity_already_exists/.test(code) || /identity is already linked/i.test(msg)) return 'Esse login já abriu outra conta do Me Mimei, então não dá para juntar com esta.';
   if (/manual_linking_disabled/.test(code) || /manual linking is disabled/i.test(msg)) return 'Conectar contas ainda não foi ligado no Supabase (Manual linking).';
   if (/invalid login credentials/i.test(msg)) return 'E-mail ou senha não conferem.';
   if (/email not confirmed/i.test(msg)) return 'Confirme seu e-mail pelo link que enviamos e tente de novo.';

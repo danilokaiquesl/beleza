@@ -1,4 +1,4 @@
-// Modelo de dados do Mimo. Valores em dinheiro sempre em centavos (inteiros),
+// Modelo de dados do Me Mimei. Valores em dinheiro sempre em centavos (inteiros),
 // datas como 'AAAA-MM-DD' e horários como minutos desde a meia-noite.
 
 export type ID = string;

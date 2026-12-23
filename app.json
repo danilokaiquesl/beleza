@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "Mimo",
+    "name": "Me Mimei",
     "slug": "mimo",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -8,7 +8,7 @@
     "scheme": "mimo",
     "userInterfaceStyle": "light",
     "ios": {
-      "icon": "./assets/expo.icon",
+      "icon": "./assets/images/icon.png",
       "bundleIdentifier": "app.mimo.beleza"
     },
     "android": {

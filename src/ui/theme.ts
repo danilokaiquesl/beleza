@@ -118,7 +118,6 @@ if (canChooseTheme && typeof document !== 'undefined') {
 export const F = {
   title: 'RedHatDisplay_800ExtraBold',
   title2: 'RedHatDisplay_700Bold',
-  brand: 'RedHatDisplay_900Black',
   text: 'RedHatText_400Regular',
   medium: 'RedHatText_500Medium',
   semi: 'RedHatText_600SemiBold',

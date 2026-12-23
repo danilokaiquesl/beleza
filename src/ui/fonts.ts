@@ -5,7 +5,6 @@
 export const APP_FONTS = {
   RedHatDisplay_700Bold: require('../../assets/fonts/RedHatDisplay_700Bold.ttf'),
   RedHatDisplay_800ExtraBold: require('../../assets/fonts/RedHatDisplay_800ExtraBold.ttf'),
-  RedHatDisplay_900Black: require('../../assets/fonts/RedHatDisplay_900Black.ttf'),
   RedHatText_400Regular: require('../../assets/fonts/RedHatText_400Regular.ttf'),
   RedHatText_500Medium: require('../../assets/fonts/RedHatText_500Medium.ttf'),
   RedHatText_600SemiBold: require('../../assets/fonts/RedHatText_600SemiBold.ttf'),

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { AccessibilityInfo, Animated, Easing, Platform } from 'react-native';
 
-// Regras de movimento do Mimo (skill animacao-ux):
+// Regras de movimento do Me Mimei (skill animacao-ux):
 // - toque responde em até 100 ms; interface entre 150 e 300 ms; folha/tela até ~300 ms
 // - entrar com ease-out, sair com ease-in, mover na tela com ease-in-out
 // - só transform e opacity; com "reduzir movimento" ligado, só fade curto ou nada
