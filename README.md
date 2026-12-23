@@ -52,6 +52,12 @@ Expo Router. Banco: Supabase (Postgres) — esquema em `supabase/migrations`.
   atendimentos e deslocamento no domicílio), informa nome e WhatsApp e escolhe
   o que autoriza (tudo desligado por padrão). O pedido cai na agenda e aparece em
   **Hoje > Pedidos pelo link**. Ajustes em **Ajustes > Meu link de agendamento**.
+- **Horário especial**: se a dona ligar em Meu link, a cliente sugere um dia e uma
+  hora fora da agenda. O pedido não ocupa horário: aparece no Hoje, as duas
+  combinam pelo WhatsApp e a dona marca. No Novo horário, **Outro horário** aceita
+  qualquer dia e hora e avisa o que atropela.
+- **Tolerância no fim do dia**: em Dias e horários, quantos minutos o último
+  atendimento pode passar do fechamento.
 
 - **Vale-mimo**: vale-presente de um serviço ou de um valor, com cartão, código e
   página para quem recebe (`/vale/<id>`). O dinheiro entra no caixa na venda; o

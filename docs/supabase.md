@@ -234,3 +234,18 @@ horário (`/meu-horario/…`), a página do vale e as fotos não aparecem.
 - Pedido (ou troca) feito pela cliente é confirmado pela dona, não por ela mesma.
 - Fotos: bucket público `link-fotos`, até 12 por espaço, cada dona só mexe na
   própria pasta.
+
+## Horário especial e tolerância no fim do dia
+
+Precisa das migrações `0010_horario_especial.sql` e `0011_tolerancia_fechamento.sql`,
+nessa ordem. Podem rodar antes ou depois de publicar a versão nova do app: sem
+elas, as duas opções só não aparecem.
+
+- **Horário especial**: com **Ajustes > Meu link de agendamento > Horário especial**
+  em "Mostrar no link" (começa desligado), a cliente sugere dia e hora fora da
+  agenda, até um ano para a frente. O pedido fica em `special_requests`, não ocupa
+  horário e não cria cliente. A dona combina pelo WhatsApp e marca, ou recusa.
+- Contra abuso: 20 sugestões por hora no negócio e 3 em aberto por telefone.
+- **Tolerância**: em **Dias e horários**, quantos minutos o último atendimento pode
+  passar do fechamento (`businesses.overtime_min`). Vale no app e no link; não
+  invade almoço, bloqueio nem outro atendimento, e ninguém começa depois de fechar.

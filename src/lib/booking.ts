@@ -69,6 +69,33 @@ export async function requestBooking(r: BookingRequest): Promise<BookingResult> 
   return data as BookingResult;
 }
 
+// ------------------------------------------------ horário especial (0010)
+
+/** A dona deixou a cliente sugerir outro horário? Sem a migração, não. */
+export async function fetchSpecialOpen(slug: string): Promise<boolean> {
+  const { data, error } = await db().rpc('special_open', { p_slug: slug });
+  return !error && data === true;
+}
+
+export type SpecialSuggestion = Pick<BookingRequest, 'slug' | 'serviceIds' | 'date' | 'startMin' | 'place' | 'address' | 'name' | 'phone' | 'notes'>;
+
+/** Manda a sugestão (não ocupa a agenda). Em erro, a mensagem é o código do banco. */
+export async function requestSpecial(r: SpecialSuggestion): Promise<{ whatsapp: string | null }> {
+  const { data, error } = await db().rpc('request_special', {
+    p_slug: r.slug,
+    p_service_ids: r.serviceIds,
+    p_date: r.date,
+    p_start_min: r.startMin,
+    p_place: r.place,
+    p_address: r.address ?? null,
+    p_name: r.name,
+    p_phone: r.phone,
+    p_notes: r.notes ?? null,
+  });
+  if (error) throw new Error(errorText(error));
+  return data as { whatsapp: string | null };
+}
+
 // ------------------------------------------------ páginas da cliente (0008 e 0009)
 
 /** O horário da cliente (null = não existe). O id do atendimento é a chave do link. */
@@ -168,6 +195,8 @@ export interface LinkSettings {
   base_lat: number | null;
   base_lng: number | null;
   base_label: string | null;
+  /** cliente pode sugerir outro horário; null = banco sem a migração 0010 */
+  accept_special: boolean | null;
 }
 
 const LINK_COLS = 'business_id, slug, enabled, ask_deposit, home_service, days_ahead, min_notice_min, address, about';
@@ -212,8 +241,12 @@ export async function loadLink(): Promise<{ link: LinkSettings; zones: Zone[] } 
   const { data, error } = res;
   if (error) throw new Error(errorText(error));
   const row = data?.[0] as Partial<LinkSettings> | undefined;
-  const link = row ? ({ ...KM_DEFAULTS, ...row } as LinkSettings) : undefined;
-  if (!link) return null;
+  if (!row) return null;
+  // à parte: sem a 0010 a coluna não existe e só esta leitura falha
+  const sp = await db().from('booking_links').select('accept_special').limit(1);
+  if (sp.error && sp.error.code !== '42703') throw new Error(errorText(sp.error));
+  const accept_special = (sp.data?.[0]?.accept_special as boolean | undefined) ?? null;
+  const link = { ...KM_DEFAULTS, ...row, accept_special } as LinkSettings;
   const z = await db()
     .from('travel_zones')
     .select('id, name, travel_min, fee_cents')
@@ -228,6 +261,7 @@ export async function loadLink(): Promise<{ link: LinkSettings; zones: Zone[] } 
 export async function saveLink(link: LinkSettings, zones: Zone[]) {
   const { business_id, ...all } = link;
   const rest: Partial<LinkSettings> = { ...all };
+  if (rest.accept_special === null) delete rest.accept_special;
   if (noKmColumns) for (const k of Object.keys(KM_DEFAULTS)) delete rest[k as keyof typeof KM_DEFAULTS];
   const { error } = await db()
     .from('booking_links')

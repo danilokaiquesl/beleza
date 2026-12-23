@@ -4,35 +4,50 @@ import { View } from 'react-native';
 
 import { suggestedDeposit, sumServices } from '@/domain/booking';
 import { plural } from '@/domain/clients';
-import { dayMonth, hhmm, inMinutes, nowMin, today } from '@/domain/dates';
+import { addDays, dayMonth, formatDateBR, hhmm, inMinutes, nowMin, today } from '@/domain/dates';
 import { brl, parseBRL } from '@/domain/money';
 import { freeSlots } from '@/domain/slots';
+import { phoneKey } from '@/domain/publicBooking';
+import { isPast, readFutureDay, readStart, slotWarnings } from '@/domain/special';
 import type { Place } from '@/domain/types';
-import { useMimo } from '@/store/useMimo';
-import { Button, Card, Field, Page, Pill, Section, Segmented, SumLine, st } from '@/ui/kit';
-import { ClientPicker, NextDays, ServicePicker, SlotPills } from '@/ui/pickers';
+import { useSpecials } from '@/lib/special';
+import { uid, useMimo } from '@/store/useMimo';
+import { Button, Card, Field, Option, Page, Pill, Section, Segmented, SumLine, st } from '@/ui/kit';
+import { ClientPicker, LabeledTime, NextDays, ServicePicker, SlotPills } from '@/ui/pickers';
 import { toast } from '@/ui/Toast';
 import { Text } from '@/ui/Text';
-import { T } from '@/ui/theme';
+import { C, T } from '@/ui/theme';
 
 const TRAVEL = [15, 30, 45, 60];
 const FEES = [0, 1000, 2000, 3000];
 
 export default function NovoHorario() {
-  const params = useLocalSearchParams<{ date?: string; clientId?: string }>();
-  const { clients, services, appointments, blocks, settings, book } = useMimo();
+  const params = useLocalSearchParams<{ date?: string; clientId?: string; pedido?: string }>();
+  const { clients, services, appointments, blocks, settings, book, saveClient } = useMimo();
+  // veio de um pedido de horário especial: tudo já preenchido, e ela muda o que combinou
+  const [req] = useState(() => useSpecials.getState().items.find((r) => r.id === params.pedido && r.status === 'aberto'));
 
-  const [clientId, setClientId] = useState(params.clientId ?? '');
-  const [serviceIds, setServiceIds] = useState<string[]>([]);
-  const [place, setPlace] = useState<Place>(() => (useMimo.getState().settings.worksAt === 'domicilio' ? 'domicilio' : 'salao'));
+  const [clientId, setClientId] = useState(() => {
+    if (!req) return params.clientId ?? '';
+    const same = clients.filter((c) => phoneKey(c.phone) === phoneKey(req.phone));
+    return (same.find((c) => c.active) ?? same[0])?.id ?? '';
+  });
+  // quem pediu ainda não é cliente: o cadastro nasce só ao marcar
+  const [guest, setGuest] = useState(!!req && !clientId);
+  const [serviceIds, setServiceIds] = useState<string[]>(() => services.filter((s) => s.active && req?.service_ids.includes(s.id)).map((s) => s.id));
+  const [place, setPlace] = useState<Place>(() => req?.place ?? (useMimo.getState().settings.worksAt === 'domicilio' ? 'domicilio' : 'salao'));
   const [travelMin, setTravelMin] = useState(30);
   const [feeCents, setFeeCents] = useState(0);
   const [feeOther, setFeeOther] = useState('');
-  const [address, setAddress] = useState('');
-  const [date, setDate] = useState(params.date ?? today());
+  const [address, setAddress] = useState(req?.address ?? '');
+  const [date, setDate] = useState(req?.date ?? params.date ?? today());
   const [startMin, setStartMin] = useState<number | null>(null);
+  // hora livre, fora dos horários que a agenda sugere
+  const [custom, setCustom] = useState(!!req);
+  const [dayText, setDayText] = useState(formatDateBR(date));
+  const [timeText, setTimeText] = useState(req ? hhmm(req.start_min) : '');
   const [withDeposit, setWithDeposit] = useState(false);
-  const [notes, setNotes] = useState('');
+  const [notes, setNotes] = useState(req?.notes ?? '');
 
   const chosen = services.filter((s) => serviceIds.includes(s.id));
   const { priceCents, durationMin } = sumServices(chosen);
@@ -58,20 +73,55 @@ export default function NovoHorario() {
   );
 
   const client = clients.find((c) => c.id === clientId);
-  const ready = !!client && chosen.length > 0 && startMin != null && slots.includes(startMin);
+  const customDay = readFutureDay(dayText, today());
+  const start = custom ? readStart(timeText) : startMin;
+  const past = custom && !!customDay && start != null && isPast(customDay, start, today(), nowMin());
+  const ready =
+    (!!client || guest) && chosen.length > 0 && start != null && (custom ? !!customDay && !past : slots.includes(start));
+  const warnings =
+    custom && customDay && start != null && durationMin > 0 && !past
+      ? slotWarnings({
+          date: customDay,
+          startMin: start,
+          durationMin,
+          place,
+          travelMin,
+          settings,
+          appointments,
+          blocks,
+          name: (id) => clients.find((c) => c.id === id)?.name ?? 'outra cliente',
+        })
+      : [];
+
+  const pickDay = (d: string) => {
+    setDate(d);
+    setDayText(formatDateBR(d));
+    setStartMin(null);
+  };
+  const toggleCustom = () => {
+    if (!custom && startMin != null) setTimeText(hhmm(startMin));
+    // de volta à agenda: a data digitada pode estar além dos dias da fila
+    if (custom) pickDay(customDay && customDay <= addDays(today(), 29) ? customDay : today());
+    setCustom(!custom);
+  };
 
   const toggle = (id: string) => {
     setServiceIds((ids) => (ids.includes(id) ? ids.filter((x) => x !== id) : [...ids, id]));
     setStartMin(null);
   };
 
-  const save = () => {
-    if (!ready || startMin == null) return;
+  const save = async () => {
+    if (!ready || start == null) return;
+    let who = clientId;
+    if (!client && req) {
+      who = uid();
+      saveClient({ id: who, name: req.client_name, phone: req.phone, createdAt: today(), active: true });
+    }
     const a = book({
-      clientId,
+      clientId: who,
       serviceIds,
-      date,
-      startMin,
+      date: custom ? customDay! : date,
+      startMin: start,
       durationMin,
       place,
       address: place === 'domicilio' ? address : undefined,
@@ -85,6 +135,9 @@ export default function NovoHorario() {
     });
     router.replace(`/atendimento/${a.id}`);
     toast('Horário marcado');
+    if (req && !(await useSpecials.getState().setStatus(req.id, 'marcado'))) {
+      toast('Horário marcado, mas o pedido continua no Hoje. Confira a internet.');
+    }
   };
 
   return (
@@ -93,12 +146,18 @@ export default function NovoHorario() {
         <>
           <SumLine label={chosen.length ? `${plural(chosen.length, 'serviço', 'serviços')} · ${inMinutes(durationMin)}` : 'Nenhum serviço'} value={brl(total)} bold />
           {deposit > 0 ? <Text style={T.sub}>Sinal de {settings.depositPercent}%: {brl(deposit)}, descontado no final</Text> : null}
-          <Button label={ready ? `Marcar ${dayMonth(date)} às ${hhmm(startMin!)}` : 'Escolha cliente, serviço e horário'} onPress={save} disabled={!ready} />
+          <Button label={ready ? `Marcar ${dayMonth(custom ? customDay! : date)} às ${hhmm(start!)}` : 'Escolha cliente, serviço e horário'} onPress={save} disabled={!ready} />
         </>
       }
     >
       <View style={{ gap: 28 }}>
-        <ClientPicker clientId={clientId} onChange={setClientId} />
+        {guest && req ? (
+          <Section title="Cliente" link="Escolher outra" onLink={() => setGuest(false)}>
+            <Option label={req.client_name} sub={`${req.phone}, entra no seu cadastro ao marcar`} selected onPress={() => undefined} />
+          </Section>
+        ) : (
+          <ClientPicker clientId={clientId} onChange={setClientId} />
+        )}
         <ServicePicker serviceIds={serviceIds} onToggle={toggle} />
 
         <Section title="Onde">
@@ -134,11 +193,32 @@ export default function NovoHorario() {
         </Section>
 
         <Section title="Dia">
-          <NextDays date={date} onChange={(d) => { setDate(d); setStartMin(null); }} />
+          <NextDays date={custom ? (customDay ?? '') : date} onChange={pickDay} />
+          {custom ? (
+            <Field
+              label="Ou digite a data"
+              value={dayText}
+              onChangeText={setDayText}
+              placeholder="dd/mm"
+              keyboardType="numbers-and-punctuation"
+              error={customDay ? undefined : 'Use dia/mês, como 18/12.'}
+            />
+          ) : null}
         </Section>
 
-        <Section title="Horário">
-          {durationMin === 0 ? (
+        <Section title="Horário" link={custom ? 'Ver horários livres' : 'Outro horário'} onLink={toggleCustom}>
+          {custom ? (
+            <>
+              <LabeledTime label="Começa às" value={timeText} onChange={setTimeText} />
+              {past ? <Text style={[T.sub, { color: C.bad.fg }]}>Esse horário já passou.</Text> : null}
+              {warnings.length ? (
+                <Card style={{ gap: 6 }}>
+                  {warnings.map((w) => <Text key={w} style={T.body}>{w}</Text>)}
+                  <Text style={T.sub}>Dá para marcar mesmo assim.</Text>
+                </Card>
+              ) : null}
+            </>
+          ) : durationMin === 0 ? (
             <Text style={T.sub}>Escolha os serviços para ver os horários que cabem.</Text>
           ) : (
             <SlotPills slots={slots} value={startMin} onChange={setStartMin} durationMin={durationMin} />

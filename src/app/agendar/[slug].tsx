@@ -2,7 +2,8 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Image, Linking, Platform, Pressable, ScrollView, View } from 'react-native';
 
-import { hhmm, inMinutes, longDay } from '@/domain/dates';
+import { addDays, dayMonth, formatDateBR, hhmm, inMinutes, longDay, shortWeekday } from '@/domain/dates';
+import { whatsappLink } from '@/domain/clients';
 import { brl, percentOf } from '@/domain/money';
 import {
   bookableDays,
@@ -15,6 +16,7 @@ import {
   type BookingResult,
   type PublicPage,
 } from '@/domain/publicBooking';
+import { clientMessage, readFutureDay, readStart } from '@/domain/special';
 import {
   addressKey,
   addressProblem,
@@ -28,7 +30,7 @@ import {
   type HomeAddress,
 } from '@/domain/travel';
 import { normalizeCode } from '@/domain/vouchers';
-import { fetchBookingPage, fetchBookingPhotos, fetchMyBooking, myBookingUrl, requestBooking } from '@/lib/booking';
+import { fetchBookingPage, fetchBookingPhotos, fetchMyBooking, fetchSpecialOpen, myBookingUrl, requestBooking, requestSpecial } from '@/lib/booking';
 import { drivingKm, geocodeAddress } from '@/lib/geo';
 import { AddressForm } from '@/ui/AddressForm';
 import { Icon } from '@/ui/Icon';
@@ -73,6 +75,13 @@ export default function AgendarCliente() {
   // a página do horário só existe depois da migração 0008: pergunta antes de oferecer
   const [hasPage, setHasPage] = useState(false);
 
+  // horário especial: a cliente sugere, e o combinado é pelo WhatsApp
+  const [specialOpen, setSpecialOpen] = useState(false);
+  const [special, setSpecial] = useState(false);
+  const [dayText, setDayText] = useState('');
+  const [timeText, setTimeText] = useState('');
+  const [sent, setSent] = useState<{ date: string; startMin: number; whatsapp: string | null } | null>(null);
+
   const [reload, setReload] = useState(0);
   useEffect(() => {
     let alive = true;
@@ -90,6 +99,7 @@ export default function AgendarCliente() {
   useEffect(() => {
     let alive = true;
     fetchBookingPhotos(String(slug)).then((u) => alive && setGallery(u)).catch(() => undefined);
+    fetchSpecialOpen(String(slug)).then((on) => alive && setSpecialOpen(on)).catch(() => undefined);
     return () => {
       alive = false;
     };
@@ -159,6 +169,43 @@ export default function AgendarCliente() {
     }
   }
 
+  const sDay = readFutureDay(dayText, page.today);
+  const sTime = readStart(timeText);
+
+  async function suggest() {
+    if (!chosen.length) return setErr('Escolha pelo menos um serviço.');
+    if (!sDay || sDay < page!.today) return setErr('Confira o dia que você quer, como 18/12.');
+    if (sTime == null) return setErr('Confira a hora que você quer, como 07:30.');
+    if (name.trim().length < 2) return setErr('Escreva seu nome.');
+    if (!isValidPhone(phone)) return setErr('Confira o WhatsApp com DDD.');
+    setErr('');
+    setSending(true);
+    try {
+      const r = await requestSpecial({
+        slug: String(slug),
+        serviceIds: sel,
+        date: sDay,
+        startMin: sTime,
+        place,
+        // para combinar, o endereço ainda não é obrigatório
+        address: place === 'domicilio' && !addressProblem(addr) ? formatAddress(addr) : undefined,
+        name: name.trim(),
+        phone,
+        notes: [gift && `Vale-mimo ${gift}`, notes.trim()].filter(Boolean).join('\n') || undefined,
+      });
+      setSent({ date: sDay, startMin: sTime, whatsapp: r.whatsapp });
+    } catch (e) {
+      const msg = e instanceof Error ? e.message : String(e);
+      setErr(bookingError(msg));
+      if (/especial_fechado/.test(msg)) {
+        setSpecialOpen(false);
+        setSpecial(false);
+      }
+    } finally {
+      setSending(false);
+    }
+  }
+
   async function send() {
     if (!page) return;
     if (!chosen.length) return setErr('Escolha pelo menos um serviço.');
@@ -221,6 +268,29 @@ export default function AgendarCliente() {
     />
   );
 
+  if (sent) {
+    const what = chosen.map((x) => x.name).join(' + ');
+    return (
+      <PublicScreen title={`Agendar com ${page.name}`} header={header}>
+        <View style={{ gap: 8 }}>
+          <Text style={T.display}>Sugestão enviada</Text>
+          <Text style={T.body}>Ainda não está marcado. {first} vai falar com você pelo WhatsApp para combinar.</Text>
+        </View>
+        <Card style={{ gap: 4 }}>
+          <Text style={[T.title, { fontSize: 22, lineHeight: 28 }]}>{longDay(sent.date)}, às {hhmm(sent.startMin)}</Text>
+          <Text style={T.body}>{what}, {inMinutes(min)}</Text>
+        </Card>
+        {sent.whatsapp ? (
+          <Button
+            icon="wa"
+            label={`Falar com ${first} agora`}
+            onPress={() => Linking.openURL(whatsappLink(sent.whatsapp!, clientMessage(owner, what, { date: sent.date, start_min: sent.startMin })))}
+          />
+        ) : null}
+      </PublicScreen>
+    );
+  }
+
   if (done) {
     return (
       <PublicScreen title={`Agendar com ${page.name}`} header={header}>
@@ -270,10 +340,10 @@ export default function AgendarCliente() {
           {err ? <Text role="alert" style={{ color: C.bad.fg, fontSize: 14 }}>{err}</Text> : null}
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
             <View style={{ flex: 1 }}>
-              <Text style={T.sub}>{fee ? 'Total com deslocamento' : 'Total'}{min ? `, ${inMinutes(min)}` : ''}</Text>
-              <Text style={[T.title, { fontSize: 21 }]}>{brl(total)}</Text>
+              <Text style={T.sub}>{special ? 'Valor de tabela' : fee ? 'Total com deslocamento' : 'Total'}{min ? `, ${inMinutes(min)}` : ''}</Text>
+              <Text style={[T.title, { fontSize: 21 }]}>{brl(special ? price : total)}</Text>
             </View>
-            <Button label={sending ? 'Enviando…' : deposit > 0 ? 'Reservar e pagar sinal' : 'Pedir horário'} onPress={send} disabled={sending} />
+            <Button label={special ? (sending ? 'Enviando…' : 'Enviar sugestão') : sending ? 'Enviando…' : deposit > 0 ? 'Reservar e pagar sinal' : 'Pedir horário'} onPress={special ? suggest : send} disabled={sending} />
           </View>
         </>
       }
@@ -326,7 +396,7 @@ export default function AgendarCliente() {
               />
               {place === 'domicilio' ? (
                 <>
-                  {!km ? (
+                  {!km && !special ? (
                     <>
                       <Text style={T.label}>Sua região</Text>
                       <View style={st.wrap}>
@@ -342,7 +412,7 @@ export default function AgendarCliente() {
                       <Text style={T.sub}>Não achou sua região? Fale com {first} pelo WhatsApp.</Text>
                     </>
                   ) : null}
-                  <Text style={T.label}>Seu endereço</Text>
+                  <Text style={T.label}>Seu endereço{special ? ' (opcional por enquanto)' : ''}</Text>
                   <AddressForm
                     value={addr}
                     onChange={(a) => {
@@ -350,7 +420,7 @@ export default function AgendarCliente() {
                       setQuoteErr('');
                     }}
                   />
-                  {km && kmRule ? (
+                  {km && kmRule && !special ? (
                     <Card style={{ gap: 8 }}>
                       {q ? (
                         <>
@@ -385,6 +455,24 @@ export default function AgendarCliente() {
             </View>
           ) : null}
 
+          {special ? (
+            <Section title="Sua sugestão" link="Ver horários livres" onLink={() => { setSpecial(false); setErr(''); }}>
+              <Text style={T.sub}>Pode ser cedo, à noite ou em um dia fechado. {first} vê o pedido e combina com você pelo WhatsApp.</Text>
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
+                {Array.from({ length: 30 }, (_, i) => addDays(page.today, i)).map((d) => (
+                  <Pill key={d} label={`${shortWeekday(d)} ${dayMonth(d)}`} selected={d === sDay} onPress={() => { setDayText(formatDateBR(d)); setErr(''); }} />
+                ))}
+              </ScrollView>
+              <View style={{ flexDirection: 'row', gap: 12 }}>
+                <View style={{ flex: 1 }}>
+                  <Field label="Dia" value={dayText} onChangeText={setDayText} placeholder="dd/mm" keyboardType="numbers-and-punctuation" />
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Field label="Hora" value={timeText} onChangeText={setTimeText} onBlur={() => sTime != null && setTimeText(hhmm(sTime))} placeholder="07:30" keyboardType="numbers-and-punctuation" />
+                </View>
+              </View>
+            </Section>
+          ) : (
           <Section title="Horários livres">
             <SlotPicker
               source={page}
@@ -407,7 +495,14 @@ export default function AgendarCliente() {
                     : undefined
               }
             />
+            {specialOpen ? (
+              <Card style={{ gap: 10 }}>
+                <Text style={T.body}>Não achou um horário bom para você?</Text>
+                <Button small kind="secondary" icon="clock" label="Sugerir outro horário" onPress={() => { setSpecial(true); setErr(''); }} />
+              </Card>
+            ) : null}
           </Section>
+          )}
 
           <View style={{ gap: 12 }}>
             <Text style={T.title}>Seus dados</Text>
@@ -423,6 +518,7 @@ export default function AgendarCliente() {
             <Field label="Quer contar algo? (opcional)" value={notes} onChangeText={setNotes} placeholder="Ex.: é para um casamento às 16h" multiline maxLength={500} />
           </View>
 
+          {special ? null : (
           <View style={{ gap: 12 }}>
             <Text style={T.title}>Suas escolhas</Text>
             <Text style={T.sub}>Tudo começa desligado. Você pode mudar quando quiser falando com {first}.</Text>
@@ -437,14 +533,17 @@ export default function AgendarCliente() {
             />
             {healthOn ? <Field label="Qual?" value={health} onChangeText={setHealth} placeholder="Ex.: alergia a henna" maxLength={300} /> : null}
           </View>
+          )}
 
           <Card style={{ flexDirection: 'row', gap: 12 }}>
             <Icon name="clock" size={18} color={C.ink2} />
             <Text style={[T.sub, { flex: 1, color: C.ink2 }]}>
-              {deposit > 0
+              {special
+                ? `Enviar não reserva o horário. O valor de um horário especial${place === 'domicilio' ? ' e o deslocamento são combinados' : ' pode mudar e é combinado'} com ${first}.`
+                : deposit > 0
                 ? `Para garantir o horário, o sinal é de ${brl(deposit)} (${page.deposit_percent}%) via Pix, descontado no dia. Cancelando com ${page.refund_notice_hours}h de antecedência, o sinal é devolvido.`
                 : `Você paga no dia do atendimento. Se precisar desmarcar, avise com ${page.refund_notice_hours}h de antecedência.`}{' '}
-              Seu nome e WhatsApp são usados só para este agendamento e ficam com {first}.
+              Seu nome e WhatsApp são usados só para este {special ? 'pedido' : 'agendamento'} e ficam com {first}.
             </Text>
           </Card>
     </PublicScreen>

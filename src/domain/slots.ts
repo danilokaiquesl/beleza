@@ -23,7 +23,7 @@ export interface SlotQuery {
   durationMin: number;
   place: 'salao' | 'domicilio';
   travelMin: number;
-  settings: Pick<Settings, 'hours' | 'slotStepMin'>;
+  settings: Pick<Settings, 'hours' | 'slotStepMin' | 'overtimeMin'>;
   appointments: Appointment[];
   blocks?: Block[];
   /** ignora este atendimento (ao reagendar) */
@@ -35,7 +35,8 @@ export interface SlotQuery {
 /**
  * Horários de início em que o(s) serviço(s) cabem livres na agenda: dentro do
  * expediente, fora do almoço, sem bater em outro atendimento (com o
- * deslocamento dos dois lados) nem em bloqueios.
+ * deslocamento dos dois lados) nem em bloqueios. Com tolerância, o último pode
+ * terminar um pouco depois de fechar, mas sempre começa antes.
  */
 export function freeSlots(q: SlotQuery): number[] {
   const hours = q.settings.hours[weekday(q.date)];
@@ -54,7 +55,8 @@ export function freeSlots(q: SlotQuery): number[] {
 
   const out: number[] = [];
   const step = Math.max(5, q.settings.slotStepMin);
-  for (let start = hours.openMin; start + q.durationMin <= hours.closeMin; start += step) {
+  const lastEnd = hours.closeMin + (q.settings.overtimeMin ?? 0);
+  for (let start = hours.openMin; start < hours.closeMin && start + q.durationMin <= lastEnd; start += step) {
     if (q.notBeforeMin != null && start < q.notBeforeMin) continue;
     // o deslocamento pode ficar fora do expediente (ela sai de casa antes),
     // mas não pode bater em outro compromisso
