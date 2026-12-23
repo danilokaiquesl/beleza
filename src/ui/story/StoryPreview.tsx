@@ -1,8 +1,8 @@
-import { GreatVibes_400Regular } from '@expo-google-fonts/great-vibes';
-import { InstrumentSerif_400Regular, InstrumentSerif_400Regular_Italic, useFonts } from '@expo-google-fonts/instrument-serif';
+import { useFonts } from 'expo-font';
 import { useEffect, useRef, useState } from 'react';
 import { Image, Platform, StyleSheet, View } from 'react-native';
 
+import { STORY_FONTS } from '@/ui/fonts';
 import { Button, Card } from '@/ui/kit';
 import { Text } from '@/ui/Text';
 import { C, T } from '@/ui/theme';
@@ -16,7 +16,7 @@ export const storySupported = Platform.OS === 'web' && typeof document !== 'unde
 
 /** Carrega as fontes da marca e espera o navegador ter elas prontas para o canvas. */
 export function useStoryFonts(): boolean {
-  const [loaded] = useFonts({ InstrumentSerif_400Regular, InstrumentSerif_400Regular_Italic, GreatVibes_400Regular });
+  const [loaded] = useFonts(STORY_FONTS);
   const [ready, setReady] = useState(false);
   useEffect(() => {
     if (!loaded || !storySupported) return;

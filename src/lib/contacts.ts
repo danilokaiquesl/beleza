@@ -3,7 +3,8 @@ import { Platform } from 'react-native';
 import { parseVCards, type RawContact } from '@/domain/contacts';
 
 // Na web, só o Chrome do Android deixa escolher nos contatos (Contact Picker).
-// Nos outros (iPhone, Samsung Internet, Firefox), ela abre um arquivo .vcf.
+// Nos outros (iPhone, Samsung Internet, Firefox), ela abre um arquivo .vcf. O
+// Brave diz que tem, mas falha ao abrir (brave/brave-browser#18908).
 
 interface PickedContact {
   name?: string[];
@@ -16,10 +17,10 @@ interface ContactsManager {
 /** Por enquanto só na web, que é onde o Mimo está no ar. */
 export const canImport = Platform.OS === 'web';
 
-const nav = (): (Navigator & { contacts?: ContactsManager }) | undefined => (canImport && typeof navigator !== 'undefined' ? navigator : undefined);
+const nav = (): (Navigator & { contacts?: ContactsManager; brave?: unknown }) | undefined => (canImport && typeof navigator !== 'undefined' ? navigator : undefined);
 
 export function hasContactPicker(): boolean {
-  return !!nav()?.contacts && typeof window !== 'undefined' && 'ContactsManager' in window && window.self === window.top;
+  return !!nav()?.contacts && !nav()?.brave && typeof window !== 'undefined' && 'ContactsManager' in window && window.self === window.top;
 }
 
 export function phoneKind(): 'iphone' | 'android' | 'outro' {
@@ -28,6 +29,12 @@ export function phoneKind(): 'iphone' | 'android' | 'outro' {
   // o iPad se apresenta como Mac, mas tem toque
   if (/iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && (n?.maxTouchPoints ?? 0) > 1)) return 'iphone';
   return /Android/.test(ua) ? 'android' : 'outro';
+}
+
+/** Abre esta mesma tela no Chrome do Android (que não divide o login com os outros navegadores). */
+export function openInChrome() {
+  const { host, href } = window.location;
+  window.location.href = `intent://${host}/cliente/importar#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=${encodeURIComponent(href)};end`;
 }
 
 /** Abre a lista de contatos do Android. O app só recebe quem ela marcar. */

@@ -4,7 +4,7 @@ import { Pressable, TextInput, View } from 'react-native';
 
 import { plural } from '@/domain/clients';
 import { buildCandidates, dddOf, searchable, type Candidate, type CandidateStatus, type RawContact } from '@/domain/contacts';
-import { hasContactPicker, openContactsFile, phoneKind, pickContacts } from '@/lib/contacts';
+import { hasContactPicker, openContactsFile, openInChrome, phoneKind, pickContacts } from '@/lib/contacts';
 import { useMimo } from '@/store/useMimo';
 import { Icon } from '@/ui/Icon';
 import { Avatar, Button, Card, Empty, Field, IconBox, List, Option, Page, Pill, Row, Section, Status, st } from '@/ui/kit';
@@ -26,22 +26,25 @@ const HOW = {
     'Abra o app Contatos e toque em Listas, no canto de cima.',
     'Segure o dedo na lista e toque em Exportar.',
     'Deixe marcados só nome e telefone e salve em Arquivos.',
-    'Volte aqui e abra o arquivo.',
+    'Volte aqui e toque em Abrir o arquivo.',
   ],
   android: [
-    'O jeito mais fácil é abrir o Mimo no Chrome: lá dá para escolher direto na lista do celular.',
-    'Se preferir ficar aqui, exporte os contatos pelo app Contatos (o arquivo termina em .vcf).',
-    'Volte aqui e abra o arquivo.',
+    'Abra o app Contatos e procure Exportar (costuma ficar em Ajustes ou em Organizar).',
+    'Salve o arquivo no celular. O nome dele termina em .vcf.',
+    'Volte aqui, toque em Abrir o arquivo e escolha esse .vcf.',
   ],
   outro: [
     'Exporte seus contatos para um arquivo que termina em .vcf. No Google Contatos, a opção se chama vCard.',
-    'Volte aqui e abra o arquivo.',
+    'Volte aqui e toque em Abrir o arquivo.',
   ],
 };
 
 export default function ImportarContatos() {
   const { clients, addClients, settings } = useMimo();
-  const [picker] = useState(hasContactPicker);
+  // false também quando o navegador diz que tem a lista, mas falha ao abrir
+  const [picker, setPicker] = useState(hasContactPicker);
+  const [byFile, setByFile] = useState(!picker);
+  const [kind] = useState(phoneKind);
   const [raw, setRaw] = useState<RawContact[] | null>(null);
   const [ddd, setDdd] = useState(() => dddOf(settings.whatsapp));
   // por contato: o telefone escolhido
@@ -49,7 +52,6 @@ export default function ImportarContatos() {
   const [q, setQ] = useState('');
   const [limit, setLimit] = useState(STEP);
   const [err, setErr] = useState('');
-  const [busy, setBusy] = useState(false);
 
   const list = useMemo(() => (raw ? buildCandidates(raw, clients, ddd) : []), [raw, clients, ddd]);
   // o DDD só aparece se algum contato precisar dele
@@ -64,8 +66,6 @@ export default function ImportarContatos() {
 
   const load = async (from: 'contatos' | 'arquivo') => {
     setErr('');
-    // o seletor de arquivo nem sempre avisa que foi fechado: ele não trava os botões
-    setBusy(from === 'contatos');
     try {
       const got = from === 'contatos' ? await pickContacts() : await openContactsFile();
       if (!got || (from === 'contatos' && !got.length)) return; // desistiu
@@ -86,9 +86,11 @@ export default function ImportarContatos() {
       setQ('');
       setLimit(STEP);
     } catch {
-      setErr(from === 'contatos' ? 'Não deu para abrir seus contatos. Tente de novo ou use um arquivo.' : 'Não deu para ler esse arquivo. Tente outro.');
-    } finally {
-      setBusy(false);
+      if (from === 'contatos') {
+        setPicker(false);
+        setByFile(true);
+        setErr('Este navegador não abriu seus contatos. Veja outro jeito acima.');
+      } else setErr('Não deu para ler esse arquivo. Tente outro.');
     }
   };
 
@@ -115,13 +117,23 @@ export default function ImportarContatos() {
   };
 
   if (!raw) {
+    const toChrome = kind === 'android' && !picker;
     return (
       <Page
         footer={
           <>
             {err ? <Text accessibilityRole="alert" style={[T.sub, { color: C.bad.fg }]}>{err}</Text> : null}
-            {picker ? <Button label="Escolher nos contatos" onPress={() => load('contatos')} disabled={busy} /> : null}
-            <Button kind={picker ? 'ghost' : 'primary'} label="Abrir arquivo de contatos" onPress={() => load('arquivo')} disabled={busy} />
+            {!byFile ? (
+              <>
+                <Button label="Escolher nos contatos" onPress={() => load('contatos')} />
+                <Button kind="ghost" label="Usar um arquivo" onPress={() => setByFile(true)} />
+              </>
+            ) : (
+              <>
+                {toChrome ? <Button label="Abrir no Chrome" onPress={openInChrome} /> : null}
+                <Button kind={toChrome ? 'ghost' : 'primary'} label="Abrir o arquivo" onPress={() => load('arquivo')} />
+              </>
+            )}
           </>
         }
       >
@@ -130,7 +142,11 @@ export default function ImportarContatos() {
             <IconBox name="users" />
             <Text style={T.display}>Traga suas clientes dos contatos</Text>
             <Text style={T.body}>
-              {picker ? 'Seu celular abre a lista de contatos e você marca quem é cliente.' : 'Neste navegador, seus contatos chegam por um arquivo. Depois você marca quem é cliente.'}
+              {!byFile
+                ? 'Seu celular abre a lista de contatos e você marca quem é cliente.'
+                : toChrome
+                  ? 'Este navegador não deixa abrir a lista de contatos. No Chrome, dá.'
+                  : 'Seus contatos chegam por um arquivo. Depois você marca quem é cliente.'}
             </Text>
           </View>
           <View style={{ gap: 14 }}>
@@ -141,18 +157,16 @@ export default function ImportarContatos() {
               </View>
             ))}
           </View>
-          {picker ? null : (
-            <Section title="Como fazer">
-              <Card style={{ gap: 12 }}>
-                {HOW[phoneKind()].map((t, i) => (
-                  <View key={t} style={{ flexDirection: 'row', gap: 12 }}>
-                    <Text style={[T.body, { fontWeight: '700', color: C.lipText, width: 14 }]}>{i + 1}</Text>
-                    <Text style={[T.body, { flex: 1 }]}>{t}</Text>
-                  </View>
-                ))}
-              </Card>
+          {byFile && toChrome ? (
+            <Section title="Pelo Chrome, mais fácil">
+              <Steps items={['Toque em Abrir no Chrome.', 'Entre na sua conta do Mimo, se ele pedir.', 'Em Clientes, toque em Importar e escolha nos contatos.']} />
             </Section>
-          )}
+          ) : null}
+          {byFile ? (
+            <Section title={toChrome ? 'Ou por um arquivo' : 'Como fazer'}>
+              <Steps items={HOW[kind]} />
+            </Section>
+          ) : null}
         </View>
       </Page>
     );
@@ -235,8 +249,21 @@ export default function ImportarContatos() {
           )}
         </View>
         {shown.length > limit ? <Button kind="ghost" label={`Mostrar mais (${shown.length - limit})`} onPress={() => setLimit((n) => n + STEP)} /> : null}
-        <Button kind="secondary" label={picker ? 'Escolher mais contatos' : 'Abrir outro arquivo'} onPress={() => load(picker ? 'contatos' : 'arquivo')} disabled={busy} />
+        <Button kind="secondary" label={!byFile ? 'Escolher mais contatos' : 'Abrir outro arquivo'} onPress={() => load(byFile ? 'arquivo' : 'contatos')} />
       </View>
     </Page>
+  );
+}
+
+function Steps({ items }: { items: string[] }) {
+  return (
+    <Card style={{ gap: 12 }}>
+      {items.map((t, i) => (
+        <View key={t} style={{ flexDirection: 'row', gap: 12 }}>
+          <Text style={[T.body, { fontWeight: '700', color: C.lipText, width: 14 }]}>{i + 1}</Text>
+          <Text style={[T.body, { flex: 1 }]}>{t}</Text>
+        </View>
+      ))}
+    </Card>
   );
 }

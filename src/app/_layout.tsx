@@ -1,5 +1,4 @@
-import { RedHatDisplay_700Bold, RedHatDisplay_800ExtraBold, RedHatDisplay_900Black, useFonts } from '@expo-google-fonts/red-hat-display';
-import { RedHatText_400Regular, RedHatText_500Medium, RedHatText_600SemiBold, RedHatText_700Bold } from '@expo-google-fonts/red-hat-text';
+import { useFonts } from 'expo-font';
 import { router } from 'expo-router';
 import { Stack } from 'expo-router/stack';
 import * as SplashScreen from 'expo-splash-screen';
@@ -12,6 +11,7 @@ import { supabaseConfigured } from '@/lib/supabase';
 import { useMimo } from '@/store/useMimo';
 import { useWelcome } from '@/store/usePrefs';
 import { retrySignIn, startAccount, useAccount } from '@/sync/engine';
+import { APP_FONTS } from '@/ui/fonts';
 import { EyeLogo, Icon } from '@/ui/Icon';
 import { Button } from '@/ui/kit';
 import { MimoIntro } from '@/ui/MimoIntro';
@@ -48,15 +48,7 @@ export default function RootLayout() {
   const stuck = checking && !firstSync && (status === 'offline' || status === 'error');
   // uma vez por abertura do app; a cliente que abre um link não vê
   const [intro, setIntro] = useState(!onPublicPage());
-  const [fontsLoaded, fontError] = useFonts({
-    RedHatDisplay_700Bold,
-    RedHatDisplay_800ExtraBold,
-    RedHatDisplay_900Black,
-    RedHatText_400Regular,
-    RedHatText_500Medium,
-    RedHatText_600SemiBold,
-    RedHatText_700Bold,
-  });
+  const [fontsLoaded, fontError] = useFonts(APP_FONTS);
   const allReady = ready && hydrated && (fontsLoaded || !!fontError);
 
   useEffect(() => {
