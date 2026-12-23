@@ -273,6 +273,11 @@ export function publicLinkUrl(slug: string): string {
   return `${siteUrl()}/agendar/${slug}`;
 }
 
+/** Painel de atendimento da dona, para a TV ou o tablet (pede o login dela). */
+export function panelUrl(): string {
+  return `${siteUrl()}/painel`;
+}
+
 /** Página em que a cliente confirma, troca ou desmarca o próprio horário. */
 export function myBookingUrl(appointmentId: string): string {
   return `${siteUrl()}/meu-horario/${appointmentId}`;

@@ -145,6 +145,7 @@ export default function Ajustes() {
         <Section title="Faça suas clientes voltarem">
           <List>
             <Row first left={<IconBox name="send" />} title="Meu link de agendamento" sub="A cliente marca sozinha, só nos horários livres" onPress={() => router.push('/link')} />
+            <Row left={<IconBox name="tv" />} title="Painel de atendimento" sub="Quem está sendo atendida e quem vem depois, na TV ou no tablet" onPress={() => router.push('/painel')} />
             <Row left={<IconBox name="photo" />} title="Fotos do link" sub="Seus melhores trabalhos na página da cliente" onPress={() => router.push('/fotos')} />
             <Row left={<IconBox name="gift" />} title="Vale-mimo" sub="Vale-presente com o nome do seu espaço" onPress={() => router.push('/vales')} />
             <Row
@@ -186,7 +187,6 @@ export default function Ajustes() {
           ) : null}
           <List>
             <Row first left={<IconBox name="bell" />} title="Avisos" sub="Pedidos, trocas e desmarques pelo link" onPress={() => router.push('/avisos')} />
-            <Row left={<IconBox name="tv" />} title="Painel de atendimento" sub="Quem está sendo atendida e quem vem depois, na TV ou no tablet" onPress={() => router.push('/painel')} />
             <Row left={<IconBox name="cal" />} title="Ver no Google Agenda" sub="Seus atendimentos aparecem também lá" onPress={() => router.push('/google-agenda')} />
             <Row
               left={<IconBox name="spark" />}
