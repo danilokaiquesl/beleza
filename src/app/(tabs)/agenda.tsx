@@ -156,6 +156,7 @@ export default function Agenda() {
             )}
           </List>
         )}
+        {day === today() ? <Button small kind="secondary" icon="tv" label="Abrir painel de atendimento" onPress={() => router.push('/painel')} /> : null}
         {day <= today() ? (
           <Button small kind="secondary" icon="check" label="Atendi sem marcar" onPress={() => router.push({ pathname: '/ja-atendi', params: { date: day } })} />
         ) : null}

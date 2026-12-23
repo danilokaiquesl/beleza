@@ -27,6 +27,7 @@ export default function NaoVeio() {
 
 function Form({ a }: { a: Appointment }) {
   const { clients, appointments, blocks, settings, notAttended, receiveForDay } = useMimo();
+  const { from } = useLocalSearchParams<{ from?: string }>();
   const [moneyOnly] = useState(a.status === 'desmarcado');
   const [outcome, setOutcome] = useState<'faltou' | 'remarcou'>(a.date > today() ? 'remarcou' : 'faltou');
   const [hasDate, setHasDate] = useState<'sim' | 'nao'>('sim');
@@ -84,8 +85,10 @@ function Form({ a }: { a: Appointment }) {
       moneyUse: asksUse && use === 'proximo' ? 'proximo' : 'dia',
       notes: notes.trim() || undefined,
     });
+    // no painel (TV ou tablet à vista das clientes), volta para ele em vez de abrir a ficha
+    if (from === 'painel') router.back();
     // abre o que ficou combinado; quem veio de "Já atendi" não tem tela atrás para ver
-    router.dismissTo(`/atendimento/${created?.id ?? a.id}`);
+    else router.dismissTo(`/atendimento/${created?.id ?? a.id}`);
     toast(created ? `Remarcado para ${dayMonth(created.date)} às ${hhmm(created.startMin)}` : outcome === 'faltou' ? 'Marcado como não veio' : 'Marcado como remarcado');
   };
 

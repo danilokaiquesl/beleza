@@ -22,11 +22,15 @@ interface Prefs {
   notify: boolean;
   /** já fez, pulou ou dispensou o tour */
   tourSeen: boolean;
-  set: (patch: Partial<Pick<Prefs, 'linkShared' | 'notify' | 'tourSeen'>>) => void;
+  /** painel de atendimento: botões de começar e finalizar (desligado = só exibição, para TV) */
+  panelButtons: boolean;
+  /** painel de atendimento: mostra o nome do serviço */
+  panelServices: boolean;
+  set: (patch: Partial<Omit<Prefs, 'set'>>) => void;
 }
 
 export const usePrefs = create<Prefs>()(
-  persist((set) => ({ linkShared: false, notify: false, tourSeen: false, set: (patch) => set(patch) }), {
+  persist((set) => ({ linkShared: false, notify: false, tourSeen: false, panelButtons: true, panelServices: true, set: (patch) => set(patch) }), {
     name: 'mimo-prefs',
     storage: createJSONStorage(() => AsyncStorage),
   }),
