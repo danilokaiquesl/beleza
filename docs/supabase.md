@@ -73,11 +73,10 @@ configure um SMTP próprio em **Authentication** > **Emails** > **SMTP Settings*
 ## 5. Login com Google
 
 1. Em https://console.cloud.google.com crie um projeto (`projetobeleza`).
-2. **APIs e serviços** > **Tela de permissão OAuth**: tipo **Externo**, nome
-   "Mimo", seu e-mail de suporte. Em "Usuários de teste", adicione seu e-mail e o
-   da Milena (enquanto o app não for publicado).
-3. **Credenciais** > **Criar credenciais** > **ID do cliente OAuth** >
-   **Aplicativo da Web**.
+2. Abra **Google Auth Platform** e preencha **Branding** (nome "Mimo", seu e-mail) e
+   **Audience** como **External**. Em **Data Access**, só `openid`,
+   `userinfo.email` e `userinfo.profile`.
+3. **Clients** > **Create client** > **Web application**.
    - Em **URIs de redirecionamento autorizados**, cole o endereço que o Supabase
      mostra em **Authentication** > **Sign In / Providers** > **Google**
      ("Callback URL", parecido com `https://xxxx.supabase.co/auth/v1/callback`).
@@ -85,13 +84,59 @@ configure um SMTP próprio em **Authentication** > **Emails** > **SMTP Settings*
    Supabase, em **Authentication** > **Sign In / Providers** > **Google**, e ligue
    o Google. Essa chave secreta fica só no Supabase: não mande por chat.
 
-## 6. Login com Apple (depois)
+Com o login usando só nome e e-mail, o Google não pede análise do app. Depois de
+testar, em **Audience**, toque em **Publish app**. Para aparecer o nome
+do app (e não o endereço do Supabase) na tela do Google, é preciso verificar a
+marca, com domínio próprio, página inicial e política de privacidade.
 
-Exige a conta de desenvolvedor da Apple (US$ 99 por ano), que também é
-necessária para publicar na App Store. O botão já está no app (no iPhone e na
-web); quando houver a conta, siga **Authentication** > **Sign In / Providers** >
-**Apple** no Supabase. Até lá, o botão mostra "Esse tipo de login ainda não foi
-ligado".
+O app pergunta ao Supabase (`/auth/v1/settings`) o que está ligado e só mostra
+esses botões. Ligar ou desligar no painel já muda a tela, sem publicar de novo.
+
+## 6. Login com Apple
+
+Exige a conta de desenvolvedor da Apple (US$ 99 por ano), que também serve para
+publicar na App Store. Em https://developer.apple.com/account, em
+**Certificates, Identifiers & Profiles**:
+
+1. **Identifiers** > **+** > **App IDs**: Bundle ID `app.mimo.beleza`, com **Sign in
+   with Apple** marcado.
+2. **Identifiers** > **+** > **Services IDs**: por exemplo `app.mimo.beleza.web`.
+   Ligue **Sign in with Apple** > **Configure** e coloque:
+   - Domains: `jcrizzfkfhkkkypicgdw.supabase.co`
+   - Return URLs: `https://jcrizzfkfhkkkypicgdw.supabase.co/auth/v1/callback`
+3. **Keys** > **+**, com **Sign in with Apple**. Baixe o arquivo `.p8` (só dá para
+   baixar uma vez) e guarde num lugar seguro, nunca no repositório nem no chat.
+4. No Supabase, **Authentication** > **Sign In / Providers** > **Apple**: em
+   **Client IDs**, o Services ID vem **primeiro**; em **Secret Key**, o código gerado
+   com o `.p8` na página de ajuda do Supabase.
+
+**O Secret Key vence em 6 meses.** Ponha um lembrete para gerar outro com o mesmo
+`.p8`; se vencer, o botão da Apple para de funcionar (os outros continuam).
+
+## 7. Digital ou rosto (passkey)
+
+Em **Authentication** > **Passkeys**, ligue e preencha:
+
+- **Relying Party Display Name**: `Mimo`
+- **Relying Party ID**: `mimo-beleza.pages.dev` (sem `https://`)
+- **Relying Party Origins**: `https://mimo-beleza.pages.dev`
+
+É um recurso beta do Supabase. A biometria fica no celular; o Supabase guarda só
+uma chave pública. Quem já tem conta ativa pelo convite no Hoje ou em **Ajustes >
+Conta > Formas de entrar**. **Trocar o Relying Party ID (um domínio novo) invalida
+as digitais já ativadas**: cada pessoa entra de outro jeito e ativa de novo.
+Funciona no navegador; os apps de loja vão precisar de um módulo nativo.
+
+## 8. Uma pessoa, uma conta
+
+- Entrar com Google ou Apple usando o **mesmo e-mail** já confirmado cai na mesma
+  conta, sozinho.
+- Com e-mail diferente (ou o "Ocultar meu e-mail" da Apple) o Supabase cria outra
+  conta, vazia. Para evitar, a pessoa entra do jeito de sempre e usa **Ajustes >
+  Conta > Formas de entrar > Conectar Google/Apple**. Isso precisa de **Allow
+  manual linking** ligado em **Authentication** > **Sign In / Providers**.
+- Se cair numa conta vazia, a primeira tela mostra com que e-mail ela entrou e
+  oferece **Entrar com outra conta**. Nada da conta certa se perde.
 
 ## Como a sincronização funciona
 

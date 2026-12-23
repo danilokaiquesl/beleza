@@ -14,6 +14,13 @@ const key = process.env.EXPO_PUBLIC_SUPABASE_KEY || DEFAULT_KEY;
 
 export const supabaseConfigured = Boolean(url && key);
 
+/** O que está ligado em Authentication no painel do Supabase (resposta pública). */
+export async function fetchAuthSettings(): Promise<unknown> {
+  const res = await fetch(`${url}/auth/v1/settings`, { headers: { apikey: key } });
+  if (!res.ok) throw new Error(`settings ${res.status}`);
+  return res.json();
+}
+
 const isServer = Platform.OS === 'web' && typeof window === 'undefined';
 
 export const supabase: SupabaseClient | null = supabaseConfigured

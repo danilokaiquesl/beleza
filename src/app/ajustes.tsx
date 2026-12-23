@@ -12,6 +12,7 @@ import { useMimo } from '@/store/useMimo';
 import { useTour } from '@/store/usePrefs';
 import { signOutAndClear, syncNow, useAccount, type SyncStatus } from '@/sync/engine';
 import { Button, Card, Field, IconBox, List, Page, Row, Section, Segmented, Status } from '@/ui/kit';
+import { LoginWays } from '@/ui/LoginWays';
 import { Text } from '@/ui/Text';
 import { canChooseTheme, chooseTheme, T, themeChoice, type ThemeChoice } from '@/ui/theme';
 
@@ -56,7 +57,7 @@ function Conta() {
 
   const st = STATUS[status];
   const when = lastSyncAt ? new Date(lastSyncAt).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) : null;
-  const provider = session.user.app_metadata?.provider;
+  const hasPassword = session.user.app_metadata?.provider === 'email';
 
   async function changePassword() {
     setPwMsg(null);
@@ -71,7 +72,6 @@ function Conta() {
       <Card style={{ gap: 12 }}>
         <View style={{ gap: 2 }}>
           <Text style={T.body}>{session.user.email}</Text>
-          <Text style={T.sub}>Entrou com {provider === 'google' ? 'Google' : provider === 'apple' ? 'Apple' : 'e-mail e senha'}</Text>
         </View>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
           <Status label={st.label} tone={st.tone} />
@@ -81,7 +81,8 @@ function Conta() {
         {status === 'error' && error ? <Text style={T.sub}>{error}</Text> : null}
         <Button kind="ghost" small icon="check" label="Sincronizar agora" onPress={syncNow} disabled={status === 'syncing'} />
       </Card>
-      {provider === 'email' ? (
+      <LoginWays />
+      {hasPassword ? (
         <Card style={{ gap: 10 }}>
           <Field label="Nova senha" value={pw} onChangeText={setPw} secureTextEntry autoComplete="new-password" />
           {pwMsg ? <Text style={T.sub}>{pwMsg}</Text> : null}

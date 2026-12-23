@@ -5,6 +5,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { whatsappShare } from '@/domain/clients';
 import { inMinutes } from '@/domain/dates';
 import { DAY_NAMES, dayProblem, parseTime, WEEK_ORDER } from '@/domain/hours';
+import { accountLabel } from '@/domain/login';
 import { parseBRL } from '@/domain/money';
 import { CRAFTS, suggestionsFor, weekHours, type Craft } from '@/domain/onboarding';
 import { formatPhone, isValidPhone } from '@/domain/publicBooking';
@@ -43,6 +44,7 @@ export default function Comecar() {
   const saveService = useMimo((s) => s.saveService);
   const updateSettings = useMimo((s) => s.updateSettings);
   const { open, setOpen } = useWelcome();
+  const email = useAccount((a) => a.session?.user.email);
 
   const [step, setStep] = useState(1);
   const [business, setBusiness] = useState('');
@@ -251,9 +253,13 @@ export default function Comecar() {
               <Text style={st.link}>Faço depois</Text>
             </Pressable>
           ) : supabaseConfigured && step === 1 ? (
-            <Pressable accessibilityRole="button" onPress={() => signOutAndClear()} style={s.skip}>
-              <Text style={st.link}>Entrar com outra conta</Text>
-            </Pressable>
+            // quem já usava o Mimo com outro login cairia aqui, numa conta vazia: mostra qual é e deixa voltar
+            <View style={{ alignItems: 'center', paddingTop: 8 }}>
+              <Text style={[T.sub, { textAlign: 'center' }]}>Conta nova, criada com {accountLabel(email)}. Já usava o Mimo?</Text>
+              <Pressable accessibilityRole="button" onPress={() => signOutAndClear()} style={s.skip}>
+                <Text style={st.link}>Entrar com outra conta</Text>
+              </Pressable>
+            </View>
           ) : null}
         </View>
       </View>

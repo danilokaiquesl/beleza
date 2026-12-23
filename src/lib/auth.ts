@@ -2,6 +2,8 @@ import * as Linking from 'expo-linking';
 import * as WebBrowser from 'expo-web-browser';
 import { Platform } from 'react-native';
 
+import { errorFromUrl } from '@/domain/login';
+
 import { supabase } from './supabase';
 
 WebBrowser.maybeCompleteAuthSession();
@@ -19,17 +21,14 @@ export function redirectUrl(): string {
   return Linking.createURL('entrar');
 }
 
-/** Traduz os erros mais comuns do Supabase para português. */
-export function authMessage(e: unknown): string {
-  const msg = e instanceof Error ? e.message : String(e);
-  if (/invalid login credentials/i.test(msg)) return 'E-mail ou senha não conferem.';
-  if (/email not confirmed/i.test(msg)) return 'Confirme seu e-mail pelo link que enviamos e tente de novo.';
-  if (/already registered|already exists/i.test(msg)) return 'Esse e-mail já tem conta. Use "Entrar".';
-  if (/password should be at least|weak password/i.test(msg)) return 'A senha precisa ter pelo menos 8 caracteres, com letras e números.';
-  if (/rate limit|too many/i.test(msg)) return 'Muitas tentativas. Espere um minuto e tente de novo.';
-  if (/network|fetch/i.test(msg)) return 'Sem conexão. Confira a internet e tente de novo.';
-  if (/provider is not enabled|unsupported provider/i.test(msg)) return 'Esse tipo de login ainda não foi ligado no Supabase.';
-  return msg;
+// Guarda o erro da volta do Google/Apple antes que o endereço mude.
+let returnError: string | null = Platform.OS === 'web' && typeof window !== 'undefined' ? errorFromUrl(window.location.href) : null;
+
+/** Erro da última ida ao Google/Apple. Fica até a próxima tentativa: a tela pode montar mais de uma vez na abertura. */
+export const lastReturnError = () => returnError;
+
+export function clearReturnError() {
+  returnError = null;
 }
 
 export async function signInWithEmail(email: string, password: string) {
@@ -54,21 +53,28 @@ export async function sendPasswordReset(email: string) {
 }
 
 export async function signInWithProvider(provider: Provider) {
-  const sb = client();
-  const redirectTo = redirectUrl();
+  await goToProvider(redirectUrl(), (options) => client().auth.signInWithOAuth({ provider, options }));
+}
 
+/** Junta um Google/Apple à conta que já está aberta: os dois caminhos passam a abrir a mesma conta. */
+export async function connectProvider(provider: Provider) {
+  const back = Platform.OS === 'web' ? `${redirectUrl()}/ajustes` : redirectUrl();
+  await goToProvider(back, (options) => client().auth.linkIdentity({ provider, options }));
+}
+
+type OAuthStart = (options: { redirectTo: string; skipBrowserRedirect?: boolean }) => Promise<{ data: { url?: string | null } | null; error: Error | null }>;
+
+async function goToProvider(redirectTo: string, start: OAuthStart) {
   if (Platform.OS === 'web') {
     // a página vai pro Google/Apple e volta com ?code=, que o supabase troca sozinho
-    const { error } = await sb.auth.signInWithOAuth({ provider, options: { redirectTo } });
+    const { error } = await start({ redirectTo });
     if (error) throw error;
     return;
   }
 
-  const { data, error } = await sb.auth.signInWithOAuth({
-    provider,
-    options: { redirectTo, skipBrowserRedirect: true },
-  });
+  const { data, error } = await start({ redirectTo, skipBrowserRedirect: true });
   if (error) throw error;
+  if (!data?.url) throw new Error('Não deu para abrir o login. Tente de novo.');
 
   const res = await WebBrowser.openAuthSessionAsync(data.url, redirectTo);
   if (res.type !== 'success') return; // fechou a janela: não faz nada
