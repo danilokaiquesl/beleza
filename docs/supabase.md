@@ -73,11 +73,10 @@ configure um SMTP próprio em **Authentication** > **Emails** > **SMTP Settings*
 ## 5. Login com Google
 
 1. Em https://console.cloud.google.com crie um projeto (`projetobeleza`).
-2. **APIs e serviços** > **Tela de permissão OAuth**: tipo **Externo**, nome
-   "Mimo", seu e-mail de suporte. Em "Usuários de teste", adicione seu e-mail e o
-   da Milena (enquanto o app não for publicado).
-3. **Credenciais** > **Criar credenciais** > **ID do cliente OAuth** >
-   **Aplicativo da Web**.
+2. Abra **Google Auth Platform** e preencha **Branding** (nome "Mimo", seu e-mail) e
+   **Audience** como **External**. Em **Data Access**, só `openid`,
+   `userinfo.email` e `userinfo.profile`.
+3. **Clients** > **Create client** > **Web application**.
    - Em **URIs de redirecionamento autorizados**, cole o endereço que o Supabase
      mostra em **Authentication** > **Sign In / Providers** > **Google**
      ("Callback URL", parecido com `https://xxxx.supabase.co/auth/v1/callback`).
@@ -86,7 +85,7 @@ configure um SMTP próprio em **Authentication** > **Emails** > **SMTP Settings*
    o Google. Essa chave secreta fica só no Supabase: não mande por chat.
 
 Com o login usando só nome e e-mail, o Google não pede análise do app. Depois de
-testar, em **Público-alvo**, toque em **Publicar aplicativo**. Para aparecer o nome
+testar, em **Audience**, toque em **Publish app**. Para aparecer o nome
 do app (e não o endereço do Supabase) na tela do Google, é preciso verificar a
 marca, com domínio próprio, página inicial e política de privacidade.
 
