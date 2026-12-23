@@ -15,12 +15,15 @@ import { FirstSteps } from '@/ui/FirstSteps';
 import { Avatar, Button, Card, Hero, IconBox, List, Row, Section, Status, TabScreen } from '@/ui/kit';
 import { Text } from '@/ui/Text';
 import { C, F, HAIR, T } from '@/ui/theme';
+import { TourInvite, useTourInvite } from '@/ui/Tour';
+import { spot } from '@/ui/tourSpots';
 import { useClientLink } from '@/ui/useClientLink';
 
 export default function Hoje() {
   const s = useMimo();
   const { appointments, clients, services, transactions, voucherUses, settings, blocks } = s;
   const clientLink = useClientLink();
+  const invite = useTourInvite();
   const day = today();
   const now = nowMin();
   const todays = appointments.filter((a) => a.date === day && a.status !== 'desmarcado').sort(byTime);
@@ -41,7 +44,7 @@ export default function Hoje() {
   const free = freeSlots({ date: day, durationMin: 30, place: 'salao', travelMin: 0, settings, appointments, blocks, notBeforeMin: now });
 
   return (
-    <TabScreen title={settings.ownerName ? `Oi, ${settings.ownerName.split(' ')[0]}` : 'Oi'} subtitle={longDay(day)}>
+    <TabScreen title={settings.ownerName ? `Oi, ${settings.ownerName.split(' ')[0]}` : 'Oi'} subtitle={longDay(day)} avatarRef={spot('avatar')}>
       {next ? (
         <NextUp
           a={next}
@@ -63,6 +66,8 @@ export default function Hoje() {
       ) : (
         <Quiet open={!!settings.hours[weekday(day)]} had={todays.length} free={free} />
       )}
+
+      {invite ? <TourInvite /> : null}
 
       {clients.length && appointments.length ? null : <FirstSteps />}
 

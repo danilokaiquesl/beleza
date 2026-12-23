@@ -9,6 +9,7 @@ import { formatPhone, isValidPhone } from '@/domain/publicBooking';
 import { isLow } from '@/domain/stock';
 import { supabase, supabaseConfigured } from '@/lib/supabase';
 import { useMimo } from '@/store/useMimo';
+import { useTour } from '@/store/usePrefs';
 import { signOutAndClear, syncNow, useAccount, type SyncStatus } from '@/sync/engine';
 import { Button, Card, Field, IconBox, List, Page, Row, Section, Segmented, Status } from '@/ui/kit';
 import { Text } from '@/ui/Text';
@@ -186,6 +187,15 @@ export default function Ajustes() {
           <List>
             <Row first left={<IconBox name="bell" />} title="Avisos" sub="Pedidos, trocas e desmarques pelo link" onPress={() => router.push('/avisos')} />
             <Row left={<IconBox name="cal" />} title="Ver no Google Agenda" sub="Seus atendimentos aparecem também lá" onPress={() => router.push('/google-agenda')} />
+            <Row
+              left={<IconBox name="spark" />}
+              title="Tour pelo Mimo"
+              sub="Reveja onde fica cada coisa"
+              onPress={() => {
+                router.dismissTo('/');
+                useTour.getState().go(0);
+              }}
+            />
           </List>
         </Section>
 

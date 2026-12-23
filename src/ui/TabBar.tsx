@@ -3,12 +3,15 @@ import { router, type Href } from 'expo-router';
 import { useState } from 'react';
 import { Animated, Pressable, StyleSheet, View } from 'react-native';
 
+import type { TourTarget } from '@/domain/tour';
+
 import { Icon } from './Icon';
 import { IconBox, List, Row, Sheet } from './kit';
 import { usePressScale } from './motion';
 import type { IconName } from './svgData';
 import { Text } from './Text';
 import { C, HAIR, MAX_W } from './theme';
+import { spot } from './tourSpots';
 
 const APress = Animated.createAnimatedComponent(Pressable);
 
@@ -28,6 +31,7 @@ export function TabBar({ state, descriptors, emitter, navigateToTab, insets, ico
     <View style={[s.bar, { paddingBottom: Math.max(insets.bottom, 6) }]}>
       <View style={s.col}>
         <APress
+          ref={spot('add')}
           accessibilityRole="button"
           accessibilityLabel="Adicionar"
           onPress={() => setAdding(true)}
@@ -45,6 +49,7 @@ export function TabBar({ state, descriptors, emitter, navigateToTab, insets, ico
           return (
             <Pressable
               key={route.key}
+              ref={spot(route.name as TourTarget)}
               accessibilityRole="tab"
               accessibilityState={{ selected: focused }}
               accessibilityLabel={label}
