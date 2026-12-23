@@ -30,6 +30,9 @@ export const ICONS = {
   "chart": "<path d=\"M4 20h16M7 16v-4M12 16V7M17 16v-6\"/>",
   "moon": "<path d=\"M19.500 14.500A8 8 0 0 1 9.500 4.500a8 8 0 1 0 10 10z\"/>",
   "link": "<path d=\"M10 14a4 4 0 0 0 6 .4l3-3a4 4 0 0 0-5.700-5.700L12 7\"/><path d=\"M14 10a4 4 0 0 0-6-.4l-3 3a4 4 0 0 0 5.700 5.700L12 17\"/>",
+  "tv": "<rect x=\"3\" y=\"5\" width=\"18\" height=\"12\" rx=\"2\"/><path d=\"M8.5 20.5h7\"/>",
+  "expand": "<path d=\"M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5\"/>",
+  "sliders": "<path d=\"M4 8h9M17 8h3M4 16h3M11 16h9\"/><circle cx=\"15\" cy=\"8\" r=\"2\"/><circle cx=\"9\" cy=\"16\" r=\"2\"/>",
   "close": "<path d=\"M6 6l12 12M18 6 6 18\"/>",
   "send": "<path d=\"M21 3 10 14M21 3l-7 18-4-7-7-4z\"/>"
 } as const;

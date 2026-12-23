@@ -28,6 +28,10 @@ Expo Router. Banco: Supabase (Postgres) — esquema em `supabase/migrations`.
   ou remarcou), com as horas de verdade. **Atendi sem marcar** registra encaixe em
   qualquer dia e hora passados. Se a cliente pagou sem ser atendida, o valor
   entra no caixa como "horário perdido" ou vira sinal do próximo horário.
+- **Painel de atendimento** (`/painel`): tela deitada para TV ou tablet, com quem
+  está sendo atendida, quando termina, quem vem depois e a agenda correndo. Tem
+  botões de começar e finalizar, ou só exibição. Como as clientes podem ver, só
+  mostra primeiro nome, serviço e horário (`src/domain/panel.ts`).
 - **Clientes**: cadastro, busca, ordem por quem mais gastou, ficha com LTV,
   ticket médio, ritmo de volta e histórico. **Clientes nunca são apagadas**,
   só inativadas. **Importar dos contatos**: ela escolhe quem vira cliente (no

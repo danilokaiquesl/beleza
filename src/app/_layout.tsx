@@ -7,6 +7,7 @@ import { useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 
 import { needsOnboarding } from '@/domain/onboarding';
+import { openedOnPanel, rememberPanel, takePanel } from '@/lib/panelScreen';
 import { supabaseConfigured } from '@/lib/supabase';
 import { useMimo } from '@/store/useMimo';
 import { useWelcome } from '@/store/usePrefs';
@@ -51,6 +52,13 @@ export default function RootLayout() {
   const [fontsLoaded, fontError] = useFonts(APP_FONTS);
   const allReady = ready && hydrated && (fontsLoaded || !!fontError);
 
+  // abriu o endereço do painel numa TV sem login: depois de entrar, volta para ele
+  const inApp = allReady && signedIn && !starting && !firstSync;
+  useEffect(() => {
+    if (allReady && !signedIn && openedOnPanel) rememberPanel();
+    if (inApp && takePanel()) router.replace('/painel');
+  }, [allReady, signedIn, inApp]);
+
   useEffect(() => {
     if (allReady) SplashScreen.hideAsync();
   }, [allReady]);
@@ -85,6 +93,7 @@ export default function RootLayout() {
           <Stack.Screen name="acertar" options={{ title: 'Como foi', presentation: 'modal' }} />
           <Stack.Screen name="nao-veio" options={{ title: 'Não veio ou remarcou', presentation: 'modal' }} />
           <Stack.Screen name="atendimento/[id]" options={{ title: 'Atendimento' }} />
+          <Stack.Screen name="painel" options={{ headerShown: false, title: 'Painel de atendimento' }} />
           <Stack.Screen name="cliente/[id]" options={{ title: 'Cliente' }} />
           <Stack.Screen name="cliente/editar" options={{ title: 'Cliente', presentation: 'modal' }} />
           <Stack.Screen name="cliente/importar" options={{ title: 'Importar contatos' }} />

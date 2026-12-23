@@ -7,6 +7,7 @@ import { create } from 'zustand';
 
 import { needsOnboarding } from '@/domain/onboarding';
 import { isUntouchedSeed } from '@/domain/seed';
+import type { ISODate } from '@/domain/types';
 import { finishOAuth } from '@/lib/auth';
 import { useNotices } from '@/lib/notices';
 import { supabase } from '@/lib/supabase';
@@ -183,6 +184,31 @@ export function retrySignIn() {
 /** Botão "Sincronizar agora" e volta do app para a frente. */
 export function syncNow() {
   return run(true);
+}
+
+/**
+ * Painel de atendimento: outra tela (o celular dela) pode ter começado ou
+ * finalizado alguém. Baixar tudo a cada poucos segundos seria pesado, então
+ * confere só os horários do dia e sincroniza quando algum mudou.
+ */
+export function watchDay(day: ISODate, everyMs = 10_000): () => void {
+  let last: string | null = null;
+  const check = async () => {
+    if (!supabase || !meta || AppState.currentState !== 'active' || useAccount.getState().status === 'syncing') return;
+    const { data, error } = await supabase
+      .from('appointments')
+      .select('id, status, start_min, duration_min, arrived_at_min, finished_at_min')
+      .eq('business_id', meta.businessId)
+      .eq('date', day)
+      .order('id');
+    if (error) return;
+    const now = JSON.stringify(data);
+    if (last !== null && now !== last) await syncNow();
+    last = now;
+  };
+  const t = setInterval(check, everyMs);
+  check();
+  return () => clearInterval(t);
 }
 
 function schedulePush() {

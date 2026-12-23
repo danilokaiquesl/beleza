@@ -186,6 +186,7 @@ export default function Ajustes() {
           ) : null}
           <List>
             <Row first left={<IconBox name="bell" />} title="Avisos" sub="Pedidos, trocas e desmarques pelo link" onPress={() => router.push('/avisos')} />
+            <Row left={<IconBox name="tv" />} title="Painel de atendimento" sub="Quem está sendo atendida e quem vem depois, na TV ou no tablet" onPress={() => router.push('/painel')} />
             <Row left={<IconBox name="cal" />} title="Ver no Google Agenda" sub="Seus atendimentos aparecem também lá" onPress={() => router.push('/google-agenda')} />
             <Row
               left={<IconBox name="spark" />}
