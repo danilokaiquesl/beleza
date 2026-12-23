@@ -1,11 +1,12 @@
 import { useState } from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 
 import { fixedCostsTotal } from '@/domain/finance';
 import { brl, parseBRL } from '@/domain/money';
 import { uid, useMimo } from '@/store/useMimo';
 import { Button, Card, Field, IconBox, List, Page, Row, SumLine } from '@/ui/kit';
 import { confirmAction } from '@/ui/confirm';
+import { Text } from '@/ui/Text';
 import { T } from '@/ui/theme';
 import { toast } from '@/ui/Toast';
 

@@ -8,7 +8,8 @@ import { nowMin, today } from '@/domain/dates';
 import { remapIds } from '@/domain/ids';
 import { dueNow, heldDeposit, LOST_DAY, rescheduleNote } from '@/domain/outcome';
 import { addQty, materialsFor } from '@/domain/stock';
-import { SEED_FIXED_COSTS, SEED_SERVICES, SEED_SETTINGS, SEED_STOCK } from '@/domain/seed';
+import { blankData } from '@/domain/seed';
+import { newVoucherCode, voucherBalance, voucherCover, voucherTitle } from '@/domain/vouchers';
 import type {
   Appointment,
   Block,
@@ -16,12 +17,15 @@ import type {
   Client,
   FixedCost,
   ISODate,
+  LoyaltyReward,
   PayMethod,
   Service,
   Settings,
   StockItem,
   StockMove,
   Transaction,
+  Voucher,
+  VoucherUse,
 } from '@/domain/types';
 
 // Estado do app, salvo no aparelho (funciona sem internet). Com login, o
@@ -73,6 +77,9 @@ interface MimoState {
   stock: StockItem[];
   stockMoves: StockMove[];
   blocks: Block[];
+  vouchers: Voucher[];
+  voucherUses: VoucherUse[];
+  loyaltyRewards: LoyaltyReward[];
 
   updateSettings: (patch: Partial<Settings>) => void;
 
@@ -99,6 +106,20 @@ interface MimoState {
   /** Dinheiro que entrou por um horário que não aconteceu */
   receiveForDay: (id: string, r: Received) => void;
   cancel: (id: string) => void;
+  /** A cliente desmarcou sozinha com o sinal pago: devolveu ou ficou com ele */
+  resolveDeposit: (id: string, outcome: 'devolvido' | 'retido') => void;
+
+  /** Vende um Vale-mimo: gera o código e lança a entrada de hoje */
+  sellVoucher: (v: Omit<Voucher, 'id' | 'code' | 'status' | 'soldAt'>) => Voucher;
+  /** Muda para quem é, de quem, recado, cor ou validade */
+  updateVoucher: (id: string, patch: Partial<Pick<Voucher, 'toName' | 'fromName' | 'message' | 'color' | 'expiresAt'>>) => void;
+  /** Cancela o vale; com `refund`, lança a devolução do saldo */
+  cancelVoucher: (id: string, refund: boolean) => void;
+  /** Paga (parte de) um atendimento com o vale. Devolve quanto cobriu */
+  payWithVoucher: (voucherId: string, appointmentId: string) => Cents;
+  /** Tira o vale do atendimento: o saldo volta */
+  releaseVouchers: (appointmentId: string) => void;
+  giveReward: (r: Omit<LoyaltyReward, 'id' | 'date'>) => void;
 
   addTransaction: (t: Omit<Transaction, 'id'>) => void;
   removeTransaction: (id: string) => void;
@@ -119,22 +140,8 @@ interface MimoState {
   resetDemo: () => void;
 }
 
-/** Dados iniciais com ids novos: cada conta precisa de ids próprios no banco. */
-export const freshData = () =>
-  remapIds(
-    {
-      settings: SEED_SETTINGS,
-      services: SEED_SERVICES,
-      clients: [] as Client[],
-      appointments: [] as Appointment[],
-      transactions: [] as Transaction[],
-      fixedCosts: SEED_FIXED_COSTS,
-      stock: SEED_STOCK,
-      stockMoves: [] as StockMove[],
-      blocks: [] as Block[],
-    },
-    randomUUID,
-  );
+/** Conta nova: tudo em branco, os primeiros passos preenchem. */
+export const freshData = blankData;
 
 export const useMimo = create<MimoState>()(
   persist(
@@ -211,7 +218,7 @@ export const useMimo = create<MimoState>()(
             startMin: a.startMin,
             arrivedAtMin: a.arrivedAtMin ?? a.startMin,
             finishedAtMin: nowMin(),
-            receivedCents: dueNow(a, get().transactions),
+            receivedCents: dueNow(a, get().transactions, get().voucherUses),
             method,
           });
         },
@@ -222,7 +229,7 @@ export const useMimo = create<MimoState>()(
           const a = find(id);
           if (!a || a.status === 'concluido') return;
           const date = times.date < today() ? times.date : today();
-          const due = dueNow(a, get().transactions);
+          const due = dueNow(a, get().transactions, get().voucherUses);
           patchAppt(id, {
             ...times,
             status: 'concluido',
@@ -282,6 +289,7 @@ export const useMimo = create<MimoState>()(
           const held = heldDeposit(a);
           const credit = toNext ? held + (received?.cents ?? 0) : 0;
           const waiting = a.depositStatus === 'aguardando';
+          const paidWithVoucher = get().voucherUses.some((u) => u.appointmentId === id);
 
           patchAppt(id, {
             status: rescheduled ? 'desmarcado' : 'faltou',
@@ -307,6 +315,14 @@ export const useMimo = create<MimoState>()(
               depositCents: credit || (waiting ? a.depositCents : 0),
               depositStatus: credit ? 'pago' : waiting ? 'aguardando' : 'sem_sinal',
             });
+          }
+
+          // o vale vai junto para o novo horário; sem data nova, o saldo volta
+          if (paidWithVoucher && created) {
+            const newId = created.id;
+            set((s) => ({ voucherUses: s.voucherUses.map((u) => (u.appointmentId === id ? { ...u, appointmentId: newId } : u)) }));
+          } else {
+            get().releaseVouchers(id);
           }
 
           if (toNext && created) {
@@ -365,7 +381,74 @@ export const useMimo = create<MimoState>()(
               appointmentId: id,
             });
           }
+          get().releaseVouchers(id);
         },
+
+        resolveDeposit: (id, outcome) => {
+          const a = find(id);
+          if (!a || a.depositStatus !== 'pago' || a.status !== 'desmarcado') return;
+          patchAppt(id, { depositStatus: outcome });
+          if (outcome === 'retido') return;
+          get().addTransaction({
+            date: today(),
+            kind: 'saida',
+            category: 'sinal devolvido',
+            description: `Sinal devolvido · ${clientName(a.clientId)}`,
+            amountCents: a.depositCents,
+            method: 'pix',
+            appointmentId: id,
+          });
+        },
+
+        sellVoucher: (v) => {
+          const voucher: Voucher = {
+            ...v,
+            id: uid(),
+            code: newVoucherCode(get().vouchers.map((x) => x.code)),
+            status: 'ativo',
+            soldAt: today(),
+          };
+          set((s) => ({ vouchers: [...s.vouchers, voucher] }));
+          get().addTransaction({
+            date: voucher.soldAt,
+            kind: 'entrada',
+            category: 'vale-mimo',
+            description: `Vale ${voucher.code} · ${voucherTitle(voucher)}`,
+            amountCents: voucher.amountCents,
+            method: voucher.method,
+          });
+          return voucher;
+        },
+        updateVoucher: (id, patch) => set((s) => ({ vouchers: s.vouchers.map((v) => (v.id === id ? { ...v, ...patch } : v)) })),
+        cancelVoucher: (id, refund) => {
+          const v = get().vouchers.find((x) => x.id === id);
+          if (!v || v.status === 'cancelado') return;
+          const back = voucherBalance(v, get().voucherUses);
+          set((s) => ({ vouchers: s.vouchers.map((x) => (x.id === id ? { ...x, status: 'cancelado' } : x)) }));
+          if (!refund || back <= 0) return;
+          get().addTransaction({
+            date: today(),
+            kind: 'saida',
+            category: 'vale devolvido',
+            description: `Vale ${v.code} cancelado`,
+            amountCents: back,
+            method: v.method,
+          });
+        },
+        payWithVoucher: (voucherId, appointmentId) => {
+          const v = get().vouchers.find((x) => x.id === voucherId);
+          const a = find(appointmentId);
+          if (!v || !a || get().voucherUses.some((u) => u.voucherId === voucherId && u.appointmentId === appointmentId)) return 0;
+          const cents = voucherCover(v, a, get().services, get().transactions, get().voucherUses);
+          if (cents <= 0) return 0;
+          set((s) => ({ voucherUses: [...s.voucherUses, { id: uid(), voucherId, appointmentId, date: today(), amountCents: cents }] }));
+          return cents;
+        },
+        releaseVouchers: (appointmentId) => {
+          if (!get().voucherUses.some((u) => u.appointmentId === appointmentId)) return;
+          set((s) => ({ voucherUses: s.voucherUses.filter((u) => u.appointmentId !== appointmentId) }));
+        },
+        giveReward: (r) => set((s) => ({ loyaltyRewards: [...s.loyaltyRewards, { ...r, id: uid(), date: today() }] })),
 
         addTransaction: (t) => set((s) => ({ transactions: [...s.transactions, { ...t, id: uid('tx') }] })),
         removeTransaction: (id) => set((s) => ({ transactions: s.transactions.filter((t) => t.id !== id) })),

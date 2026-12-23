@@ -1,17 +1,20 @@
 import { router } from 'expo-router';
 import { useRef, useState } from 'react';
-import { ScrollView, Text, type ScrollViewInstance } from 'react-native';
+import { ScrollView, View, type ScrollViewInstance } from 'react-native';
 
 import { blockRange, blockTitle } from '@/domain/blocks';
 import { addDays, dayMonth, hhmm, longDay, shortWeekday, today, weekday } from '@/domain/dates';
 import { brl } from '@/domain/money';
 import { receivedFor } from '@/domain/outcome';
+import { weekOf } from '@/domain/week';
 import { freeSlots } from '@/domain/slots';
 import { useMimo } from '@/store/useMimo';
 import { byTime, serviceNames, statusOf, timeRange } from '@/ui/appt';
 import type { Appointment, Block } from '@/domain/types';
 import { BlockSheet } from '@/ui/BlockSheet';
-import { Avatar, Button, Card, Empty, IconBox, List, Row, Section, TabScreen, Tap } from '@/ui/kit';
+import { Avatar, Button, Card, Empty, IconBox, List, Row, Section, Segmented, TabScreen, Tap } from '@/ui/kit';
+import { WeekGrid } from '@/ui/WeekGrid';
+import { Text } from '@/ui/Text';
 import { C, F, T } from '@/ui/theme';
 
 const PAST_DAYS = 30;
@@ -21,12 +24,12 @@ const DAY_GAP = 8;
 export default function Agenda() {
   const { appointments, clients, services, settings, blocks, transactions } = useMimo();
   const [day, setDay] = useState(today());
+  const [view, setView] = useState<'dia' | 'semana'>('dia');
   // undefined = fechada; null = novo bloqueio; Block = editar/liberar
   const [sheet, setSheet] = useState<Block | null | undefined>(undefined);
   // 30 dias para trás, para ver e acertar o que já aconteceu; a fila abre em hoje
   const days = Array.from({ length: PAST_DAYS + 14 }, (_, i) => addDays(today(), i - PAST_DAYS));
   const strip = useRef<ScrollViewInstance>(null);
-  const placed = useRef(false);
   const list = appointments.filter((a) => a.date === day && a.status !== 'desmarcado').sort(byTime);
   // desmarcados e remarcados que já passaram ou deixaram dinheiro: para lembrar o que houve
   const off = appointments
@@ -42,21 +45,53 @@ export default function Agenda() {
   const free = freeSlots({ date: day, durationMin: 30, place: 'salao', travelMin: 0, settings, appointments, blocks });
   const name = (id: string) => clients.find((c) => c.id === id)?.name ?? 'Cliente';
 
+  const week = weekOf(day);
+
   return (
     <TabScreen
       title="Agenda"
-      subtitle={longDay(day)}
-      action={<Button small icon="plus" label="Novo" onPress={() => router.push({ pathname: '/novo-horario', params: day >= today() ? { date: day } : {} })} />}
+      subtitle={view === 'dia' ? longDay(day) : `${dayMonth(week[0])} a ${dayMonth(week[6])}`}
+      action={<Button small kind="secondary" icon="plus" label="Novo" onPress={() => router.push({ pathname: '/novo-horario', params: day >= today() ? { date: day } : {} })} />}
     >
+      <Segmented<'dia' | 'semana'>
+        value={view}
+        onChange={setView}
+        options={[
+          { value: 'dia', label: 'Dia' },
+          { value: 'semana', label: 'Semana' },
+        ]}
+      />
+
+      {view === 'semana' ? (
+        <View style={{ gap: 16 }}>
+          <View style={{ flexDirection: 'row', gap: 8 }}>
+            <Button small kind="ghost" label="Semana anterior" onPress={() => setDay(addDays(day, -7))} />
+            <Button small kind="ghost" label="Próxima semana" onPress={() => setDay(addDays(day, 7))} />
+          </View>
+          <WeekGrid
+            days={week}
+            appointments={appointments}
+            blocks={blocks}
+            hours={settings.hours}
+            name={name}
+            onDay={(d) => {
+              setDay(d);
+              setView('dia');
+            }}
+            onAppt={(id) => router.push(`/atendimento/${id}`)}
+          />
+        </View>
+      ) : null}
+
+      {view === 'dia' ? (
       <ScrollView
         ref={strip}
         horizontal
         showsHorizontalScrollIndicator={false}
         contentContainerStyle={{ gap: DAY_GAP }}
         onContentSizeChange={() => {
-          if (placed.current) return;
-          placed.current = true;
-          strip.current?.scrollTo({ x: PAST_DAYS * (DAY_W + DAY_GAP), animated: false });
+          const at = days.indexOf(day); // volta da semana no dia escolhido
+          strip.current?.scrollTo({ x: (at < 0 ? PAST_DAYS : at) * (DAY_W + DAY_GAP), animated: false });
         }}
       >
         {days.map((d) => {
@@ -75,19 +110,21 @@ export default function Agenda() {
                 borderRadius: 28,
                 alignItems: 'center',
                 gap: 2,
-                backgroundColor: sel ? C.ink : C.surface,
+                backgroundColor: sel ? C.wine : C.surface,
                 borderWidth: 1,
-                borderColor: sel ? C.ink : C.line,
+                borderColor: sel ? C.wine : C.line,
               }}
             >
-              <Text style={{ fontSize: 12, color: sel ? C.surface : C.muted }}>{shortWeekday(d)}</Text>
-              <Text style={{ fontFamily: F.serif, fontSize: 19, color: sel ? C.surface : C.ink }}>{d.slice(8)}</Text>
-              <Text style={{ fontSize: 11, color: sel ? C.surface : C.faint }}>{count ? `${count}` : ' '}</Text>
+              <Text style={{ fontSize: 12, color: sel ? C.onWine : C.muted }}>{shortWeekday(d)}</Text>
+              <Text style={{ fontFamily: F.title, fontSize: 19, color: sel ? C.onWine : C.ink }}>{d.slice(8)}</Text>
+              <Text style={{ fontSize: 11, color: sel ? C.onWine : C.faint }}>{count ? `${count}` : ' '}</Text>
             </Tap>
           );
         })}
       </ScrollView>
+      ) : null}
 
+      {view === 'dia' ? (
       <Section title="Horários">
         {items.length === 0 ? (
           <Empty
@@ -120,7 +157,7 @@ export default function Agenda() {
           </List>
         )}
         {day <= today() ? (
-          <Button small kind="secondary" icon="check" label="Já atendi (fora da agenda)" onPress={() => router.push({ pathname: '/ja-atendi', params: { date: day } })} />
+          <Button small kind="secondary" icon="check" label="Atendi sem marcar" onPress={() => router.push({ pathname: '/ja-atendi', params: { date: day } })} />
         ) : null}
         {hours && day >= today() ? (
           <>
@@ -137,8 +174,9 @@ export default function Agenda() {
           </>
         ) : null}
       </Section>
+      ) : null}
 
-      {off.length ? (
+      {view === 'dia' && off.length ? (
         <Section title="Não aconteceram">
           <List>
             {off.map((a, i) => {

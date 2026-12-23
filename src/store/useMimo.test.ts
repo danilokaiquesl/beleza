@@ -1,8 +1,6 @@
-import { randomUUID } from 'node:crypto';
-
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-vi.mock('expo-crypto', () => ({ randomUUID }));
+vi.mock('expo-crypto', () => ({ randomUUID: () => crypto.randomUUID() }));
 vi.mock('@react-native-async-storage/async-storage', () => {
   const m = new Map<string, string>();
   return {
@@ -15,11 +13,15 @@ vi.mock('@react-native-async-storage/async-storage', () => {
 });
 
 const { useMimo } = await import('./useMimo');
+const { demoData } = await import('@/domain/seed');
+
+/** Serviços e materiais de exemplo (conta nova de verdade começa em branco). */
+const loadDemo = () => useMimo.setState(demoData(() => crypto.randomUUID()));
 
 function bookHenna() {
   const s = useMimo.getState();
   const svc = s.services.find((x) => x.name === 'Design + henna')!;
-  s.saveClient({ id: randomUUID(), name: 'Ana', phone: '1', createdAt: '2026-12-01', active: true });
+  s.saveClient({ id: crypto.randomUUID(), name: 'Ana', phone: '1', createdAt: '2026-12-01', active: true });
   const client = useMimo.getState().clients[0];
   return s.book({
     clientId: client.id, serviceIds: [svc.id], date: '2026-12-17', startMin: 600, durationMin: 45, place: 'salao',
@@ -29,7 +31,7 @@ function bookHenna() {
 const henna = () => useMimo.getState().stock.find((i) => i.name.startsWith('Henna'))!;
 
 describe('estoque no app', () => {
-  beforeEach(() => useMimo.getState().resetDemo());
+  beforeEach(loadDemo);
 
   it('finalizar dá baixa e registra o movimento', () => {
     const a = bookHenna();
@@ -71,7 +73,7 @@ describe('acertar depois', () => {
   // 22/12/2026 às 17h
   beforeEach(() => {
     vi.useFakeTimers({ toFake: ['Date'], now: new Date(2026, 11, 22, 17, 0) });
-    useMimo.getState().resetDemo();
+    loadDemo();
   });
   afterEach(() => vi.useRealTimers());
 
@@ -175,5 +177,48 @@ describe('acertar depois', () => {
     useMimo.getState().receiveForDay(a.id, received);
     expect(get(a.id).status).toBe('desmarcado');
     expect(txs()).toEqual([expect.objectContaining({ category: 'horário perdido', amountCents: 4500, appointmentId: a.id })]);
+  });
+});
+
+describe('vale-mimo e sinal de quem desmarcou pelo link', () => {
+  beforeEach(loadDemo);
+  const sell = () =>
+    useMimo.getState().sellVoucher({ kind: 'valor', amountCents: 5000, toName: 'Bia', fromName: 'Ana', color: 'vinho', expiresAt: '2027-06-01', method: 'pix' });
+  const income = () => useMimo.getState().transactions.filter((t) => t.kind === 'entrada').reduce((n, t) => n + t.amountCents, 0);
+
+  it('o dinheiro entra na venda e não entra de novo no uso', () => {
+    const v = sell();
+    expect(income()).toBe(5000);
+    const a = bookHenna();
+    expect(useMimo.getState().payWithVoucher(v.id, a.id)).toBe(4500);
+    // o mesmo vale não paga duas vezes o mesmo atendimento
+    expect(useMimo.getState().payWithVoucher(v.id, a.id)).toBe(0);
+    useMimo.getState().finish(a.id, 'pix');
+    expect(income()).toBe(5000);
+    expect(useMimo.getState().appointments.find((x) => x.id === a.id)?.status).toBe('concluido');
+  });
+
+  it('desmarcar devolve o saldo', () => {
+    const v = sell();
+    const a = bookHenna();
+    useMimo.getState().payWithVoucher(v.id, a.id);
+    useMimo.getState().cancel(a.id);
+    expect(useMimo.getState().voucherUses).toEqual([]);
+  });
+
+  it('sinal devolvido vira saída; sinal que ficou, não', () => {
+    const paid = () => {
+      const a = bookHenna();
+      useMimo.setState((s) => ({ appointments: s.appointments.map((x) => (x.id === a.id ? { ...x, status: 'desmarcado', depositCents: 1000, depositStatus: 'pago' } : x)) }));
+      return a.id;
+    };
+    const outs = () => useMimo.getState().transactions.filter((t) => t.kind === 'saida').length;
+    const one = paid();
+    useMimo.getState().resolveDeposit(one, 'devolvido');
+    expect(outs()).toBe(1);
+    useMimo.getState().resolveDeposit(one, 'devolvido');
+    expect(outs()).toBe(1);
+    useMimo.getState().resolveDeposit(paid(), 'retido');
+    expect(outs()).toBe(1);
   });
 });

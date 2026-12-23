@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { ScrollView, Text, TextInput, View } from 'react-native';
+import { ScrollView, TextInput, View } from 'react-native';
 
 import { addDays, dayMonth, formatDateBR, hhmm, parseDateBR, shortWeekday, today } from '@/domain/dates';
 import { brl } from '@/domain/money';
@@ -9,6 +9,7 @@ import { useMimo } from '@/store/useMimo';
 
 import { METHODS } from './appt';
 import { Button, Field, Option, Pill, Section, st, TimeField } from './kit';
+import { Text } from './Text';
 import { C, T } from './theme';
 
 // Escolhas que se repetem nas telas de marcar, registrar e acertar atendimentos.

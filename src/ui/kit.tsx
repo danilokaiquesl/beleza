@@ -7,7 +7,6 @@ import {
   Pressable,
   ScrollView,
   StyleSheet,
-  Text,
   TextInput,
   View,
   type TextInputProps,
@@ -17,12 +16,14 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { hhmm } from '@/domain/dates';
 import { parseTime } from '@/domain/hours';
+import { useNotices } from '@/lib/notices';
 import { useMimo } from '@/store/useMimo';
 
-import { EyeLogo, Icon } from './Icon';
+import { Icon, Wordmark } from './Icon';
 import { DUR, EASE, NATIVE, STAGGER, usePressScale, useReducedMotion, useToggleAnim } from './motion';
 import type { IconName } from './svgData';
-import { C, F, HAIR, MAX_W, R, T, WEB_BADGE_SPACE } from './theme';
+import { Text } from './Text';
+import { C, F, HAIR, MAX_W, R, T } from './theme';
 
 const APress = Animated.createAnimatedComponent(Pressable);
 
@@ -58,7 +59,28 @@ export function Tap({ style, children, scaleTo = 0.95, ...props }: Omit<React.Co
   );
 }
 
-/** Tela de aba: cabeçalho com o olho + nome do espaço, sino e avatar. */
+/** Bolinha com quantos avisos ela ainda não abriu. */
+function Bell() {
+  const unread = useNotices((s) => s.items.filter((n) => !n.read_at).length);
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={unread ? `Avisos, ${unread} ${unread === 1 ? 'novo' : 'novos'}` : 'Avisos'}
+      onPress={() => router.push('/avisos')}
+      hitSlop={4}
+      style={({ pressed }) => [st.bell, pressed && { backgroundColor: C.soft }]}
+    >
+      <Icon name="bell" size={23} />
+      {unread ? (
+        <View style={st.badge}>
+          <Text style={st.badgeT}>{unread > 9 ? '9+' : unread}</Text>
+        </View>
+      ) : null}
+    </Pressable>
+  );
+}
+
+/** Tela de aba: cabeçalho com o logo + nome do espaço, sino e avatar. */
 export function TabScreen({ title, subtitle, children, action }: { title: string; subtitle?: string; children: ReactNode; action?: ReactNode }) {
   const name = useMimo((s) => s.settings.businessName);
   const owner = useMimo((s) => s.settings.ownerName);
@@ -67,21 +89,19 @@ export function TabScreen({ title, subtitle, children, action }: { title: string
       <View style={st.col}>
         <View style={st.brand}>
           <Pressable accessibilityLabel={`Mimo, início. ${name}`} onPress={() => router.navigate('/')} style={st.brandLeft}>
-            <EyeLogo width={36} />
-            <View>
-              <Text style={st.brandName}>mimo</Text>
-              <Text style={st.brandSpace} numberOfLines={1}>{name}</Text>
-            </View>
+            <Wordmark width={32} blink />
+            <Text style={st.brandSpace} numberOfLines={1}>{name}</Text>
           </Pressable>
-          <Pressable accessibilityLabel="Ajustes e conta" onPress={() => router.push('/ajustes')} hitSlop={6} style={({ pressed }) => [st.avatar, pressed && { backgroundColor: C.line }]}>
+          <Bell />
+          <Pressable accessibilityRole="button" accessibilityLabel="Ajustes e conta" onPress={() => router.push('/ajustes')} hitSlop={6} style={({ pressed }) => [st.avatar, pressed && { opacity: 0.8 }]}>
             <Text style={st.avatarT}>{owner.slice(0, 1).toUpperCase()}</Text>
           </Pressable>
         </View>
-        <ScrollView contentContainerStyle={st.scroll}>
+        <ScrollView contentContainerStyle={[st.scroll, { paddingBottom: 112 }]}>
           <Appear style={st.titleRow}>
             <View style={{ flex: 1 }}>
               <Text style={T.display}>{title}</Text>
-              {subtitle ? <Text style={[T.sub, { marginTop: 6 }]}>{subtitle}</Text> : null}
+              {subtitle ? <Text style={[T.sub, { marginTop: 3, fontSize: 14.5 }]}>{subtitle}</Text> : null}
             </View>
             {action}
           </Appear>
@@ -104,7 +124,7 @@ export function Page({ children, footer }: { children: ReactNode; footer?: React
         <Appear style={st.col}>{children}</Appear>
       </ScrollView>
       {footer ? (
-        <SafeAreaView edges={['bottom']} style={[st.footer, { paddingBottom: 16 + WEB_BADGE_SPACE }]}>
+        <SafeAreaView edges={['bottom']} style={st.footer}>
           <View style={[st.col, { gap: 8 }]}>{footer}</View>
         </SafeAreaView>
       ) : null}
@@ -189,7 +209,7 @@ export function Avatar({ name }: { name: string }) {
 export function IconBox({ name }: { name: IconName }) {
   return (
     <View style={st.ic}>
-      <Icon name={name} size={19} color={C.ink2} stroke={1.3} />
+      <Icon name={name} size={20} color={C.lipText} stroke={1.7} />
     </View>
   );
 }
@@ -199,8 +219,7 @@ export function Status({ label, tone = 'neutral' }: { label: string; tone?: Tone
   const c = C[tone];
   return (
     <View style={[st.status, { backgroundColor: c.bg }]}>
-      <View style={[st.dot, { backgroundColor: c.fg }]} />
-      <Text style={{ fontSize: 12, fontWeight: '500', color: c.fg }}>{label}</Text>
+      <Text style={{ fontSize: 12.5, fontWeight: '600', color: c.fg }}>{label}</Text>
     </View>
   );
 }
@@ -220,8 +239,8 @@ export function Button({
   icon?: IconName;
   disabled?: boolean;
 }) {
-  const bg = { primary: C.ink, secondary: C.surface, ghost: C.fill, danger: C.bad.bg }[kind];
-  const fg = { primary: C.surface, secondary: C.ink, ghost: C.ink, danger: C.bad.fg }[kind];
+  const bg = { primary: C.lip, secondary: C.surface, ghost: C.soft, danger: C.bad.bg }[kind];
+  const fg = { primary: C.onLip, secondary: C.ink, ghost: C.ink, danger: C.bad.fg }[kind];
   const press = usePressScale(0.96);
   return (
     <APress
@@ -235,12 +254,12 @@ export function Button({
         st.btn,
         small && st.btnSm,
         { backgroundColor: bg, opacity: disabled ? 0.4 : 1 },
-        kind === 'secondary' && { borderWidth: HAIR, borderColor: C.ink },
+        kind === 'secondary' && { borderWidth: 1.5, borderColor: C.line },
         press.style,
       ]}
     >
-      {icon ? <Icon name={icon} size={17} color={fg} stroke={1.5} /> : null}
-      <Text style={{ color: fg, fontWeight: '500', letterSpacing: 0.2, fontSize: small ? 14 : 15 }}>{label}</Text>
+      {icon ? <Icon name={icon} size={18} color={fg} stroke={1.8} /> : null}
+      <Text style={{ color: fg, fontWeight: '700', textAlign: 'center', flexShrink: 1, fontSize: small ? 14 : 15.5 }}>{label}</Text>
     </APress>
   );
 }
@@ -256,7 +275,7 @@ export function Pill({ label, selected, onPress }: { label: string; selected?: b
       onPressOut={press.onPressOut}
       style={[st.pill, selected && st.pillSel, press.style]}
     >
-      <Text style={{ fontSize: 14, fontWeight: '500', color: selected ? C.surface : C.ink }}>{label}</Text>
+      <Text style={{ fontSize: 14, fontWeight: '600', color: selected ? C.onWine : C.ink }}>{label}</Text>
     </APress>
   );
 }
@@ -276,10 +295,10 @@ export function Option({ label, sub, selected, onPress, multi }: { label: string
       style={[st.opt, selected && st.optSel, press.style]}
     >
       <Animated.View style={[multi ? st.ck : st.rd, selected && (multi ? st.ckSel : st.rdSel), { transform: [{ scale: popScale }] }]}>
-        {multi && selected ? <Icon name="check" size={13} color={C.surface} stroke={2} /> : null}
+        {multi && selected ? <Icon name="check" size={13} color={C.onWine} stroke={2.4} /> : null}
       </Animated.View>
       <View style={{ flex: 1 }}>
-        <Text style={{ fontSize: 15, fontWeight: '500', color: C.ink }}>{label}</Text>
+        <Text style={{ fontSize: 15, fontWeight: '600', color: C.ink }}>{label}</Text>
         {sub ? <Text style={T.sub}>{sub}</Text> : null}
       </View>
     </APress>
@@ -315,7 +334,7 @@ export function Segmented<T extends string>({ value, options, onChange }: { valu
           onPress={() => onChange(o.value)}
           style={[st.segB, !segW && value === o.value && st.segSel]}
         >
-          <Text style={{ fontSize: 14, fontWeight: '500', color: value === o.value ? C.ink : C.muted }}>{o.label}</Text>
+          <Text style={{ fontSize: 14, fontWeight: '600', textAlign: 'center', color: value === o.value ? C.onWine : C.muted }}>{o.label}</Text>
         </Pressable>
       ))}
     </View>
@@ -394,13 +413,12 @@ function ToggleTrack({ value }: { value: boolean }) {
   // a bolinha desliza (ease-in-out) e o fundo escurece junto
   const v = useToggleAnim(value);
   return (
-    <Animated.View style={[st.sw, { backgroundColor: v.interpolate({ inputRange: [0, 1], outputRange: [C.fill2, C.ink] }) }]}>
+    <Animated.View style={[st.sw, { backgroundColor: v.interpolate({ inputRange: [0, 1], outputRange: [C.fill2, C.wine] }) }]}>
       <Animated.View style={[st.swKnob, { left: 2, transform: [{ translateX: v.interpolate({ inputRange: [0, 1], outputRange: [0, 18] }) }] }]} />
     </Animated.View>
   );
 }
 
-/** Folha que sobe de baixo (ajuste manual, compra...). */
 /**
  * Folha que sobe de baixo (ajuste manual, compra...). O fundo escurece com
  * fade e só a folha sobe (ease-out ao entrar, ease-in mais curto ao sair).
@@ -447,8 +465,8 @@ export function Kpis({ items }: { items: { label: string; value: string }[] }) {
   return (
     <View style={st.kpis}>
       {items.map((k, i) => (
-        <View key={k.label} style={[st.kpi, i === 0 && { paddingLeft: 0 }, i > 0 && { borderLeftWidth: HAIR, borderLeftColor: C.line }]}>
-          {/* a serifada é larga: valores longos descem um tamanho para caber sem cortar */}
+        <View key={k.label} style={[st.kpi, i > 0 && { borderLeftWidth: HAIR, borderLeftColor: C.line }]}>
+          {/* valores longos descem um tamanho para caber sem cortar */}
           <Text style={[st.kpiV, k.value.length > 7 && st.kpiVLong]} numberOfLines={1} adjustsFontSizeToFit>{k.value}</Text>
           <Text style={T.sub}>{k.label}</Text>
         </View>
@@ -463,7 +481,7 @@ export function Empty({ text, icon }: { text: string; icon?: IconName }) {
     <Card style={{ paddingVertical: 28, paddingHorizontal: 20, alignItems: 'center', gap: 12 }}>
       {icon ? (
         <View style={st.emptyIc}>
-          <Icon name={icon} size={20} color={C.muted} stroke={1.3} />
+          <Icon name={icon} size={22} color={C.lipText} />
         </View>
       ) : null}
       <Text style={[T.sub, { textAlign: 'center', maxWidth: 320 }]}>{text}</Text>
@@ -471,11 +489,16 @@ export function Empty({ text, icon }: { text: string; icon?: IconName }) {
   );
 }
 
+/** Bloco vinho: a informação mais importante da tela. Um só por tela. */
+export function Hero({ children, style }: { children: ReactNode; style?: ViewStyle }) {
+  return <View style={[st.hero, style]}>{children}</View>;
+}
+
 export function SumLine({ label, value, bold }: { label: string; value: string; bold?: boolean }) {
   return (
     <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 12 }}>
-      <Text style={[T.body, bold && { fontWeight: '600' }]}>{label}</Text>
-      <Text style={[T.body, bold && { fontWeight: '600' }]}>{value}</Text>
+      <Text style={[T.body, bold && { fontWeight: '700' }]}>{label}</Text>
+      <Text style={[T.body, bold && { fontWeight: '700' }]}>{value}</Text>
     </View>
   );
 }
@@ -483,55 +506,57 @@ export function SumLine({ label, value, bold }: { label: string; value: string; 
 export const st = StyleSheet.create({
   root: { flex: 1, backgroundColor: C.bg },
   col: { width: '100%', maxWidth: MAX_W, alignSelf: 'center', flex: 1 },
-  brand: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 20, paddingTop: 10, paddingBottom: 12, gap: 10, borderBottomWidth: HAIR, borderBottomColor: C.line },
-  brandLeft: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10 },
-  brandName: { fontFamily: F.serifItalic, fontSize: 22, color: C.ink, lineHeight: 24, letterSpacing: -0.2 },
-  brandSpace: { fontSize: 10, fontWeight: '500', color: C.muted, letterSpacing: 1.6, marginTop: 1 },
-  avatar: { width: 36, height: 36, borderRadius: 18, borderWidth: HAIR, borderColor: C.ink2, alignItems: 'center', justifyContent: 'center' },
-  avatarT: { fontFamily: F.serif, fontSize: 16, color: C.ink },
-  scroll: { paddingHorizontal: 20, paddingTop: 24, paddingBottom: 48, gap: 36 },
-  titleRow: { flexDirection: 'row', alignItems: 'flex-end', gap: 12 },
+  brand: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 20, paddingTop: 10, paddingBottom: 8, gap: 8 },
+  brandLeft: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 10 },
+  brandSpace: { flex: 1, fontSize: 13, color: C.muted, marginTop: 5 },
+  bell: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
+  badge: { position: 'absolute', top: 4, right: 3, minWidth: 18, height: 18, paddingHorizontal: 4, borderRadius: 9, backgroundColor: C.lip, borderWidth: 2, borderColor: C.bg, alignItems: 'center', justifyContent: 'center' },
+  badgeT: { fontSize: 10, lineHeight: 12, fontWeight: '700', color: C.onLip },
+  avatar: { width: 38, height: 38, borderRadius: 19, backgroundColor: C.blush, alignItems: 'center', justifyContent: 'center' },
+  avatarT: { fontFamily: F.title, fontSize: 16, color: C.onBlush },
+  scroll: { paddingHorizontal: 20, paddingTop: 14, paddingBottom: 48, gap: 28 },
+  titleRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   footer: { backgroundColor: C.bg, borderTopWidth: HAIR, borderTopColor: C.line, padding: 16 },
-  secH: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' },
-  link: { fontSize: 13, fontWeight: '500', color: C.ink2, textDecorationLine: 'underline' },
-  card: { backgroundColor: C.surface, borderWidth: HAIR, borderColor: C.line, borderRadius: R.card, padding: 18 },
+  secH: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: 12 },
+  link: { fontSize: 14, fontWeight: '600', color: C.lipText },
+  hero: { backgroundColor: C.wine, borderRadius: R.hero, padding: 18, gap: 14 },
+  card: { backgroundColor: C.surface, borderWidth: HAIR, borderColor: C.line, borderRadius: R.card, padding: 16 },
   list: { backgroundColor: C.surface, borderWidth: HAIR, borderColor: C.line, borderRadius: R.card, overflow: 'hidden' },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 60, paddingHorizontal: 16, paddingVertical: 14 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 62, paddingHorizontal: 14, paddingVertical: 12 },
   rowBorder: { borderTopWidth: HAIR, borderTopColor: C.lineSoft },
-  rowT: { fontSize: 15, fontWeight: '500', color: C.ink },
-  rowV: { fontSize: 15, fontWeight: '500', color: C.ink },
-  av: { width: 40, height: 40, borderRadius: 20, borderWidth: HAIR, borderColor: C.line, backgroundColor: C.fill, alignItems: 'center', justifyContent: 'center' },
-  avT: { fontFamily: F.serif, fontSize: 15, color: C.ink2, letterSpacing: 0.3 },
-  ic: { width: 38, height: 38, borderRadius: 19, borderWidth: HAIR, borderColor: C.line, alignItems: 'center', justifyContent: 'center' },
-  status: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: 4, paddingHorizontal: 10, borderRadius: 999, alignSelf: 'flex-start' },
-  dot: { width: 5, height: 5, borderRadius: 3 },
-  btn: { minHeight: 50, paddingHorizontal: 18, borderRadius: R.btn, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
-  btnSm: { minHeight: 40, paddingHorizontal: 16 },
-  pill: { minHeight: 44, paddingHorizontal: 16, borderRadius: 999, borderWidth: HAIR, borderColor: C.line, backgroundColor: C.surface, alignItems: 'center', justifyContent: 'center' },
-  pillSel: { backgroundColor: C.ink, borderColor: C.ink },
-  opt: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 58, paddingVertical: 12, paddingHorizontal: 14, borderRadius: R.card, borderWidth: HAIR, borderColor: C.line, backgroundColor: C.surface },
-  optSel: { borderColor: C.ink },
-  rd: { width: 18, height: 18, borderRadius: 9, borderWidth: HAIR, borderColor: C.faint },
-  rdSel: { borderWidth: 5, borderColor: C.ink },
-  ck: { width: 20, height: 20, borderRadius: 4, borderWidth: HAIR, borderColor: C.faint, alignItems: 'center', justifyContent: 'center' },
-  ckSel: { backgroundColor: C.ink, borderColor: C.ink },
-  seg: { flexDirection: 'row', backgroundColor: C.fill, borderRadius: 999, padding: 3, gap: 3 },
-  segB: { flex: 1, minHeight: 40, borderRadius: 999, alignItems: 'center', justifyContent: 'center' },
-  segInd: { position: 'absolute', top: 3, bottom: 3, left: 3, borderRadius: 999, backgroundColor: C.surface, borderWidth: HAIR, borderColor: C.line },
-  segSel: { backgroundColor: C.surface, borderWidth: HAIR, borderColor: C.line },
-  input: { minHeight: 50, borderRadius: R.input, borderWidth: HAIR, borderColor: C.line, paddingHorizontal: 14, fontSize: 16, color: C.ink, backgroundColor: C.surface },
-  inputFocus: { borderColor: C.ink },
+  rowT: { fontSize: 15.5, fontWeight: '600', color: C.ink },
+  rowV: { fontFamily: F.title2, fontSize: 15.5, color: C.ink },
+  av: { width: 42, height: 42, borderRadius: 21, backgroundColor: C.blush, alignItems: 'center', justifyContent: 'center' },
+  avT: { fontFamily: F.title2, fontSize: 14.5, color: C.onBlush },
+  ic: { width: 42, height: 42, borderRadius: 13, backgroundColor: C.soft, alignItems: 'center', justifyContent: 'center' },
+  status: { paddingVertical: 4, paddingHorizontal: 9, borderRadius: 8, alignSelf: 'flex-start' },
+  btn: { minHeight: 50, paddingHorizontal: 18, paddingVertical: 8, borderRadius: R.btn, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
+  btnSm: { minHeight: 44, paddingHorizontal: 14, borderRadius: 12 },
+  pill: { minHeight: 46, paddingHorizontal: 15, borderRadius: R.pill, borderWidth: 1.5, borderColor: C.line, backgroundColor: C.surface, alignItems: 'center', justifyContent: 'center' },
+  pillSel: { backgroundColor: C.wine, borderColor: C.wine },
+  opt: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 60, paddingVertical: 12, paddingHorizontal: 14, borderRadius: R.input, borderWidth: 1.5, borderColor: C.line, backgroundColor: C.surface },
+  optSel: { borderColor: C.lipText, backgroundColor: C.soft },
+  rd: { width: 20, height: 20, borderRadius: 10, borderWidth: 1.5, borderColor: C.faint },
+  rdSel: { borderWidth: 6, borderColor: C.wine2 },
+  ck: { width: 22, height: 22, borderRadius: 7, borderWidth: 1.5, borderColor: C.faint, alignItems: 'center', justifyContent: 'center' },
+  ckSel: { backgroundColor: C.wine2, borderColor: C.wine2 },
+  seg: { flexDirection: 'row', backgroundColor: C.soft, borderRadius: R.pill, padding: 3, gap: 3 },
+  segB: { flex: 1, minHeight: 42, borderRadius: 11, paddingHorizontal: 4, alignItems: 'center', justifyContent: 'center' },
+  segInd: { position: 'absolute', top: 3, bottom: 3, left: 3, borderRadius: 11, backgroundColor: C.wine },
+  segSel: { backgroundColor: C.wine },
+  input: { minHeight: 50, borderRadius: R.input, borderWidth: 1.5, borderColor: C.line, paddingHorizontal: 14, fontFamily: F.text, fontSize: 16, color: C.ink, backgroundColor: C.surface },
+  inputFocus: { borderColor: C.lipText, outlineWidth: 1, outlineStyle: 'solid', outlineColor: C.lipText },
   inputBad: { borderColor: C.bad.fg },
-  emptyIc: { width: 44, height: 44, borderRadius: 22, borderWidth: HAIR, borderColor: C.line, alignItems: 'center', justifyContent: 'center' },
-  kpis: { flexDirection: 'row', borderTopWidth: HAIR, borderBottomWidth: HAIR, borderColor: C.line },
-  kpi: { flex: 1, paddingVertical: 16, paddingHorizontal: 10, gap: 4 },
-  kpiV: { fontFamily: F.serif, fontSize: 24, lineHeight: 30, color: C.ink },
-  kpiVLong: { fontSize: 17, lineHeight: 30, letterSpacing: -0.3 },
+  emptyIc: { width: 48, height: 48, borderRadius: 15, backgroundColor: C.soft, alignItems: 'center', justifyContent: 'center' },
+  kpis: { flexDirection: 'row', backgroundColor: C.soft, borderRadius: R.card, paddingVertical: 14 },
+  kpi: { flex: 1, paddingHorizontal: 12, gap: 1 },
+  kpiV: { fontFamily: F.title, fontSize: 21, lineHeight: 27, letterSpacing: -0.4, color: C.ink },
+  kpiVLong: { fontSize: 16 },
   wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  sw: { width: 44, height: 26, borderRadius: 13, flexShrink: 0 },
-  swKnob: { position: 'absolute', top: 2, width: 22, height: 22, borderRadius: 11, backgroundColor: C.surface, shadowColor: C.ink, shadowOpacity: 0.12, shadowRadius: 2, shadowOffset: { width: 0, height: 1 } },
-  scrim: { backgroundColor: 'rgba(43,31,25,0.32)' },
-  sheet: { backgroundColor: C.bg, borderTopLeftRadius: 18, borderTopRightRadius: 18, maxHeight: '88%', overflow: 'hidden' },
-  grab: { alignSelf: 'center', width: 36, height: 3, borderRadius: 2, backgroundColor: C.fill2 },
-  timeIn: { flex: 1, minWidth: 0, minHeight: 42, borderRadius: R.input, borderWidth: HAIR, borderColor: C.line, paddingHorizontal: 10, fontSize: 15, fontWeight: '500', color: C.ink, backgroundColor: C.surface, textAlign: 'center' },
+  sw: { width: 46, height: 28, borderRadius: 14, flexShrink: 0 },
+  swKnob: { position: 'absolute', top: 3, width: 22, height: 22, borderRadius: 11, backgroundColor: '#FFFFFF' },
+  scrim: { backgroundColor: C.scrim },
+  sheet: { backgroundColor: C.bg, borderTopLeftRadius: 24, borderTopRightRadius: 24, maxHeight: '88%', overflow: 'hidden' },
+  grab: { alignSelf: 'center', width: 40, height: 4, borderRadius: 2, backgroundColor: C.fill2 },
+  timeIn: { flex: 1, minWidth: 0, minHeight: 48, borderRadius: R.input, borderWidth: 1.5, borderColor: C.line, paddingHorizontal: 10, fontFamily: F.semi, fontSize: 16, color: C.ink, backgroundColor: C.surface, textAlign: 'center' },
 });

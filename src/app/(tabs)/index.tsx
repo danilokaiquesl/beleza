@@ -1,62 +1,70 @@
 import { router } from 'expo-router';
-import { Linking, Text, View } from 'react-native';
+import { Linking, Pressable, StyleSheet, View } from 'react-native';
 
 import { blockRange, blockTitle } from '@/domain/blocks';
-import { amountDue } from '@/domain/booking';
 import { whatsappLink, whoToCall, winBackMessage } from '@/domain/clients';
-import { dayMonth, longDay, monthKey, nowMin, today } from '@/domain/dates';
-import { monthSummary } from '@/domain/finance';
+import { dayMonth, dayTitle, hhmm, inMinutes, longDay, nowMin, today, weekday } from '@/domain/dates';
+import { buildMessage } from '@/domain/messages';
 import { brl } from '@/domain/money';
-import { needsOutcome } from '@/domain/outcome';
+import { dueNow, needsOutcome } from '@/domain/outcome';
+import { freeSlots } from '@/domain/slots';
+import type { Appointment } from '@/domain/types';
 import { useMimo } from '@/store/useMimo';
-import { byTime, DEPOSIT, serviceNames, statusOf, timeRange } from '@/ui/appt';
-import { Avatar, Button, Card, Empty, IconBox, Kpis, List, Row, Section, Status, TabScreen } from '@/ui/kit';
-import { T } from '@/ui/theme';
+import { byTime, DEPOSIT, serviceNames, statusOf } from '@/ui/appt';
+import { FirstSteps } from '@/ui/FirstSteps';
+import { Avatar, Button, Card, Hero, IconBox, List, Row, Section, Status, TabScreen } from '@/ui/kit';
+import { Text } from '@/ui/Text';
+import { C, F, HAIR, T } from '@/ui/theme';
+import { useClientLink } from '@/ui/useClientLink';
 
 export default function Hoje() {
-  const { appointments, clients, services, transactions, settings, blocks } = useMimo();
+  const s = useMimo();
+  const { appointments, clients, services, transactions, voucherUses, settings, blocks } = s;
+  const clientLink = useClientLink();
   const day = today();
+  const now = nowMin();
   const todays = appointments.filter((a) => a.date === day && a.status !== 'desmarcado').sort(byTime);
   const todayBlocks = blocks.filter((b) => b.date === day).sort((a, b) => a.startMin - b.startMin);
   const toReceive = todays
     .filter((a) => a.status !== 'concluido' && a.status !== 'faltou')
-    .reduce((s, a) => s + amountDue(a), 0);
-  const month = monthSummary(transactions, monthKey(day));
+    .reduce((sum, a) => sum + dueNow(a, transactions, voucherUses), 0);
+  // quem está na cadeira vem primeiro; senão, o próximo que ainda não passou
+  const current = todays.find((a) => a.status === 'chegou');
+  const next = current ?? todays.find((a) => (a.status === 'agendado' || a.status === 'confirmado') && !needsOutcome(a, day, now));
   // quem recusou promoções pelo link não entra na reconquista (LGPD)
   const calls = whoToCall(clients.filter((c) => !c.consentAt || c.marketingOptIn), appointments, day, 3);
   const name = (id: string) => clients.find((c) => c.id === id)?.name ?? 'Cliente';
-  const firstSteps = clients.length === 0;
   // pedidos que chegaram pelo link e ainda não foram confirmados
-  const requests = appointments
-    .filter((a) => a.source === 'link' && a.status === 'agendado' && a.date >= day)
-    .sort(byTime);
-
+  const requests = appointments.filter((a) => a.source === 'link' && a.status === 'agendado' && a.date >= day).sort(byTime);
   // horários que já passaram e ela ainda não contou como foram (mais recentes primeiro)
-  const pending = appointments.filter((a) => needsOutcome(a, day, nowMin())).sort(byTime).reverse();
+  const pending = appointments.filter((a) => needsOutcome(a, day, now)).sort(byTime).reverse();
+  const free = freeSlots({ date: day, durationMin: 30, place: 'salao', travelMin: 0, settings, appointments, blocks, notBeforeMin: now });
 
   return (
-    <TabScreen
-      title={`Oi, ${settings.ownerName}`}
-      subtitle={longDay(day)}
-      action={<Button small icon="plus" label="Novo horário" onPress={() => router.push('/novo-horario')} />}
-    >
-      <Kpis
-        items={[
-          { label: 'atendimentos hoje', value: String(todays.length) },
-          { label: 'a receber hoje', value: brl(toReceive) },
-          { label: 'lucro no mês', value: brl(month.profitCents) },
-        ]}
-      />
+    <TabScreen title={settings.ownerName ? `Oi, ${settings.ownerName.split(' ')[0]}` : 'Oi'} subtitle={longDay(day)}>
+      {next ? (
+        <NextUp
+          a={next}
+          who={name(next.clientId)}
+          what={serviceNames(next, services)}
+          count={todays.length}
+          toReceive={toReceive}
+          now={now}
+          onArrived={() => {
+            // bem depois do horário, a tela do atendimento pergunta que horas ela chegou
+            if (now - next.startMin > 5) router.push(`/atendimento/${next.id}`);
+            else s.checkIn(next.id);
+          }}
+          onWarn={() => {
+            const c = clients.find((x) => x.id === next.clientId);
+            if (c) Linking.openURL(whatsappLink(c.phone, buildMessage('confirm', next, c, services, settings, clientLink(next))));
+          }}
+        />
+      ) : (
+        <Quiet open={!!settings.hours[weekday(day)]} had={todays.length} free={free} />
+      )}
 
-      {firstSteps ? (
-        <Section title="Primeiros passos">
-          <List>
-            <Row first left={<IconBox name="tag" />} title="Confira seus serviços" sub="Preço, tempo e material de cada um" onPress={() => router.push('/servicos')} />
-            <Row left={<IconBox name="user" />} title="Cadastre a primeira cliente" sub="Só nome e WhatsApp já bastam" onPress={() => router.push('/cliente/editar')} />
-            <Row left={<IconBox name="cal" />} title="Marque um horário" sub="O app só mostra horários que cabem" onPress={() => router.push('/novo-horario')} />
-          </List>
-        </Section>
-      ) : null}
+      {clients.length && appointments.length ? null : <FirstSteps />}
 
       {requests.length ? (
         <Section title="Pedidos pelo link">
@@ -66,13 +74,12 @@ export default function Hoje() {
                 key={a.id}
                 first={i === 0}
                 left={<Avatar name={name(a.clientId)} />}
-                title={`${name(a.clientId)} · ${dayMonth(a.date)} ${timeRange(a)}`}
-                sub={`${serviceNames(a, services)}${a.place === 'domicilio' ? ' · domicílio' : ''}${a.depositCents > 0 ? ` · ${DEPOSIT[a.depositStatus].toLowerCase()}` : ''}`}
+                title={name(a.clientId)}
+                sub={`${a.date === day ? 'hoje' : dayMonth(a.date)} às ${hhmm(a.startMin)} · ${serviceNames(a, services)}${a.place === 'domicilio' ? ' · domicílio' : ''}${a.depositCents > 0 ? ` · ${DEPOSIT[a.depositStatus].toLowerCase()}` : ''}`}
                 onPress={() => router.push(`/atendimento/${a.id}`)}
               />
             ))}
           </List>
-          <Text style={T.sub}>Confirme com a cliente pelo WhatsApp no atendimento.</Text>
         </Section>
       ) : null}
 
@@ -84,63 +91,74 @@ export default function Hoje() {
                 key={a.id}
                 first={i === 0}
                 left={<Avatar name={name(a.clientId)} />}
-                title={`${name(a.clientId)} · ${a.date === day ? 'hoje' : dayMonth(a.date)} ${timeRange(a)}`}
-                sub={serviceNames(a, services)}
+                title={name(a.clientId)}
+                sub={`${a.date === day ? 'hoje' : dayMonth(a.date)} às ${hhmm(a.startMin)} · ${serviceNames(a, services)}`}
                 onPress={() => router.push(`/atendimento/${a.id}`)}
               />
             ))}
           </List>
           <Text style={T.sub}>
-            {pending.length > 5 ? `E mais ${pending.length - 5}. ` : ''}Conte quando puder se atendeu, não veio ou remarcou. Não conta como atraso.
+            Marque o que aconteceu: atendeu, faltou ou remarcou.{pending.length > 5 ? ` Tem mais ${pending.length - 5}.` : ''}
           </Text>
         </Section>
       ) : null}
 
-      <Section title="Agenda de hoje" link="Ver agenda" onLink={() => router.navigate('/agenda')}>
-        {todays.length === 0 && todayBlocks.length === 0 ? (
-          <Empty icon="cal" text="Nenhum horário hoje. Que tal chamar alguém da lista abaixo?" />
-        ) : (
+      {todays.length || todayBlocks.length ? (
+        <Section title={dayTitle(day)} link="Ver agenda" onLink={() => router.navigate('/agenda')}>
           <List>
             {[
-              ...todays.map((a) => ({ at: a.startMin, key: a.id, el: (first: boolean) => (
-                <Row
-                  key={a.id}
-                  first={first}
-                  left={<Avatar name={name(a.clientId)} />}
-                  title={`${timeRange(a)} · ${name(a.clientId)}`}
-                  sub={`${serviceNames(a, services)}${a.place === 'domicilio' ? ' · domicílio' : ''}`}
-                  onPress={() => router.push(`/atendimento/${a.id}`)}
-                  chevron={false}
-                />
-              ) })),
-              ...todayBlocks.map((b) => ({ at: b.startMin, key: b.id, el: (first: boolean) => (
-                <Row key={b.id} first={first} left={<IconBox name="ban" />} title={`${blockRange(b)} · ${blockTitle(b)}`} sub="Compromisso seu" />
-              ) })),
+              ...todays.map((a) => ({
+                at: a.startMin,
+                key: a.id,
+                el: (first: boolean) => (
+                  <Pressable
+                    key={a.id}
+                    accessibilityRole="button"
+                    onPress={() => router.push(`/atendimento/${a.id}`)}
+                    style={({ pressed }) => [st.line, !first && st.lineTop, pressed && { backgroundColor: C.press }]}
+                  >
+                    <Text style={st.hour}>{hhmm(a.startMin)}</Text>
+                    <View style={{ flex: 1, minWidth: 0 }}>
+                      <Text style={st.name} numberOfLines={1}>{name(a.clientId)}</Text>
+                      <Text style={T.sub} numberOfLines={1}>{serviceNames(a, services)}{a.place === 'domicilio' ? ' · domicílio' : ''}</Text>
+                    </View>
+                    <Status label={statusOf(a).label} tone={statusOf(a).tone} />
+                  </Pressable>
+                ),
+              })),
+              ...todayBlocks.map((b) => ({
+                at: b.startMin,
+                key: b.id,
+                el: (first: boolean) => (
+                  <View key={b.id} style={[st.line, !first && st.lineTop]}>
+                    <Text style={[st.hour, { color: C.muted }]}>{hhmm(b.startMin)}</Text>
+                    <View style={{ flex: 1 }}>
+                      <Text style={[st.name, { color: C.muted }]}>{blockTitle(b)}</Text>
+                      <Text style={T.sub}>{blockRange(b)}</Text>
+                    </View>
+                  </View>
+                ),
+              })),
             ]
               .sort((x, y) => x.at - y.at)
               .map((x, i) => x.el(i === 0))}
           </List>
-        )}
-        {todays.length > 0 ? (
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-            {todays.map((a) => (
-              <Status key={a.id} label={`${name(a.clientId).split(' ')[0]}: ${statusOf(a).label}`} tone={statusOf(a).tone} />
-            ))}
-          </View>
-        ) : null}
-        <Button small kind="secondary" icon="check" label="Já atendi (fora da agenda)" onPress={() => router.push('/ja-atendi')} />
-      </Section>
+        </Section>
+      ) : null}
 
       <Section title="Quem chamar hoje">
         {calls.length === 0 ? (
-          <Empty icon="users" text="Ninguém passou do tempo de voltar. Quando alguém passar, aparece aqui." />
+          <Card style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+            <IconBox name="users" />
+            <Text style={[T.sub, { flex: 1 }]}>Todas as clientes estão em dia. Quando uma demorar a voltar, ela aparece aqui.</Text>
+          </Card>
         ) : (
           calls.map((c) => (
             <Card key={c.client.id} style={{ gap: 12 }}>
               <View style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
                 <Avatar name={c.client.name} />
                 <View style={{ flex: 1 }}>
-                  <Text style={T.title}>{c.client.name}</Text>
+                  <Text style={st.name}>{c.client.name}</Text>
                   <Text style={T.sub}>{c.reason} · já gastou {brl(c.stats.ltvCents)}</Text>
                 </View>
               </View>
@@ -158,3 +176,74 @@ export default function Hoje() {
     </TabScreen>
   );
 }
+
+function NextUp({ a, who, what, count, toReceive, now, onArrived, onWarn }: {
+  a: Appointment;
+  who: string;
+  what: string;
+  count: number;
+  toReceive: number;
+  now: number;
+  onArrived: () => void;
+  onWarn: () => void;
+}) {
+  const here = a.status === 'chegou';
+  const wait = a.startMin - now;
+  return (
+    <Hero style={{ padding: 0, gap: 0, overflow: 'hidden' }}>
+      <Pressable accessibilityRole="button" onPress={() => router.push(`/atendimento/${a.id}`)} style={{ padding: 18, paddingBottom: 14 }}>
+        <Text style={{ fontSize: 14, fontWeight: '600', color: C.onWine2 }}>
+          {here ? 'Em atendimento agora' : wait > 0 ? `Próxima, daqui a ${inMinutes(wait)}` : 'Próxima, está na hora'}
+        </Text>
+        <Text style={st.heroName} numberOfLines={2}>{who.split(' ')[0]}, {hhmm(a.startMin)}</Text>
+        <Text style={{ fontSize: 15, lineHeight: 21, color: C.onWine2 }}>
+          {what}, {inMinutes(a.durationMin)}{a.place === 'domicilio' ? ', na casa dela' : ''}
+        </Text>
+      </Pressable>
+      <View style={{ flexDirection: 'row', gap: 8, paddingHorizontal: 18, paddingBottom: 16 }}>
+        <View style={{ flex: 1 }}>
+          <Button label={here ? 'Terminar e receber' : 'Ela chegou'} onPress={here ? () => router.push(`/atendimento/${a.id}`) : onArrived} />
+        </View>
+        {here ? null : (
+          <View style={{ flex: 1 }}>
+            <Button kind="secondary" icon="wa" label="Avisar" onPress={onWarn} />
+          </View>
+        )}
+      </View>
+      <View style={st.strip}>
+        <Text style={st.stripT}>{count} {count === 1 ? 'atendimento' : 'atendimentos'} hoje</Text>
+        <Text style={st.stripT}>{brl(toReceive)} a receber</Text>
+      </View>
+    </Hero>
+  );
+}
+
+/** Dia sem próximo horário: mostra o que dá para fazer, não um zero grande. */
+function Quiet({ open, had, free }: { open: boolean; had: number; free: number[] }) {
+  // prefere horas cheias, que são mais fáceis de combinar
+  const some = [...new Set([...free.filter((m) => m % 60 === 0), ...free])].slice(0, 3).sort((a, b) => a - b);
+  const title = !open && !had ? 'Hoje você não atende' : had || !free.length ? 'Por hoje, é só' : 'Seu dia está livre';
+  return (
+    <Hero>
+      <View style={{ gap: 4 }}>
+        <Text style={st.heroName}>{title}</Text>
+        <Text style={{ fontSize: 15, lineHeight: 21, color: C.onWine2 }}>
+          {some.length
+            ? `Ainda cabe gente às ${some.map(hhmm).join(', ')}.`
+            : 'Aproveite para divulgar os próximos dias.'}
+        </Text>
+      </View>
+      <Button icon="spark" label="Postar horários livres" onPress={() => router.push('/criar/horarios')} />
+    </Hero>
+  );
+}
+
+const st = StyleSheet.create({
+  heroName: { fontFamily: F.title, fontSize: 28, lineHeight: 34, letterSpacing: -0.7, color: C.onWine },
+  strip: { flexDirection: 'row', justifyContent: 'space-between', gap: 12, paddingHorizontal: 18, paddingVertical: 12, backgroundColor: C.wine2 },
+  stripT: { fontSize: 14, fontWeight: '600', color: C.onWine },
+  line: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 64, paddingHorizontal: 14, paddingVertical: 11 },
+  lineTop: { borderTopWidth: HAIR, borderTopColor: C.lineSoft },
+  hour: { width: 48, fontFamily: F.title2, fontSize: 16, color: C.ink },
+  name: { fontSize: 15.5, fontWeight: '600', color: C.ink },
+});

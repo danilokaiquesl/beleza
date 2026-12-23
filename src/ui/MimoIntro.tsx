@@ -1,29 +1,25 @@
 import { useEffect, useRef, useState } from 'react';
-import { Animated, Easing, Platform, Pressable, StyleSheet, View } from 'react-native';
+import { Animated, Pressable, StyleSheet, View } from 'react-native';
 
-import { EyeLogo } from './Icon';
-import { EASE, useReducedMotion } from './motion';
+import { Eye } from './Icon';
+import { EASE, NATIVE, useReducedMotion } from './motion';
 import { C, F } from './theme';
 
-// Abertura do app: o olho aparece aberto com "Me mimei", pisca e, na piscada,
-// o texto se desfaz e vira "Meu mimo". Depois a tela some e mostra o app.
-const IN = 450; // olho e "Me mimei" aparecem
-const BLINK = 1350; // olho fecha
-const SHUT = 190; // tempo de olho fechado
-const SWAP = 520; // duração da troca do texto
-const OUT_AT = 2900; // começa a sumir
-const OUT = 380; // sair é um pouco mais rápido que entrar
-
-const native = Platform.OS !== 'web';
-const ease = Easing.bezier(0.22, 1, 0.36, 1);
+// Abertura do app, em 1,5 s: o olho abre, pisca e fica fechado (é o logo), a
+// palavra "mimo" sobe e a tela some por cima do Hoje. Tocar pula.
+const BLINK_AT = 530;
+const BLINK = 60; // cada metade da piscada
+const WORD_AT = 650;
+const OUT_AT = 1240;
+const OUT = 300;
 
 export function MimoIntro({ onDone }: { onDone: () => void }) {
-  // Com "reduzir movimento" ligado: sem piscada nem troca animada, só o
-  // "Meu mimo" parado e um fade curto.
   const still = useReducedMotion();
-  const [show] = useState(() => new Animated.Value(0)); // entrada do olho + 1º texto
-  const [swap] = useState(() => new Animated.Value(0)); // 0 = Me mimei, 1 = Meu mimo
-  const [fade] = useState(() => new Animated.Value(1)); // tela inteira
+  const [show] = useState(() => new Animated.Value(0));
+  const [lid] = useState(() => new Animated.Value(1)); // 1 = aberto, 0,12 = pálpebras juntas
+  const [word] = useState(() => new Animated.Value(0));
+  const [fade] = useState(() => new Animated.Value(1));
+  const [open, setOpen] = useState(true);
   const [gone, setGone] = useState(false);
   const doneRef = useRef(onDone);
   useEffect(() => {
@@ -35,59 +31,43 @@ export function MimoIntro({ onDone }: { onDone: () => void }) {
     if (leaving.current) return;
     leaving.current = true;
     setGone(true);
-    // saída com ease-in: começa devagar e acelera para fora
-    Animated.timing(fade, { toValue: 0, duration: still ? 200 : OUT, easing: EASE.in, useNativeDriver: native }).start(() => doneRef.current());
+    Animated.timing(fade, { toValue: 0, duration: still ? 200 : OUT, easing: EASE.in, useNativeDriver: NATIVE }).start(() => doneRef.current());
   };
 
   useEffect(() => {
+    const go = (v: Animated.Value, toValue: number, duration: number, easing = EASE.out) =>
+      Animated.timing(v, { toValue, duration, easing, useNativeDriver: NATIVE });
     if (still) {
       show.setValue(1);
-      swap.setValue(1);
-      const t = setTimeout(finish, 900);
+      word.setValue(1);
+      const t = setTimeout(finish, 700);
       return () => clearTimeout(t);
     }
-    Animated.sequence([
-      Animated.timing(show, { toValue: 1, duration: IN, easing: ease, useNativeDriver: native }),
-      // a troca começa um pouco antes do olho fechar e termina depois que ele abre
-      Animated.delay(BLINK - IN - 120),
-      Animated.timing(swap, { toValue: 1, duration: SWAP, easing: Easing.inOut(Easing.cubic), useNativeDriver: native }),
-    ]).start();
-    const t = setTimeout(finish, OUT_AT);
-    return () => clearTimeout(t);
+    go(show, 1, 250).start();
+    const timers = [
+      setTimeout(() => {
+        go(lid, 0.12, BLINK, EASE.in).start(() => {
+          setOpen(false);
+          go(lid, 1, BLINK).start();
+        });
+      }, BLINK_AT),
+      setTimeout(() => go(word, 1, 310).start(), WORD_AT),
+      setTimeout(finish, OUT_AT),
+    ];
+    return () => timers.forEach(clearTimeout);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [still]);
 
-  const eyeStyle = {
-    opacity: show,
-    transform: [{ scale: show.interpolate({ inputRange: [0, 1], outputRange: [0.92, 1] }) }],
-  };
-  const oldText = {
-    opacity: Animated.multiply(show, swap.interpolate({ inputRange: [0, 0.55, 1], outputRange: [1, 0, 0] })),
-    transform: [
-      { translateY: show.interpolate({ inputRange: [0, 1], outputRange: [6, 0] }) },
-      { translateY: swap.interpolate({ inputRange: [0, 1], outputRange: [0, -6] }) },
-      { scale: swap.interpolate({ inputRange: [0, 1], outputRange: [1, 0.97] }) },
-    ],
-  };
-  const newText = {
-    opacity: swap.interpolate({ inputRange: [0, 0.4, 1], outputRange: [0, 0, 1] }),
-    transform: [
-      { translateY: swap.interpolate({ inputRange: [0, 1], outputRange: [6, 0] }) },
-      { scale: swap.interpolate({ inputRange: [0, 1], outputRange: [1.03, 1] }) },
-    ],
-  };
-
   return (
     <Animated.View style={[s.root, { opacity: fade }]} pointerEvents={gone ? 'none' : 'auto'}>
-      <Pressable style={s.tap} onPress={finish} accessibilityRole="button" accessibilityLabel="Meu mimo. Toque para entrar">
-        <Animated.View style={eyeStyle}>
-          <EyeLogo width={128} blink={!still} blinkAt={BLINK} shutFor={SHUT} />
+      <Pressable style={s.tap} onPress={finish} accessibilityRole="button" accessibilityLabel="Mimo. Toque para entrar">
+        <Animated.View style={{ opacity: show, transform: [{ scale: show.interpolate({ inputRange: [0, 1], outputRange: [0.9, 1] }) }, { scaleY: lid }] }}>
+          <Eye width={124} color={C.blush} open={open && !still} />
         </Animated.View>
         <View style={s.words}>
-          <Animated.Text style={[s.word, oldText]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-            Me mimei
+          <Animated.Text style={[s.word, { opacity: word, transform: [{ translateY: word.interpolate({ inputRange: [0, 1], outputRange: [18, 0] }) }] }]}>
+            mimo
           </Animated.Text>
-          <Animated.Text style={[s.word, s.abs, newText]}>Meu mimo</Animated.Text>
         </View>
       </Pressable>
     </Animated.View>
@@ -95,9 +75,8 @@ export function MimoIntro({ onDone }: { onDone: () => void }) {
 }
 
 const s = StyleSheet.create({
-  root: { ...StyleSheet.absoluteFill, backgroundColor: C.bg, zIndex: 10 },
-  tap: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 14 },
-  words: { height: 50, minWidth: 220, alignItems: 'center', justifyContent: 'center' },
-  word: { fontFamily: F.serifItalic, fontSize: 38, lineHeight: 46, letterSpacing: -0.3, color: C.ink, textAlign: 'center' },
-  abs: { position: 'absolute', left: 0, right: 0 },
+  root: { ...StyleSheet.absoluteFill, backgroundColor: C.wine, zIndex: 10 },
+  tap: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 10 },
+  words: { height: 66, justifyContent: 'center', overflow: 'hidden' },
+  word: { fontFamily: F.brand, fontSize: 56, lineHeight: 66, letterSpacing: -2.8, color: '#FFFFFF', textAlign: 'center', paddingHorizontal: 6 },
 });

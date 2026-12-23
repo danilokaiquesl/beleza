@@ -1,6 +1,6 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 
 import { formatDateBR, parseDateBR, today } from '@/domain/dates';
 import { brl, parseBRL } from '@/domain/money';
@@ -8,6 +8,7 @@ import type { PayMethod, TxKind } from '@/domain/types';
 import { useMimo } from '@/store/useMimo';
 import { METHODS } from '@/ui/appt';
 import { Button, Field, Page, Pill, Segmented, st } from '@/ui/kit';
+import { Text } from '@/ui/Text';
 import { T } from '@/ui/theme';
 import { toast } from '@/ui/Toast';
 

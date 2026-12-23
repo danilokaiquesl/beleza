@@ -91,6 +91,9 @@ export function mostBookedService(services: Service[], appointments: Appointment
 const CATEGORY_LABEL: Record<Service['category'], string> = {
   maquiagem: 'Maquiagem',
   sobrancelha: 'Sobrancelhas',
+  unhas: 'Unhas',
+  cabelo: 'Cabelo',
+  cilios: 'Cílios',
   depilacao: 'Depilação',
   spa: 'Spa',
   curso: 'Cursos',

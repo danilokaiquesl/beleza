@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Text, TextInput, View } from 'react-native';
+import { TextInput, View } from 'react-native';
 
 import { hhmm } from '@/domain/dates';
 import { DAY_NAMES, parseTime, WEEK_ORDER, weekProblems } from '@/domain/hours';
@@ -8,6 +8,7 @@ import type { DayHours, Settings, Weekday } from '@/domain/types';
 import { useMimo } from '@/store/useMimo';
 import { Button, Card, List, Page, Segmented, st, Toggle } from '@/ui/kit';
 import { toast } from '@/ui/Toast';
+import { Text } from '@/ui/Text';
 import { C, T } from '@/ui/theme';
 
 // Agenda e local › Dias e horários abertos, com almoço igual todo dia ou por dia.

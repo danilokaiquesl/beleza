@@ -1,15 +1,18 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Alert, Platform, Text, View } from 'react-native';
+import { Alert, Platform, View } from 'react-native';
 
-import { DAY_NAMES, describeDay, WEEK_ORDER } from '@/domain/hours';
+import { plural } from '@/domain/clients';
+import { DAY_NAMES, WEEK_ORDER } from '@/domain/hours';
 import { isCustom } from '@/domain/messages';
+import { formatPhone, isValidPhone } from '@/domain/publicBooking';
 import { isLow } from '@/domain/stock';
 import { supabase, supabaseConfigured } from '@/lib/supabase';
 import { useMimo } from '@/store/useMimo';
 import { signOutAndClear, syncNow, useAccount, type SyncStatus } from '@/sync/engine';
-import { Button, Card, Field, IconBox, List, Page, Row, Section, Status } from '@/ui/kit';
-import { T } from '@/ui/theme';
+import { Button, Card, Field, IconBox, List, Page, Row, Section, Segmented, Status } from '@/ui/kit';
+import { Text } from '@/ui/Text';
+import { canChooseTheme, chooseTheme, T, themeChoice, type ThemeChoice } from '@/ui/theme';
 
 const STATUS: Record<SyncStatus, { label: string; tone: 'ok' | 'warn' | 'bad' | 'neutral' | 'info' }> = {
   off: { label: 'Só neste aparelho', tone: 'neutral' },
@@ -97,60 +100,93 @@ function Conta() {
 
 export default function Ajustes() {
   const { settings, updateSettings, resetDemo, stock } = useMimo();
+  const [theme] = useState(themeChoice);
   const items = stock.filter((i) => i.active !== false);
   const low = items.filter(isLow).length;
+  const phoneBad = !!settings.whatsapp && !isValidPhone(settings.whatsapp);
+  const open = WEEK_ORDER.filter((d) => settings.hours[d]).map((d) => DAY_NAMES[d].slice(0, 3));
 
   return (
     <Page>
       <View style={{ gap: 28 }}>
-        <Section title="Meu negócio">
+        <Section title="Seu espaço">
           <Card style={{ gap: 14 }}>
-            <Field label="Nome do espaço" value={settings.businessName} onChangeText={(businessName) => updateSettings({ businessName })} />
-            <Field label="Seu nome" value={settings.ownerName} onChangeText={(ownerName) => updateSettings({ ownerName })} />
+            <Field label="Nome do espaço" value={settings.businessName} onChangeText={(businessName) => updateSettings({ businessName })} maxLength={60} />
+            <Field label="Seu nome" value={settings.ownerName} onChangeText={(ownerName) => updateSettings({ ownerName })} maxLength={60} />
+            <Field
+              label="Seu WhatsApp"
+              value={settings.whatsapp ?? ''}
+              onChangeText={(t) => updateSettings({ whatsapp: formatPhone(t) || undefined })}
+              placeholder="(11) 90000-0000"
+              keyboardType="phone-pad"
+              error={phoneBad ? 'Coloque o DDD e o número.' : undefined}
+              hint="Aparece como “Falar com você” nas páginas da cliente."
+            />
             <Field label="Chave Pix (para o sinal)" value={settings.pixKey ?? ''} onChangeText={(pixKey) => updateSettings({ pixKey })} autoCapitalize="none" />
           </Card>
         </Section>
 
-        <Section title="Cadastros">
+        <Section title="Negócio">
           <List>
             <Row first left={<IconBox name="tag" />} title="Serviços" sub="Preço, tempo, material e cuidados pós" onPress={() => router.push('/servicos')} />
+            <Row left={<IconBox name="clock" />} title="Horário de trabalho" sub={open.length ? open.join(', ') : 'Nenhum dia aberto'} onPress={() => router.push('/horarios')} />
             <Row
               left={<IconBox name="box" />}
               title="Materiais e estoque"
-              sub={`${items.length} ${items.length === 1 ? 'item' : 'itens'} · baixa automática ${settings.autoStock === false ? 'desligada' : 'ligada'}${low ? ` · ${low} acabando` : ''}`}
+              sub={`${plural(items.length, 'item', 'itens')}, baixa automática ${settings.autoStock === false ? 'desligada' : 'ligada'}${low ? `, ${low} acabando` : ''}`}
               onPress={() => router.push('/estoque')}
             />
-            <Row left={<IconBox name="clock" />} title="Custos fixos" sub="Aluguel, internet, DAS..." onPress={() => router.push('/custos')} />
-            <Row
-              left={<IconBox name="wa" />}
-              title="Mensagens"
-              sub={`Confirmação e pós-atendimento · ${isCustom(settings, 'confirm') || isCustom(settings, 'aftercare') ? 'seu texto' : 'texto padrão'}`}
-              onPress={() => router.push('/mensagens')}
-            />
-            <Row left={<IconBox name="send" />} title="Meu link de agendamento" sub="A cliente marca sozinha só nos horários livres" onPress={() => router.push('/link')} />
-            <Row left={<IconBox name="cal" />} title="Ver no Google Agenda" sub="Seus atendimentos aparecem também no Google Agenda" onPress={() => router.push('/google-agenda')} />
+            <Row left={<IconBox name="wallet" />} title="Custos fixos" sub="Aluguel, internet, DAS" onPress={() => router.push('/custos')} />
+            <Row left={<IconBox name="chart" />} title="Relatório do mês" sub="Quem voltou, quem faltou e quem marcou sozinha" onPress={() => router.push('/relatorio')} />
           </List>
         </Section>
 
-        <Section title="Horário de trabalho" link="Editar" onLink={() => router.push('/horarios')}>
+        <Section title="Faça suas clientes voltarem">
           <List>
-            {WEEK_ORDER.map((wd, i) => (
-              <Row
-                key={wd}
-                first={i === 0}
-                title={DAY_NAMES[wd]}
-                sub={describeDay(settings.hours[wd])}
-                onPress={() => router.push('/horarios')}
-              />
-            ))}
+            <Row first left={<IconBox name="send" />} title="Meu link de agendamento" sub="A cliente marca sozinha, só nos horários livres" onPress={() => router.push('/link')} />
+            <Row left={<IconBox name="photo" />} title="Fotos do link" sub="Seus melhores trabalhos na página da cliente" onPress={() => router.push('/fotos')} />
+            <Row left={<IconBox name="gift" />} title="Vale-mimo" sub="Vale-presente com o nome do seu espaço" onPress={() => router.push('/vales')} />
+            <Row
+              left={<IconBox name="star" />}
+              title="Cartão fidelidade"
+              sub={settings.loyaltyOn ? `Ligado, ${settings.loyaltyGoal ?? 10} visitas` : 'Um prêmio para quem volta'}
+              onPress={() => router.push('/fidelidade')}
+            />
+            <Row
+              left={<IconBox name="wa" />}
+              title="Mensagens"
+              sub={`Confirmação e pós-atendimento, ${isCustom(settings, 'confirm') || isCustom(settings, 'aftercare') ? 'com o seu texto' : 'com o texto padrão'}`}
+              onPress={() => router.push('/mensagens')}
+            />
           </List>
         </Section>
 
         <Section title="Sinal e cancelamento">
           <Card style={{ gap: 6 }}>
-            <Text style={T.body}>Sinal sugerido: {settings.depositPercent}% (descontado no final)</Text>
+            <Text style={T.body}>Sinal sugerido: {settings.depositPercent}%, descontado no final</Text>
             <Text style={T.body}>Devolve o sinal se desmarcar com {settings.refundNoticeHours}h</Text>
           </Card>
+        </Section>
+
+        <Section title="Aplicativo">
+          {canChooseTheme ? (
+            <Card style={{ gap: 10 }}>
+              <Text style={T.label}>Aparência</Text>
+              <Segmented<ThemeChoice>
+                value={theme}
+                onChange={chooseTheme}
+                options={[
+                  { value: 'claro', label: 'Clara' },
+                  { value: 'escuro', label: 'Escura' },
+                  { value: 'celular', label: 'Do celular' },
+                ]}
+              />
+            </Card>
+          ) : null}
+          <List>
+            <Row first left={<IconBox name="bell" />} title="Avisos" sub="Pedidos, trocas e desmarques pelo link" onPress={() => router.push('/avisos')} />
+            <Row left={<IconBox name="cal" />} title="Ver no Google Agenda" sub="Seus atendimentos aparecem também lá" onPress={() => router.push('/google-agenda')} />
+          </List>
         </Section>
 
         <Conta />

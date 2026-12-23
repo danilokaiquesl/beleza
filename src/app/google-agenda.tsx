@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Alert, Linking, Platform, Share, Text, View } from 'react-native';
+import { ActivityIndicator, Alert, Linking, Platform, Share, View } from 'react-native';
 
 import { googleSubscribeUrl, webcalUrl } from '@/domain/ical';
 import { agendaFeedUrl, loadAgendaFeed, setShowNames, type AgendaFeed } from '@/lib/agendaGoogle';
 import { supabaseConfigured } from '@/lib/supabase';
 import { syncNow, useAccount } from '@/sync/engine';
 import { Button, Card, Page, Section, Toggle } from '@/ui/kit';
+import { Text } from '@/ui/Text';
 import { C, T } from '@/ui/theme';
 
 // "Ver no Google Agenda": um link secreto que o Google Agenda assina. Os

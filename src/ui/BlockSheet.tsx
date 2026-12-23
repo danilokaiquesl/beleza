@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 
 import { alreadyBlocked, BLOCK_REASONS, blockConflicts, blockProblem, periodBlocks } from '@/domain/blocks';
 import { dayMonth, hhmm } from '@/domain/dates';
@@ -9,6 +9,7 @@ import { useMimo } from '@/store/useMimo';
 
 import { timeRange } from './appt';
 import { Button, Field, Pill, Sheet, TimeField } from './kit';
+import { Text } from './Text';
 import { C, T } from './theme';
 
 // Folha para tirar um pedaço do dia da agenda: manhã, tarde ou um compromisso

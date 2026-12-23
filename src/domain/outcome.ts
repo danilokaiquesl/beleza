@@ -1,6 +1,6 @@
 import { totalCents } from './booking';
 import { dayMonth, hhmm } from './dates';
-import type { Appointment, Cents, ISODate, Transaction } from './types';
+import type { Appointment, Cents, ISODate, Transaction, VoucherUse } from './types';
 
 // O que aconteceu de verdade com um horário. Ela costuma preencher depois do
 // atendimento, então nada aqui supõe que o toque no botão foi na hora certa.
@@ -48,10 +48,15 @@ export function heldDeposit(a: Pick<Appointment, 'depositCents' | 'depositStatus
   return a.depositStatus === 'pago' || a.depositStatus === 'retido' ? a.depositCents : 0;
 }
 
-/** Falta receber, contando também o que a cliente pagou quando parecia que não viria. */
-export function dueNow(a: Appointment, txs: Transaction[]): Cents {
+/** Falta receber: desconta sinal, vale usado e o que ela pagou quando parecia que não viria. */
+export function dueNow(a: Appointment, txs: Transaction[], uses: VoucherUse[] = []): Cents {
   const lost = receivedFor(a.id, txs.filter((t) => t.category === LOST_DAY));
-  return Math.max(0, totalCents(a) - heldDeposit(a) - lost);
+  return Math.max(0, totalCents(a) - heldDeposit(a) - lost - voucherPaid(a.id, uses));
+}
+
+/** Quanto um atendimento já tem pago por Vale-mimo. */
+export function voucherPaid(appointmentId: string, uses: VoucherUse[]): Cents {
+  return uses.filter((u) => u.appointmentId === appointmentId).reduce((s, u) => s + u.amountCents, 0);
 }
 
 const RESCHEDULED = 'Remarcou';

@@ -13,12 +13,29 @@
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-title" content="Mimo" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="theme-color" content="#FFFFFF" />
+    <!-- tema escuro: pinta o fundo antes de o app carregar, para não piscar branco.
+         Mesma regra de src/ui/theme.ts (as páginas da cliente são sempre claras). -->
+    <script>
+      try {
+        var t = localStorage.getItem('mimo-tema');
+        var dark = t === 'escuro' || (t === 'celular' && matchMedia('(prefers-color-scheme: dark)').matches);
+        if (dark && !/^\/(agendar|meu-horario|vale)\//.test(location.pathname)) {
+          document.documentElement.classList.add('escuro');
+          document.querySelector('meta[name="theme-color"]').content = '#17070C';
+        }
+      } catch (e) {}
+    </script>
     <!-- The `react-native-web` recommended style reset: https://necolas.github.io/react-native-web/docs/setup/#root-element -->
     <style id="expo-reset">
       html,
       body {
         height: 100%;
-        background-color: #f7f7f5;
+        background-color: #ffffff;
+      }
+      html.escuro,
+      html.escuro body {
+        background-color: #17070c;
       }
       body {
         overflow: hidden;

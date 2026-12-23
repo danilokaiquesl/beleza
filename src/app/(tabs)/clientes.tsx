@@ -2,7 +2,7 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { TextInput } from 'react-native';
 
-import { clientStats } from '@/domain/clients';
+import { clientStats, plural } from '@/domain/clients';
 import { dayMonth, today } from '@/domain/dates';
 import { brl } from '@/domain/money';
 import { useMimo } from '@/store/useMimo';
@@ -34,8 +34,8 @@ export default function Clientes() {
   return (
     <TabScreen
       title="Clientes"
-      subtitle={`${clients.filter((c) => c.active).length} ativas`}
-      action={<Button small icon="plus" label="Nova" onPress={() => router.push('/cliente/editar')} />}
+      subtitle={plural(clients.filter((c) => c.active).length, 'ativa', 'ativas')}
+      action={<Button small kind="secondary" icon="plus" label="Nova" onPress={() => router.push('/cliente/editar')} />}
     >
       <TextInput
         value={q}
@@ -71,7 +71,7 @@ export default function Clientes() {
               first={i === 0}
               left={<Avatar name={c.name} />}
               title={c.name}
-              sub={s.lastVisit ? `${s.visits} visitas · última ${dayMonth(s.lastVisit)}` : 'Ainda sem atendimento'}
+              sub={s.lastVisit ? `${plural(s.visits, 'visita', 'visitas')} · última ${dayMonth(s.lastVisit)}` : 'Ainda sem atendimento'}
               value={s.ltvCents ? brl(s.ltvCents) : undefined}
               onPress={() => router.push(`/cliente/${c.id}`)}
             />

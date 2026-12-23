@@ -8,10 +8,13 @@ Expo Router. Banco: Supabase (Postgres) — esquema em `supabase/migrations`.
 
 ## O que já funciona
 
-- **Hoje**: atendimentos do dia, quanto falta receber, lucro do mês, primeiros
-  passos e **quem chamar hoje** (clientes que passaram do ritmo de volta, com
+- **Primeiros passos**: conta nova começa em branco e responde uma coisa por
+  tela (nome do espaço, o que faz e onde, preços sugeridos, dias e horas); no
+  fim, o link já está no ar.
+- **Hoje**: a próxima cliente, quanto falta receber, pedidos do link e **quem
+  chamar hoje** (clientes que passaram do ritmo de volta, com
   mensagem pronta no WhatsApp).
-- **Agenda**: 14 dias para a frente e 30 para trás, expediente e almoço, horários livres, bloqueio de manhã/tarde.
+- **Agenda**: 14 dias para a frente e 30 para trás, expediente e almoço, horários livres, bloqueio de manhã/tarde. Vista por **dia** ou por **semana**.
 - **Novo horário**: um ou mais serviços (soma preço e tempo), no espaço ou a
   domicílio (tempo de ida e volta + taxa), e **só mostra horários que cabem**.
   Sinal opcional de 30%, descontado no final.
@@ -19,14 +22,15 @@ Expo Router. Banco: Supabase (Postgres) — esquema em `supabase/migrations`.
   chegou (registra atraso), terminou (recebe o restante e dá baixa no estoque),
   desmarcar (devolve o sinal com 48h, senão retém), cuidados pós.
 - **Acertar depois**: horário que já passou vira **Como foi?** (atendi, não veio
-  ou remarcou), com as horas de verdade. **Já atendi** registra encaixe em
+  ou remarcou), com as horas de verdade. **Atendi sem marcar** registra encaixe em
   qualquer dia e hora passados. Se a cliente pagou sem ser atendida, o valor
   entra no caixa como "horário perdido" ou vira sinal do próximo horário.
 - **Clientes**: cadastro, busca, ordem por quem mais gastou, ficha com LTV,
   ticket médio, ritmo de volta e histórico. **Clientes nunca são apagadas**,
   só inativadas.
 - **Financeiro**: entradas e saídas do mês, fechamento por categoria, contas
-  fixas do mês (DAS do MEI entra aqui como custo fixo), lançamento manual.
+  fixas do mês (DAS do MEI entra aqui como custo fixo), lançamento manual e
+  **relatório do mês** (quem voltou, quem faltou, quem marcou sozinha).
 - **Ajustes**: nome do espaço, serviços (preço, tempo, cuidados pós), custos fixos.
 - **Criar**: stories prontos em 1080×1920 para baixar ou compartilhar no
   Instagram: horários livres da semana (tirados da agenda, dá para desmarcar
@@ -40,6 +44,16 @@ Expo Router. Banco: Supabase (Postgres) — esquema em `supabase/migrations`.
   o que autoriza (tudo desligado por padrão). O pedido cai na agenda e aparece em
   **Hoje > Pedidos pelo link**. Ajustes em **Ajustes > Meu link de agendamento**.
 
+- **Vale-mimo**: vale-presente de um serviço ou de um valor, com cartão, código e
+  página para quem recebe (`/vale/<id>`). O dinheiro entra no caixa na venda; o
+  uso abate do atendimento e não entra de novo. Vale vendido e ainda não usado
+  aparece separado, em Financeiro.
+- **Página do horário** (`/meu-horario/<id>`): a cliente confirma, troca,
+  desmarca, põe na agenda do celular e vê como chegar. O link vai na mensagem de
+  confirmação. As regras (prazo do sinal, horário livre) valem no banco.
+- **Avisos**: pedidos, trocas e desmarques no sino, e notificação do navegador
+  enquanto o Mimo está aberto (com ele fechado, não chega).
+- **Cartão fidelidade**, **fotos do trabalho** e **QR code** do link.
 - **Conta**: login com e-mail e senha, Google ou Apple. Os dados ficam no
   aparelho (funciona sem internet) e são copiados para o Supabase em segundos;
   ao abrir o app, o que mudou em outro aparelho é trazido. Já vem ligado ao projeto
@@ -68,7 +82,7 @@ src/domain/   regras de negócio puras (testadas com Vitest)
 src/store/    estado do app (Zustand, salvo no aparelho)
 src/lib/      cliente do Supabase e login
 src/sync/     sincronização aparelho ↔ Supabase (tradução para as tabelas, envio e busca)
-src/ui/       visual do protótipo v2 (tokens, componentes, ícones e logo do olho)
+src/ui/       visual (tokens em theme.ts, componentes em kit.tsx, ícones e logo Piscadinha)
 src/app/      telas (Expo Router): (tabs)/ Hoje, Agenda, Clientes, Financeiro, Criar
 supabase/     esquema do banco com RLS por negócio
 ```

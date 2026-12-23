@@ -12,6 +12,7 @@ export default function Criar() {
         <List>
           <Row first left={<IconBox name="cal" />} title="Horários da semana" sub="Os horários livres da agenda, do jeito que você posta" onPress={() => router.push('/criar/horarios')} />
           <Row left={<IconBox name="tag" />} title="Tabela de preços" sub="Seus serviços, com tema da época e selo de promoção" onPress={() => router.push('/criar/precos')} />
+          <Row left={<IconBox name="gift" />} title="Vale-mimo" sub="Divulgue o seu vale-presente" onPress={() => router.push('/criar/vale')} />
           <Row left={<IconBox name="star" />} title="Antes e depois" sub="Duas fotos e o nome do serviço" onPress={() => router.push('/criar/antes-depois')} />
         </List>
       </Section>

@@ -2,12 +2,16 @@ import { describe, expect, it } from 'vitest';
 
 import { isUuid, remapIds } from '@/domain/ids';
 import { SEED_FIXED_COSTS, SEED_SERVICES, SEED_SETTINGS, SEED_STOCK } from '@/domain/seed';
-import type { Appointment, Client } from '@/domain/types';
+import type { Appointment, Client, LoyaltyReward, Voucher, VoucherUse } from '@/domain/types';
 
 import { diff, fromRows, toSnapshot, type AppData, type Row } from './rows';
 
 let n = 0;
 const newId = () => `00000000-0000-4000-8000-${String(++n).padStart(12, '0')}`;
+
+const EXTRAS = {
+  whatsapp: '(11) 90000-0000', worksAt: 'ambos' as const, loyaltyOn: true, loyaltyGoal: 8, loyaltyReward: 'um spa', loyaltySince: '2026-12-01', voucherMonths: 6,
+};
 
 function sample(): AppData {
   const client: Client = { id: 'cl-1', name: 'Ana', phone: '11999990000', createdAt: '2026-12-01', active: true, allergies: 'látex' };
@@ -16,9 +20,15 @@ function sample(): AppData {
     place: 'salao', travelMin: 0, servicesCents: 5700, travelFeeCents: 0, discountCents: 0, depositCents: 1710,
     depositStatus: 'pago', status: 'agendado', createdAt: '2026-12-17',
   };
+  const voucher: Voucher = {
+    id: 'vm-1', code: 'MIMO-7K2F', kind: 'servico', serviceId: 'sv-henna', serviceName: 'Design + henna', amountCents: 4500,
+    toName: 'Bia', fromName: 'Ana', message: 'Aproveite!', color: 'vinho', soldAt: '2026-12-10', expiresAt: '2027-06-10', method: 'pix', status: 'ativo',
+  };
+  const use: VoucherUse = { id: 'vu-1', voucherId: 'vm-1', appointmentId: 'ag-1', date: '2026-12-18', amountCents: 4500 };
+  const reward: LoyaltyReward = { id: 'lr-1', clientId: 'cl-1', date: '2026-12-18', reward: 'um spa', stamps: 10 };
   return remapIds(
     {
-      settings: { ...SEED_SETTINGS, pixKey: 'mih@pix', autoStock: false, msgConfirm: 'Oi {nome}, confirmado {data} {hora}?' },
+      settings: { ...SEED_SETTINGS, ...EXTRAS, pixKey: 'mih@pix', autoStock: false, msgConfirm: 'Oi {nome}, confirmado {data} {hora}?' },
       services: SEED_SERVICES,
       stock: SEED_STOCK.map((i) => ({ ...i, active: i.id !== 'st-cera' })),
       stockMoves: [
@@ -31,6 +41,9 @@ function sample(): AppData {
       appointments: [appt],
       transactions: [{ id: 'tx-1', date: '2026-12-17', kind: 'entrada', category: 'sinal', description: 'Sinal · Ana', amountCents: 1710, method: 'pix', appointmentId: 'ag-1' }],
       blocks: [{ id: 'bl-1', date: '2026-12-19', startMin: 480, endMin: 720 }],
+      vouchers: [voucher],
+      voucherUses: [use],
+      loyaltyRewards: [reward],
     },
     newId,
   );

@@ -1,59 +1,95 @@
-import { BodoniModa_500Medium, BodoniModa_500Medium_Italic, useFonts } from '@expo-google-fonts/bodoni-moda';
+import { RedHatDisplay_700Bold, RedHatDisplay_800ExtraBold, RedHatDisplay_900Black, useFonts } from '@expo-google-fonts/red-hat-display';
+import { RedHatText_400Regular, RedHatText_500Medium, RedHatText_600SemiBold, RedHatText_700Bold } from '@expo-google-fonts/red-hat-text';
+import { router } from 'expo-router';
 import { Stack } from 'expo-router/stack';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 
+import { needsOnboarding } from '@/domain/onboarding';
 import { supabaseConfigured } from '@/lib/supabase';
-import { startAccount, useAccount } from '@/sync/engine';
-import { EyeLogo } from '@/ui/Icon';
+import { useMimo } from '@/store/useMimo';
+import { useWelcome } from '@/store/usePrefs';
+import { retrySignIn, startAccount, useAccount } from '@/sync/engine';
+import { EyeLogo, Icon } from '@/ui/Icon';
+import { Button } from '@/ui/kit';
 import { MimoIntro } from '@/ui/MimoIntro';
+import { NoticeHost } from '@/ui/NoticeHost';
 import { ToastHost } from '@/ui/Toast';
-import { C, F, T } from '@/ui/theme';
+import { Text } from '@/ui/Text';
+import { C, F, isDark, onPublicPage, T } from '@/ui/theme';
 
 SplashScreen.preventAutoHideAsync();
 
 startAccount();
 
+/** Os dados salvos no aparelho já foram lidos? Antes disso, tudo parece conta nova. */
+function useHydrated() {
+  const [done, setDone] = useState(() => useMimo.persist.hasHydrated());
+  useEffect(() => useMimo.persist.onFinishHydration(() => setDone(true)), []);
+  return done;
+}
+
 export default function RootLayout() {
   const ready = useAccount((a) => a.ready);
   const session = useAccount((a) => a.session);
   const firstSync = useAccount((a) => a.firstSync);
+  const known = useAccount((a) => a.known);
+  const status = useAccount((a) => a.status);
+  const hydrated = useHydrated();
+  const blank = useMimo((s) => needsOnboarding(s.settings));
+  const welcoming = useWelcome((s) => s.open);
   // sem Supabase configurado o app roda só no aparelho, sem login
   const signedIn = !supabaseConfigured || !!session;
-  // abertura "Me mimei" → "Meu mimo", uma vez por abertura do app
-  const [intro, setIntro] = useState(true);
-  // serifada dos títulos; se falhar, segue com a do sistema
-  const [fontsLoaded, fontError] = useFonts({ BodoniModa_500Medium, BodoniModa_500Medium_Italic });
-  const fontsReady = fontsLoaded || !!fontError;
+  const starting = blank || welcoming;
+  // conta em branco no aparelho: antes dos primeiros passos, confere se ela já existe na nuvem
+  const checking = signedIn && blank && supabaseConfigured && !known;
+  const stuck = checking && !firstSync && (status === 'offline' || status === 'error');
+  // uma vez por abertura do app; a cliente que abre um link não vê
+  const [intro, setIntro] = useState(!onPublicPage());
+  const [fontsLoaded, fontError] = useFonts({
+    RedHatDisplay_700Bold,
+    RedHatDisplay_800ExtraBold,
+    RedHatDisplay_900Black,
+    RedHatText_400Regular,
+    RedHatText_500Medium,
+    RedHatText_600SemiBold,
+    RedHatText_700Bold,
+  });
+  const allReady = ready && hydrated && (fontsLoaded || !!fontError);
 
   useEffect(() => {
-    if (ready && fontsReady) SplashScreen.hideAsync();
-  }, [ready, fontsReady]);
+    if (allReady) SplashScreen.hideAsync();
+  }, [allReady]);
 
-  if (!ready || !fontsReady) return null;
+  if (!allReady) return null;
 
   return (
     <>
-      <StatusBar style="dark" />
+      <StatusBar style={isDark ? 'light' : 'dark'} />
       <Stack
-        screenOptions={{
+        screenOptions={({ navigation }) => ({
+          // página aberta direto (ou recarregada ao trocar o tema): a seta leva ao início
+          ...(navigation.canGoBack() ? {} : { headerLeft: () => <HomeArrow /> }),
           headerTintColor: C.ink,
           headerStyle: { backgroundColor: C.bg },
           headerShadowVisible: false,
-          headerTitleStyle: { fontFamily: F.serif, fontSize: 19 },
+          headerTitleStyle: { fontFamily: F.title, fontSize: 19 },
           headerBackButtonDisplayMode: 'minimal',
           contentStyle: { backgroundColor: C.bg },
-        }}
+        })}
       >
         <Stack.Protected guard={!signedIn}>
           <Stack.Screen name="entrar" options={{ headerShown: false }} />
         </Stack.Protected>
-        <Stack.Protected guard={signedIn}>
+        <Stack.Protected guard={signedIn && starting}>
+          <Stack.Screen name="comecar" options={{ headerShown: false, title: 'Bem-vinda' }} />
+        </Stack.Protected>
+        <Stack.Protected guard={signedIn && !starting}>
           <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
           <Stack.Screen name="novo-horario" options={{ title: 'Novo horário', presentation: 'modal' }} />
-          <Stack.Screen name="ja-atendi" options={{ title: 'Já atendi', presentation: 'modal' }} />
+          <Stack.Screen name="ja-atendi" options={{ title: 'Atendi sem marcar', presentation: 'modal' }} />
           <Stack.Screen name="acertar" options={{ title: 'Como foi', presentation: 'modal' }} />
           <Stack.Screen name="nao-veio" options={{ title: 'Não veio ou remarcou', presentation: 'modal' }} />
           <Stack.Screen name="atendimento/[id]" options={{ title: 'Atendimento' }} />
@@ -73,23 +109,52 @@ export default function RootLayout() {
           <Stack.Screen name="criar/horarios" options={{ title: 'Horários da semana' }} />
           <Stack.Screen name="criar/precos" options={{ title: 'Tabela de preços' }} />
           <Stack.Screen name="criar/antes-depois" options={{ title: 'Antes e depois' }} />
+          <Stack.Screen name="criar/vale" options={{ title: 'Story do Vale-mimo' }} />
+          <Stack.Screen name="avisos" options={{ title: 'Avisos' }} />
+          <Stack.Screen name="vales/index" options={{ title: 'Vale-mimo' }} />
+          <Stack.Screen name="vales/novo" options={{ title: 'Novo Vale-mimo', presentation: 'modal' }} />
+          <Stack.Screen name="vales/[id]" options={{ title: 'Vale-mimo' }} />
+          <Stack.Screen name="fidelidade" options={{ title: 'Cartão fidelidade' }} />
+          <Stack.Screen name="relatorio" options={{ title: 'Relatório do mês' }} />
+          <Stack.Screen name="fotos" options={{ title: 'Fotos do seu trabalho' }} />
         </Stack.Protected>
-        {/* link público da cliente: abre com ou sem login */}
+        {/* páginas da cliente: abrem com ou sem login */}
         <Stack.Screen name="agendar/[slug]" options={{ headerShown: false, title: 'Agendar' }} />
+        <Stack.Screen name="meu-horario/[id]" options={{ headerShown: false, title: 'Seu horário' }} />
+        <Stack.Screen name="vale/[id]" options={{ headerShown: false, title: 'Um mimo para você' }} />
       </Stack>
-      {firstSync && signedIn ? (
+      {(firstSync && signedIn) || (checking && !onPublicPage()) ? (
         <View style={s.overlay}>
-          <EyeLogo width={56} />
-          <ActivityIndicator color={C.ink} />
-          <Text style={T.sub}>Preparando seus dados…</Text>
+          <EyeLogo width={64} />
+          {stuck ? (
+            <>
+              <Text style={[T.body, { textAlign: 'center', maxWidth: 300 }]}>Não deu para buscar seus dados. Confira a internet e tente de novo.</Text>
+              <Button label="Tentar de novo" onPress={retrySignIn} />
+            </>
+          ) : (
+            <>
+              <ActivityIndicator color={C.lip} />
+              <Text style={T.sub}>Preparando seus dados…</Text>
+            </>
+          )}
         </View>
       ) : null}
+      <NoticeHost />
       <ToastHost />
       {intro ? <MimoIntro onDone={() => setIntro(false)} /> : null}
     </>
   );
 }
 
+function HomeArrow() {
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel="Ir para o início" onPress={() => router.replace('/')} style={s.arrow}>
+      <Icon name="back" size={24} />
+    </Pressable>
+  );
+}
+
 const s = StyleSheet.create({
+  arrow: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   overlay: { ...StyleSheet.absoluteFill, backgroundColor: C.bg, alignItems: 'center', justifyContent: 'center', gap: 16 },
 });

@@ -1,9 +1,10 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 
 import { suggestedDeposit, sumServices } from '@/domain/booking';
-import { dayMonth, hhmm, nowMin, today } from '@/domain/dates';
+import { plural } from '@/domain/clients';
+import { dayMonth, hhmm, inMinutes, nowMin, today } from '@/domain/dates';
 import { brl, parseBRL } from '@/domain/money';
 import { freeSlots } from '@/domain/slots';
 import type { Place } from '@/domain/types';
@@ -11,6 +12,7 @@ import { useMimo } from '@/store/useMimo';
 import { Button, Card, Field, Page, Pill, Section, Segmented, SumLine, st } from '@/ui/kit';
 import { ClientPicker, NextDays, ServicePicker, SlotPills } from '@/ui/pickers';
 import { toast } from '@/ui/Toast';
+import { Text } from '@/ui/Text';
 import { T } from '@/ui/theme';
 
 const TRAVEL = [15, 30, 45, 60];
@@ -22,7 +24,7 @@ export default function NovoHorario() {
 
   const [clientId, setClientId] = useState(params.clientId ?? '');
   const [serviceIds, setServiceIds] = useState<string[]>([]);
-  const [place, setPlace] = useState<Place>('salao');
+  const [place, setPlace] = useState<Place>(() => (useMimo.getState().settings.worksAt === 'domicilio' ? 'domicilio' : 'salao'));
   const [travelMin, setTravelMin] = useState(30);
   const [feeCents, setFeeCents] = useState(0);
   const [feeOther, setFeeOther] = useState('');
@@ -89,7 +91,7 @@ export default function NovoHorario() {
     <Page
       footer={
         <>
-          <SumLine label={`${chosen.length || 'Nenhum'} serviço${chosen.length === 1 ? '' : 's'} · ${durationMin} min`} value={brl(total)} bold />
+          <SumLine label={chosen.length ? `${plural(chosen.length, 'serviço', 'serviços')} · ${inMinutes(durationMin)}` : 'Nenhum serviço'} value={brl(total)} bold />
           {deposit > 0 ? <Text style={T.sub}>Sinal de {settings.depositPercent}%: {brl(deposit)}, descontado no final</Text> : null}
           <Button label={ready ? `Marcar ${dayMonth(date)} às ${hhmm(startMin!)}` : 'Escolha cliente, serviço e horário'} onPress={save} disabled={!ready} />
         </>

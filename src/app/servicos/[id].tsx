@@ -1,6 +1,6 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 
 import { brl, parseBRL } from '@/domain/money';
 import { fmtQty, materialCost, parseQty } from '@/domain/stock';
@@ -9,12 +9,16 @@ import { uid, useMimo } from '@/store/useMimo';
 import { Button, Field, Option, Page, Pill, st, SumLine } from '@/ui/kit';
 import { confirmAction } from '@/ui/confirm';
 import { toast } from '@/ui/Toast';
+import { Text } from '@/ui/Text';
 import { T } from '@/ui/theme';
 
 const DURATIONS = [15, 20, 30, 45, 60, 90, 120];
 const CATEGORIES: { value: Service['category']; label: string }[] = [
   { value: 'sobrancelha', label: 'Sobrancelha' },
   { value: 'maquiagem', label: 'Maquiagem' },
+  { value: 'unhas', label: 'Unhas' },
+  { value: 'cabelo', label: 'Cabelo' },
+  { value: 'cilios', label: 'Cílios' },
   { value: 'depilacao', label: 'Depilação' },
   { value: 'spa', label: 'Spa' },
   { value: 'curso', label: 'Curso' },

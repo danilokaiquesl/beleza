@@ -1,10 +1,11 @@
 import { router } from 'expo-router';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 
 import { costPerUse } from '@/domain/finance';
 import { brl } from '@/domain/money';
 import { useMimo } from '@/store/useMimo';
 import { Button, IconBox, List, Page, Row } from '@/ui/kit';
+import { Text } from '@/ui/Text';
 import { T } from '@/ui/theme';
 
 export default function Servicos() {

@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 
 import { addDays, today } from '@/domain/dates';
 import {
@@ -12,9 +12,11 @@ import {
   type MessageKind,
 } from '@/domain/messages';
 import type { Appointment } from '@/domain/types';
+import { siteUrl } from '@/lib/booking';
 import { useMimo } from '@/store/useMimo';
 import { byTime } from '@/ui/appt';
 import { Button, Card, Field, Page, Pill, Section, Segmented, Status, st } from '@/ui/kit';
+import { Text } from '@/ui/Text';
 import { C, T } from '@/ui/theme';
 
 // Ajustes > Mensagens: o texto que vai pronto no WhatsApp quando ela toca em
@@ -91,7 +93,7 @@ export default function Mensagens() {
     return { a, client: { name: 'Ana Souza' } };
   }, [services, appointments, clients]);
 
-  const preview = buildMessage(kind, sample.a, sample.client, services, { ...settings, [field]: text });
+  const preview = buildMessage(kind, sample.a, sample.client, services, { ...settings, [field]: text }, `${siteUrl().replace(/^https?:\/\//, '')}/meu-horario/…`);
   const bad = unknownVars(text);
   const vars = MESSAGE_VARS.filter((v) => !v.only || v.only === kind);
 
@@ -117,6 +119,7 @@ export default function Mensagens() {
           <Field
             label="Mensagem"
             multiline
+            rows={6}
             value={text}
             onChangeText={(v) => save(kind, v)}
             onSelectionChange={(e) => setSel(e.nativeEvent.selection)}

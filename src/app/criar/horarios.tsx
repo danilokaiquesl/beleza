@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Platform, Text, View } from 'react-native';
+import { Platform, View } from 'react-native';
 
 import { addDays, dayMonth, nowMin, today } from '@/domain/dates';
 import { dayName, mostBookedService, slotKey, storyHour, weekSlots, withoutHidden } from '@/domain/stories';
@@ -12,6 +12,7 @@ import { Button, Card, Field, Page, Pill, Section, Segmented, st } from '@/ui/ki
 import { drawHours, type Photo } from '@/ui/story/draw';
 import { PhotoField, ToggleRow } from '@/ui/story/PhotoField';
 import { StoryPreview } from '@/ui/story/StoryPreview';
+import { Text } from '@/ui/Text';
 import { C, T } from '@/ui/theme';
 
 // Story "Horários disponíveis da semana", montado com os horários livres da agenda.

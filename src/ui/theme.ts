@@ -1,47 +1,140 @@
-// Tokens do visual "minimalista sofisticado": linho, areia e café profundo,
-// serifada (Bodoni Moda) nos títulos e sem serifa do sistema no resto.
-export const C = {
-  bg: '#F5F0EA', // linho
-  surface: '#FBF8F4', // porcelana
-  ink: '#2B1F19', // café profundo (no lugar do preto)
-  ink2: '#4D3F36',
-  muted: '#85776A',
-  faint: '#B5A797',
-  line: '#E2D7CA', // linha fina de areia
-  lineSoft: '#ECE4DA',
-  fill: '#EFE7DD', // areia clara
-  fill2: '#E7DCCF', // areia
-  press: '#F3ECE3', // fundo da linha ao tocar
-  rose: '#A3835A', // champanhe: só logo, avisos e estrelas
-  ok: { bg: '#E8ECE2', fg: '#4D6A45' },
-  warn: { bg: '#F3E8D5', fg: '#83601F' },
-  info: { bg: '#E6E8EC', fg: '#495870' },
-  bad: { bg: '#F4E3DD', fg: '#9A4030' },
-  neutral: { bg: '#EFE7DD', fg: '#4D3F36' },
-} as const;
+import { Platform } from 'react-native';
 
-/** Famílias. A serifada é carregada no _layout; o texto corrido usa a do sistema. */
+// Tokens do visual "vinho e batom". Cor com função: batom só na ação principal,
+// vinho no bloco mais importante da tela e no que está escolhido, verde e
+// laranja só em situação (pago, falta confirmar).
+
+const LIGHT = {
+  bg: '#FFFFFF',
+  surface: '#FFFFFF',
+  soft: '#FBF1F1', // blocos de apoio
+  ink: '#2A0A14',
+  ink2: '#4E2B36',
+  muted: '#77555E',
+  faint: '#A98A92',
+  line: '#EFDCDE',
+  lineSoft: '#F6E9EA',
+  fill: '#FBF1F1',
+  fill2: '#F3DFE0',
+  press: '#FDF6F6',
+  wine: '#5C0A24',
+  wine2: '#7D1232',
+  onWine: '#FFFFFF',
+  onWine2: '#F2C9CE', // texto de apoio sobre o vinho
+  lip: '#CF1238',
+  onLip: '#FFFFFF',
+  lipText: '#B80F31', // vermelho em letra pequena, com contraste no branco
+  blush: '#FFC9C4',
+  onBlush: '#5C0A24',
+  scrim: 'rgba(42,10,20,0.45)',
+  ok: { bg: '#E3F3EA', fg: '#1D6B46' },
+  warn: { bg: '#FDEED8', fg: '#8A4B00' },
+  info: { bg: '#E9EAF6', fg: '#3D4684' },
+  bad: { bg: '#FBE4E4', fg: '#A3162F' },
+  neutral: { bg: '#FBF1F1', fg: '#4E2B36' },
+};
+
+const DARK: typeof LIGHT = {
+  bg: '#17070C',
+  surface: '#1F0C13',
+  soft: '#28101A',
+  ink: '#FFF1F0',
+  ink2: '#EBD0D4',
+  muted: '#CDA9B1',
+  faint: '#96727B',
+  line: '#43202C',
+  lineSoft: '#331722',
+  fill: '#28101A',
+  fill2: '#43202C',
+  press: '#28101A',
+  wine: '#6B0F2C',
+  wine2: '#8A1A3C',
+  onWine: '#FFFFFF',
+  onWine2: '#F2C9CE',
+  lip: '#D81C44',
+  onLip: '#FFFFFF',
+  lipText: '#FF8B96',
+  blush: '#FFC9C4',
+  onBlush: '#5C0A24',
+  scrim: 'rgba(0,0,0,0.6)',
+  ok: { bg: '#12382A', fg: '#8FDCB4' },
+  warn: { bg: '#432A10', fg: '#FFC987' },
+  info: { bg: '#262A4D', fg: '#BAC2FF' },
+  bad: { bg: '#4A1420', fg: '#FFA3AD' },
+  neutral: { bg: '#28101A', fg: '#EBD0D4' },
+};
+
+export type ThemeChoice = 'claro' | 'escuro' | 'celular';
+const THEME_KEY = 'mimo-tema';
+
+/** O tema só muda na web, onde dá para ler a escolha antes de desenhar a tela. */
+export const canChooseTheme = Platform.OS === 'web' && typeof window !== 'undefined';
+
+/** Páginas que a cliente abre: sempre claras, qualquer que seja o tema da dona. */
+const PUBLIC_PATH = /^\/(agendar|meu-horario|vale)\//;
+
+export function onPublicPage(): boolean {
+  return canChooseTheme && PUBLIC_PATH.test(window.location.pathname);
+}
+
+export function themeChoice(): ThemeChoice {
+  if (!canChooseTheme) return 'claro';
+  try {
+    const v = window.localStorage.getItem(THEME_KEY);
+    return v === 'escuro' || v === 'celular' ? v : 'claro';
+  } catch {
+    return 'claro';
+  }
+}
+
+function startsDark(): boolean {
+  if (!canChooseTheme || onPublicPage()) return false;
+  const c = themeChoice();
+  return c === 'escuro' || (c === 'celular' && !!window.matchMedia?.('(prefers-color-scheme: dark)').matches);
+}
+
+/** Guarda a escolha e recarrega: as cores entram nos estilos na abertura do app. */
+export function chooseTheme(c: ThemeChoice) {
+  if (!canChooseTheme) return;
+  try {
+    window.localStorage.setItem(THEME_KEY, c);
+  } catch {
+    return;
+  }
+  window.location.reload();
+}
+
+export const isDark = startsDark();
+export const C = isDark ? DARK : LIGHT;
+
+if (canChooseTheme && typeof document !== 'undefined') {
+  document.documentElement.style.backgroundColor = C.bg;
+  if (document.body) document.body.style.backgroundColor = C.bg;
+  document.documentElement.style.colorScheme = isDark ? 'dark' : 'light';
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', C.bg);
+}
+
+/** Famílias carregadas no _layout. O texto corrido sai de src/ui/Text.tsx. */
 export const F = {
-  serif: 'BodoniModa_500Medium',
-  serifItalic: 'BodoniModa_500Medium_Italic',
+  title: 'RedHatDisplay_800ExtraBold',
+  title2: 'RedHatDisplay_700Bold',
+  brand: 'RedHatDisplay_900Black',
+  text: 'RedHatText_400Regular',
+  medium: 'RedHatText_500Medium',
+  semi: 'RedHatText_600SemiBold',
+  bold: 'RedHatText_700Bold',
 } as const;
 
-// Cantos discretos nos blocos, pílula só no que se toca.
-export const R = { card: 10, btn: 999, input: 8, pill: 999 } as const;
+export const R = { hero: 22, card: 18, btn: 14, input: 14, pill: 14 } as const;
 
-/** Linha fina: 1 px na web, a mais fina possível no aparelho. */
 export const HAIR = 1;
 
 export const T = {
-  display: { fontFamily: F.serif, fontSize: 32, lineHeight: 38, letterSpacing: -0.3, color: C.ink },
-  title: { fontFamily: F.serif, fontSize: 20, lineHeight: 26, letterSpacing: -0.1, color: C.ink },
-  body: { fontSize: 15, lineHeight: 21, color: C.ink },
-  sub: { fontSize: 13, lineHeight: 19, color: C.muted },
-  label: { fontSize: 13, fontWeight: '500', letterSpacing: 0.1, color: C.ink2 },
+  display: { fontFamily: F.title, fontSize: 30, lineHeight: 35, letterSpacing: -0.7, color: C.ink },
+  title: { fontFamily: F.title, fontSize: 19, lineHeight: 25, letterSpacing: -0.3, color: C.ink },
+  body: { fontSize: 15, lineHeight: 22, color: C.ink },
+  sub: { fontSize: 13.5, lineHeight: 19, color: C.muted },
+  label: { fontSize: 13.5, fontWeight: '600', color: C.ink2 },
 } as const;
 
 export const MAX_W = 560; // na web o app fica numa coluna central
-
-// Espaço extra embaixo das barras com botão na web. Era para o selo do Netlify
-// grátis; no Cloudflare Pages não tem selo, então fica zerado.
-export const WEB_BADGE_SPACE = 0;

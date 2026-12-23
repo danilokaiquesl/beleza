@@ -1,6 +1,6 @@
 import { addDays, weekday } from './dates';
 import { freeSlots } from './slots';
-import type { Block, Cents, DayHours, ISODate, Settings, Weekday } from './types';
+import type { AppointmentStatus, Block, Cents, DayHours, DepositStatus, ISODate, Settings, Weekday } from './types';
 
 // Link público de agendamento: o que o banco devolve (booking_page, em
 // supabase/migrations/0004) e as contas que a página da cliente faz com isso.
@@ -69,6 +69,67 @@ export interface BookingResult {
   owner_name: string;
 }
 
+/** O horário já marcado, como a cliente vê (my_booking, migração 0008). */
+export interface MyBooking {
+  id: string;
+  business: string;
+  owner_name: string;
+  whatsapp: string | null;
+  slug: string | null;
+  timezone: string;
+  client: string;
+  date: ISODate;
+  start_min: number;
+  duration_min: number;
+  place: 'salao' | 'domicilio';
+  travel_min: number;
+  address: string | null;
+  services: string[];
+  total_cents: Cents;
+  deposit_cents: Cents;
+  deposit_status: DepositStatus;
+  pix_key: string | null;
+  refund_notice_hours: number;
+  status: AppointmentStatus;
+  can_change: boolean;
+  /** pedido ou troca que a dona ainda não aceitou: quem confirma é ela */
+  awaits_owner: boolean;
+  /** já passou do prazo para receber o sinal de volta */
+  late_notice: boolean;
+  today: ISODate;
+  earliest_date: ISODate;
+  earliest_min: number;
+  last_date: ISODate;
+  slot_step_min: number;
+  hours: PublicPage['hours'];
+  busy: PublicPage['busy'];
+}
+
+/** O presente, como quem recebeu vê (gift_page, migração 0008). */
+export interface GiftPage {
+  code: string;
+  kind: 'servico' | 'valor';
+  service_name: string | null;
+  service_id: string | null;
+  amount_cents: Cents;
+  balance_cents: Cents;
+  to_name: string;
+  from_name: string;
+  message: string | null;
+  color: 'vinho' | 'batom' | 'noite';
+  expires_at: ISODate;
+  status: 'ativo' | 'cancelado';
+  today: ISODate;
+  business: string;
+  owner_name: string;
+  address: string | null;
+  whatsapp: string | null;
+  slug: string | null;
+}
+
+/** O que as contas de dias e horários livres usam (link ou troca de horário). */
+export type SlotSource = Pick<PublicPage, 'earliest_date' | 'earliest_min' | 'last_date' | 'slot_step_min' | 'hours' | 'busy'>;
+
 /** Domicílio cobrado por km (e com o espaço marcado no mapa)? */
 export function kmTravel(page: PublicPage): (PublicTravel & { base: { lat: number; lng: number } }) | null {
   const t = page.travel;
@@ -82,7 +143,7 @@ export function offersHome(page: PublicPage): boolean {
 }
 
 /** Expediente no formato do app, a partir das linhas do banco. */
-export function pageHours(page: PublicPage): Settings['hours'] {
+export function pageHours(page: Pick<PublicPage, 'hours'>): Settings['hours'] {
   const out: Settings['hours'] = {};
   for (const h of page.hours) {
     const d: DayHours = { openMin: h.open_min, closeMin: h.close_min };
@@ -96,7 +157,7 @@ export function pageHours(page: PublicPage): Settings['hours'] {
 }
 
 /** Dias que aparecem no link: da antecedência mínima até o limite, só dias abertos. */
-export function bookableDays(page: PublicPage): ISODate[] {
+export function bookableDays(page: SlotSource): ISODate[] {
   const hours = pageHours(page);
   const out: ISODate[] = [];
   for (let d = page.earliest_date; d <= page.last_date; d = addDays(d, 1)) {
@@ -106,7 +167,7 @@ export function bookableDays(page: PublicPage): ISODate[] {
 }
 
 /** Horários livres para a cliente, com a mesma regra da agenda da dona. */
-export function publicSlots(page: PublicPage, date: ISODate, durationMin: number, travelMin: number): number[] {
+export function publicSlots(page: SlotSource, date: ISODate, durationMin: number, travelMin: number): number[] {
   if (durationMin <= 0 || date < page.earliest_date || date > page.last_date) return [];
   const blocks: Block[] = page.busy
     .filter((b) => b.date === date)
@@ -182,5 +243,10 @@ const ERRORS: Record<string, string> = {
   local_invalido: 'Escolha onde quer ser atendida.',
   horario_indisponivel: 'Esse horário não está mais disponível. Escolha outro.',
   horario_ocupado: 'Alguém acabou de pegar esse horário. Escolha outro.',
+  horario_nao_encontrado: 'Não encontramos esse horário.',
+  horario_fechado: 'Esse horário não pode mais ser mudado por aqui. Fale com ela pelo WhatsApp.',
+  fora_do_prazo: 'Como o sinal já foi pago e falta pouco tempo, a troca precisa ser combinada com ela pelo WhatsApp.',
+  falta_a_dona: 'Seu pedido já chegou. Quem confirma agora é a profissional.',
+  muitas_trocas: 'Você já trocou esse horário várias vezes hoje. Fale com ela pelo WhatsApp.',
   muitos_pedidos: 'Você já tem pedidos em aberto. Fale com ela pelo WhatsApp.',
 };

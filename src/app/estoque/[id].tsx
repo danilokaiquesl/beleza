@@ -1,12 +1,13 @@
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Platform, Alert, Text, View } from 'react-native';
+import { Platform, Alert, View } from 'react-native';
 
 import { brl, parseBRL } from '@/domain/money';
 import { fmtQty, parseQty, UNIT_SUGGESTIONS, unitCost } from '@/domain/stock';
 import { uid, useMimo } from '@/store/useMimo';
 import { Button, Field, Page, Pill, st, SumLine } from '@/ui/kit';
 import { toast } from '@/ui/Toast';
+import { Text } from '@/ui/Text';
 import { C, T } from '@/ui/theme';
 
 // Cadastro e edição de um material. A quantidade de agora muda por compra,

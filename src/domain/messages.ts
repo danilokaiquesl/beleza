@@ -9,7 +9,7 @@ import type { Appointment, Client, Service, Settings } from './types';
 export type MessageKind = 'confirm' | 'aftercare';
 
 export const DEFAULT_MESSAGES: Record<MessageKind, string> = {
-  confirm: 'Oi, {nome}! Passando pra confirmar seu horário: {data} às {hora} ({servicos}). Posso confirmar? 💕',
+  confirm: 'Oi, {nome}! Seu horário de {servicos} é {data}, às {hora}. Posso confirmar?\n\nSe preferir, confirme ou troque por aqui: {link}',
   aftercare: 'Obrigada pela visita, {nome}! Cuidados:\n{cuidados}',
 };
 
@@ -27,6 +27,7 @@ export const MESSAGE_VARS: { key: string; label: string; only?: MessageKind }[] 
   { key: 'valor', label: 'Valor' },
   { key: 'local', label: 'Local' },
   { key: 'espaco', label: 'Nome do espaço' },
+  { key: 'link', label: 'Link para confirmar', only: 'confirm' },
   { key: 'cuidados', label: 'Cuidados pós', only: 'aftercare' },
 ];
 
@@ -82,6 +83,10 @@ export function buildMessage(
   client: Pick<Client, 'name'>,
   services: Service[],
   settings: Settings,
+  /** página da cliente para este horário; sem ela, a linha do {link} sai do texto */
+  link?: string,
 ): string {
-  return fillTemplate(messageTemplate(settings, kind), messageValues(a, client, services, settings)).trim();
+  let template = messageTemplate(settings, kind);
+  if (!link) template = template.split('\n').filter((l) => !usesVar(l, 'link')).join('\n');
+  return fillTemplate(template, { ...messageValues(a, client, services, settings), link: link ?? '' }).trim();
 }

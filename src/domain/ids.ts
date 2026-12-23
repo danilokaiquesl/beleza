@@ -1,4 +1,16 @@
-import type { Appointment, Block, Client, FixedCost, Service, StockItem, StockMove, Transaction } from './types';
+import type {
+  Appointment,
+  Block,
+  Client,
+  FixedCost,
+  LoyaltyReward,
+  Service,
+  StockItem,
+  StockMove,
+  Transaction,
+  Voucher,
+  VoucherUse,
+} from './types';
 
 // Os ids viram chave primária no Supabase (uuid). Dados antigos do aparelho e o
 // seed usavam ids legíveis ('sv-design', 'ag-xyz'); remapIds troca todos por
@@ -19,6 +31,10 @@ export interface Collections {
   stock: StockItem[];
   blocks: Block[];
   stockMoves: StockMove[];
+  // nasceram com uuid: não precisam de remapIds
+  vouchers: Voucher[];
+  voucherUses: VoucherUse[];
+  loyaltyRewards: LoyaltyReward[];
 }
 
 export function remapIds<T extends Partial<Collections>>(data: T, newId: () => string): T {

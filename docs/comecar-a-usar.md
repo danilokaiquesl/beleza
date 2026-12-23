@@ -30,15 +30,20 @@ Na tela de entrar:
 
 ## 3. O que acontece no primeiro acesso
 
-Ao entrar pela primeira vez, o app cria o negócio dela no banco com os dados
-iniciais de `src/domain/seed.ts`: nome **MIHMAKEUPS**, a tabela de serviços do
-flyer, expediente de terça a sábado com almoço, custos fixos e alguns materiais.
-Junto, o banco cria o link de agendamento a partir do nome do espaço
-(`mihmakeups`; se já existir, `mihmakeups-2`, `-3`...).
+A conta nova começa em branco e o app faz uma pergunta por tela:
+
+1. **Nome do espaço** e primeiro nome (o WhatsApp dela é opcional).
+2. **O que faz** e onde atende.
+3. **Preços**: sugestões para o que ela marcou, que dá para mudar ou desligar.
+4. **Dias e horas** de atendimento, com almoço.
+
+Os passos 3 e 4 têm "Faço depois". No fim, o negócio é criado no banco e o link
+de agendamento sai do nome do espaço (se já existir, ganha `-2`, `-3`...). Quem já
+tinha conta não passa por isso e continua com tudo o que cadastrou.
 
 Depois ela confere e ajusta, tudo pelo avatar no topo (**Ajustes e conta**):
 
-1. **Meu negócio**: nome do espaço, nome dela e chave Pix do sinal.
+1. **Seu espaço**: nome, WhatsApp e chave Pix do sinal.
 2. **Serviços**: preço, tempo, materiais e cuidados pós de cada um.
 3. **Dias e horários**: expediente e almoço por dia.
 4. **Custos fixos** e **Materiais e estoque**.
@@ -60,9 +65,3 @@ nasce com `mihmakeups` e não precisa do passo 2.
 
 Agendamentos e clientes de teste ficam na conta de teste e não passam para a
 dela.
-
-## O que ainda falta para outras profissionais
-
-Os dados iniciais são os da Milena. Antes de abrir o Mimo para outras pessoas é
-preciso um cadastro de primeiro acesso (nome do espaço, tipo de serviço,
-horários) que comece com uma conta em branco ou com modelos por área.

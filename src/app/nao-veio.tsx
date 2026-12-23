@@ -1,6 +1,6 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 
 import { totalCents } from '@/domain/booking';
 import { addDays, dayMonth, formatDateBR, hhmm, longDay, nowMin, today } from '@/domain/dates';
@@ -13,6 +13,7 @@ import { timeRange } from '@/ui/appt';
 import { Button, Empty, Field, Option, Page, Section, Segmented } from '@/ui/kit';
 import { MethodPills, moneyText, NextDays, PastDayField, readPastDay, SlotPills } from '@/ui/pickers';
 import { toast } from '@/ui/Toast';
+import { Text } from '@/ui/Text';
 import { T } from '@/ui/theme';
 
 // O horário não aconteceu: faltou ou remarcou, e às vezes a cliente paga mesmo
