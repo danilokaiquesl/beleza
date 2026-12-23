@@ -38,6 +38,7 @@ export default function MeuLink() {
   const [state, setState] = useState<'loading' | 'ready' | 'missing' | 'error'>('loading');
   const [msg, setMsg] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const [saves, setSaves] = useState(0);
   const [copied, setCopied] = useState(false);
 
   // nova região
@@ -155,6 +156,7 @@ export default function MeuLink() {
         setLink(r.link);
         setZones(r.zones);
       }
+      setSaves((n) => n + 1);
       setMsg('Salvo.');
     } catch (e) {
       setMsg(e instanceof Error ? e.message : String(e));
@@ -202,7 +204,7 @@ export default function MeuLink() {
   const byKm = link.travel_mode === 'km';
 
   return (
-    <Page
+    <Page draft saves={saves}
       footer={
         <View style={{ gap: 8 }}>
           {msg ? <Text style={[T.sub, msg !== 'Salvo.' && { color: C.bad.fg }]}>{msg}</Text> : null}

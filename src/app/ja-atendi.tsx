@@ -86,7 +86,7 @@ export default function JaAtendi() {
   };
 
   return (
-    <Page
+    <Page draft
       footer={
         <>
           {problem ? <Text style={[T.sub, { color: C.bad.fg }]}>{problem}</Text> : null}

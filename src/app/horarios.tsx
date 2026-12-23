@@ -137,7 +137,7 @@ export default function Horarios() {
   }
 
   return (
-    <Page
+    <Page draft
       footer={
         <>
           {problems.length ? (

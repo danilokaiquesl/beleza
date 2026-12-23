@@ -64,7 +64,7 @@ export default function Material() {
   };
 
   return (
-    <Page
+    <Page draft
       footer={
         <>
           <Button label={isNew ? 'Cadastrar material' : 'Salvar'} onPress={save} disabled={!ok} />
