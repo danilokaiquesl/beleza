@@ -1,10 +1,11 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { TextInput } from 'react-native';
+import { TextInput, View } from 'react-native';
 
 import { clientStats, plural } from '@/domain/clients';
 import { dayMonth, today } from '@/domain/dates';
 import { brl } from '@/domain/money';
+import { canImport } from '@/lib/contacts';
 import { useMimo } from '@/store/useMimo';
 import { Avatar, Button, Empty, List, Row, Segmented, TabScreen, st } from '@/ui/kit';
 import { C } from '@/ui/theme';
@@ -35,7 +36,12 @@ export default function Clientes() {
     <TabScreen
       title="Clientes"
       subtitle={plural(clients.filter((c) => c.active).length, 'ativa', 'ativas')}
-      action={<Button small kind="secondary" icon="plus" label="Nova" onPress={() => router.push('/cliente/editar')} />}
+      action={
+        <View style={{ flexDirection: 'row', gap: 8 }}>
+          {canImport ? <Button small kind="secondary" icon="download" label="Importar" onPress={() => router.push('/cliente/importar')} /> : null}
+          <Button small kind="secondary" icon="plus" label="Nova" onPress={() => router.push('/cliente/editar')} />
+        </View>
+      }
     >
       <TextInput
         value={q}

@@ -222,3 +222,19 @@ describe('vale-mimo e sinal de quem desmarcou pelo link', () => {
     expect(outs()).toBe(1);
   });
 });
+
+describe('importar dos contatos', () => {
+  it('cria todas ativas, com id próprio, sem mexer em quem já estava', () => {
+    useMimo.getState().resetDemo();
+    const s = useMimo.getState();
+    s.saveClient({ id: 'antiga', name: 'Ana', phone: '(11) 98888-0001', createdAt: '2026-12-01', active: true });
+    s.addClients([{ name: 'Bia', phone: '(11) 98888-0002' }, { name: 'Caio', phone: '+12065551000' }]);
+    const { clients } = useMimo.getState();
+    expect(clients.map((c) => [c.name, c.phone, c.active])).toEqual([
+      ['Ana', '(11) 98888-0001', true],
+      ['Bia', '(11) 98888-0002', true],
+      ['Caio', '+12065551000', true],
+    ]);
+    expect(new Set(clients.map((c) => c.id)).size).toBe(3);
+  });
+});
