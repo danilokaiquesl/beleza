@@ -155,6 +155,8 @@ export interface Settings {
   ownerName: string;
   hours: Partial<Record<Weekday, DayHours>>; // dia sem entrada = fechado
   slotStepMin: number;
+  /** minutos que o último atendimento pode passar do fechamento (migração 0011; ausente = 0) */
+  overtimeMin?: number;
   depositPercent: number; // sinal opcional, descontado no final
   refundNoticeHours: number; // desmarcou com essa antecedência: devolve o sinal
   pixKey?: string;

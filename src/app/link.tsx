@@ -8,6 +8,7 @@ import { formatKm, kmFeeCents, kmTravelMin } from '@/domain/travel';
 import { kmAvailable, loadLink, publicLinkUrl, saveLink, type LinkSettings, type Zone } from '@/lib/booking';
 import { geocodeText } from '@/lib/geo';
 import { supabaseConfigured } from '@/lib/supabase';
+import { useMimo } from '@/store/useMimo';
 import { usePrefs } from '@/store/usePrefs';
 import { syncNow, useAccount } from '@/sync/engine';
 import { Button, Card, Field, IconBox, List, Pill, Row, Section, Segmented, Page, st } from '@/ui/kit';
@@ -33,6 +34,7 @@ const MAX_KM = [10, 20, 30, 50];
 
 export default function MeuLink() {
   const session = useAccount((a) => a.session);
+  const whatsapp = useMimo((s) => s.settings.whatsapp);
   const [link, setLink] = useState<LinkSettings | null>(null);
   const [zones, setZones] = useState<Zone[]>([]);
   const [state, setState] = useState<'loading' | 'ready' | 'missing' | 'error'>('loading');
@@ -290,6 +292,27 @@ export default function MeuLink() {
           </Card>
           <Text style={T.sub}>Os dias e horários abertos são os mesmos da sua agenda, com almoço e bloqueios.</Text>
         </Section>
+
+        {link.accept_special !== null ? (
+          <Section title="Horário especial">
+            <Segmented<'nao' | 'sim'>
+              value={link.accept_special ? 'sim' : 'nao'}
+              onChange={(v) => set({ accept_special: v === 'sim' })}
+              options={[
+                { value: 'nao', label: 'Não mostrar' },
+                { value: 'sim', label: 'Mostrar no link' },
+              ]}
+            />
+            <Text style={T.sub}>
+              {link.accept_special
+                ? 'A cliente pode sugerir um dia e uma hora fora da sua agenda. O pedido aparece no Hoje sem ocupar horário, e vocês combinam pelo WhatsApp.'
+                : 'A cliente só vê os horários livres da sua agenda.'}
+            </Text>
+            {link.accept_special && !whatsapp ? (
+              <Text style={T.sub}>Dica: coloque seu WhatsApp em Ajustes para a cliente também poder chamar você depois de pedir.</Text>
+            ) : null}
+          </Section>
+        ) : null}
 
         <Section title="Atendimento em casa">
           <Segmented<'nao' | 'sim'>

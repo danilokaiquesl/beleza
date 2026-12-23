@@ -17,6 +17,7 @@ const PARENT: Record<string, TabName> = {
   atendimento: 'agenda',
   'novo-horario': 'agenda',
   'ja-atendi': 'agenda',
+  pedido: 'agenda',
   acertar: 'agenda',
   'nao-veio': 'agenda',
   cliente: 'clientes',

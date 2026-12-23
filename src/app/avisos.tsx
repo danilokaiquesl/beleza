@@ -12,7 +12,7 @@ import type { IconName } from '@/ui/svgData';
 import { Text } from '@/ui/Text';
 import { C, T } from '@/ui/theme';
 
-const ICON: Record<Notice['kind'], IconName> = { pedido: 'cal', confirmou: 'check', remarcou: 'clock', desmarcou: 'ban' };
+const ICON: Record<Notice['kind'], IconName> = { pedido: 'cal', confirmou: 'check', remarcou: 'clock', desmarcou: 'ban', especial: 'spark' };
 
 export default function Avisos() {
   const items = useNotices((s) => s.items);
@@ -60,7 +60,13 @@ export default function Avisos() {
                     left={<IconBox name={ICON[n.kind]} />}
                     title={`${noticeTitle(n)}${fresh.has(n.id) ? ' · novo' : ''}`}
                     sub={`${noticeText(n)}\n${day === today() ? `Hoje, ${at}` : `${dayMonth(day)}, ${at}`}`}
-                    onPress={n.appointment_id ? () => router.push(`/atendimento/${n.appointment_id}`) : undefined}
+                    onPress={
+                      n.appointment_id
+                        ? () => router.push(`/atendimento/${n.appointment_id}`)
+                        : n.special_request_id
+                          ? () => router.push(`/pedido/${n.special_request_id}`)
+                          : undefined
+                    }
                   />
                 );
               })}

@@ -10,6 +10,7 @@ import { isUntouchedSeed } from '@/domain/seed';
 import type { ISODate } from '@/domain/types';
 import { finishOAuth } from '@/lib/auth';
 import { useNotices } from '@/lib/notices';
+import { useSpecials } from '@/lib/special';
 import { supabase } from '@/lib/supabase';
 import { freshData, useMimo } from '@/store/useMimo';
 
@@ -152,6 +153,7 @@ async function cycle(pull: boolean) {
       if (useMimo.getState() === before) await applyRemote(meta!, raw);
       else again = true;
       useNotices.getState().load();
+      useSpecials.getState().load();
     }
     set({ status: 'idle', lastSyncAt: Date.now() });
   } catch (e) {
@@ -237,6 +239,7 @@ async function onSignedIn(session: Session) {
         const m = { userId, businessId: existing, snapshot: {} };
         await applyRemote(m, await fetchAll());
         useNotices.getState().load();
+        useSpecials.getState().load();
       } else {
         // primeira vez. Se o aparelho tinha dados de outra conta (ou só o começo
         // antigo do app, sem nada registrado), começa em branco.
@@ -273,6 +276,7 @@ function onSignedOut() {
   if (timer) clearTimeout(timer);
   set({ status: 'off', lastSyncAt: undefined, error: undefined, known: false, extras: false });
   useNotices.getState().clear();
+  useSpecials.getState().clear();
 }
 
 /** Sair: envia o que falta, apaga os dados deste aparelho e desloga. */

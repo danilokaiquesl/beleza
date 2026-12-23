@@ -5,8 +5,9 @@ import { TextInput, View } from 'react-native';
 import { hhmm } from '@/domain/dates';
 import { DAY_NAMES, parseTime, WEEK_ORDER, weekProblems } from '@/domain/hours';
 import type { DayHours, Settings, Weekday } from '@/domain/types';
+import { supabaseConfigured } from '@/lib/supabase';
 import { useMimo } from '@/store/useMimo';
-import { Button, Card, List, Page, Segmented, st, Toggle } from '@/ui/kit';
+import { Button, Card, Field, List, Page, Pill, Segmented, st, Toggle } from '@/ui/kit';
 import { toast } from '@/ui/Toast';
 import { Text } from '@/ui/Text';
 import { C, T } from '@/ui/theme';
@@ -22,6 +23,10 @@ interface DayDraft {
   ls: string;
   le: string;
 }
+
+/** Minutos que o último atendimento pode passar do fechamento. */
+const OVERTIME = [0, 15, 30, 45, 60];
+const MAX_OVERTIME = 180;
 
 type LunchMode = 'same' | 'per';
 
@@ -93,6 +98,10 @@ export default function Horarios() {
   const [lunchOn, setLunchOn] = useState(init.lunchOn);
   const [mode, setMode] = useState<LunchMode>(init.mode);
   const [same, setSame] = useState(init.same);
+  // o banco sem a migração 0011 não conhece a tolerância: a opção espera ela chegar
+  const canOvertime = !supabaseConfigured || settings.overtimeMin != null;
+  const [overtime, setOvertime] = useState(settings.overtimeMin ?? 0);
+  const [otherText, setOtherText] = useState(OVERTIME.includes(overtime) ? '' : String(overtime));
   const [problems, setProblems] = useState<string[]>([]);
 
   const patch = (wd: Weekday, p: Partial<DayDraft>) => setDays((d) => ({ ...d, [wd]: { ...d[wd], ...p } }));
@@ -123,6 +132,9 @@ export default function Horarios() {
       }
       hours[wd] = h;
     }
+    if (canOvertime && otherText && !(/^\d+$/.test(otherText) && overtime <= MAX_OVERTIME)) {
+      errors.push(`Tolerância: use minutos, até ${MAX_OVERTIME}`);
+    }
     return { hours, errors: [...errors, ...weekProblems(hours)] };
   }
 
@@ -130,7 +142,7 @@ export default function Horarios() {
     const { hours, errors } = build();
     setProblems(errors);
     if (errors.length) return;
-    updateSettings({ hours });
+    updateSettings({ hours, ...(canOvertime && { overtimeMin: overtime }) });
     toast('Horários salvos');
     if (router.canGoBack()) router.back();
     else router.replace('/ajustes');
@@ -243,6 +255,36 @@ export default function Horarios() {
             </>
           ) : null}
         </View>
+
+        {canOvertime ? (
+          <View style={{ gap: 12 }}>
+            <View>
+              <Text style={[T.title, { fontSize: 16 }]}>Tolerância no fim do dia</Text>
+              <Text style={T.sub}>Quanto o último atendimento pode passar do horário de fechar.</Text>
+            </View>
+            <View style={st.wrap}>
+              {OVERTIME.map((m) => (
+                <Pill key={m} label={m ? `${m} min` : 'Sem'} selected={!otherText && overtime === m} onPress={() => { setOvertime(m); setOtherText(''); }} />
+              ))}
+            </View>
+            <Field
+              label="Outro (minutos)"
+              value={otherText}
+              onChangeText={(t) => {
+                setOtherText(t.trim());
+                setOvertime(Number(t.trim()) || 0);
+              }}
+              placeholder="Ex.: 20"
+              keyboardType="number-pad"
+              maxLength={3}
+            />
+            <Text style={T.sub}>
+              {overtime > 0
+                ? `Faltando 30 min para fechar, ainda cabe um serviço de até ${30 + overtime} min. Vale na agenda e no link, sem mexer no almoço, nos bloqueios nem em outras clientes.`
+                : 'Todo atendimento termina até a hora de fechar.'}
+            </Text>
+          </View>
+        ) : null}
 
         <Text style={T.sub}>Atendimentos já marcados não mudam. Mudar o horário só vale para os próximos agendamentos.</Text>
       </View>

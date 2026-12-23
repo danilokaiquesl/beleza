@@ -11,7 +11,9 @@ import { supabase } from './supabase';
 export interface Notice {
   id: string;
   appointment_id: string | null;
-  kind: 'pedido' | 'confirmou' | 'remarcou' | 'desmarcou';
+  kind: 'pedido' | 'confirmou' | 'remarcou' | 'desmarcou' | 'especial';
+  /** pedido de horário especial (migração 0010) */
+  special_request_id?: string | null;
   client_name: string;
   date: ISODate;
   start_min: number;
@@ -32,15 +34,13 @@ interface NoticesState {
   clear: () => void;
 }
 
-const COLS = 'id, appointment_id, kind, client_name, date, start_min, old_date, old_start_min, created_at, read_at';
-
 export const useNotices = create<NoticesState>()((set, get) => ({
   items: [],
   fresh: [],
   loaded: false,
   load: async () => {
     if (!supabase) return;
-    const { data, error } = await supabase.from('client_notices').select(COLS).order('created_at', { ascending: false }).limit(60);
+    const { data, error } = await supabase.from('client_notices').select('*').order('created_at', { ascending: false }).limit(60);
     if (error || !data) return; // sem internet ou sem a migração: tenta na próxima
     const items = data as Notice[];
     const { loaded, items: before } = get();
@@ -65,6 +65,7 @@ export function noticeTitle(n: Notice): string {
     confirmou: `${who} confirmou`,
     remarcou: `${who} trocou o horário`,
     desmarcou: `${who} desmarcou`,
+    especial: `${who} sugeriu um horário especial`,
   }[n.kind];
 }
 

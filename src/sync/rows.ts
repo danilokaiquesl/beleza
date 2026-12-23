@@ -83,6 +83,8 @@ export function toSnapshot(data: AppData, businessId: string, ownerId: string): 
         owner_name: s.ownerName,
         pix_key: n(s.pixKey),
         slot_step_min: s.slotStepMin,
+        // sem a migração 0011 a coluna não existe: só vai depois de ter vindo do banco
+        ...(s.overtimeMin != null && { overtime_min: s.overtimeMin }),
         deposit_percent: s.depositPercent,
         refund_notice_hours: s.refundNoticeHours,
         auto_stock: s.autoStock !== false,
@@ -310,6 +312,7 @@ export function fromRows(raw: Record<string, Row[]>, fallback: Settings, local: 
         pixKey: str(biz.pix_key),
         hours,
         slotStepMin: num(biz.slot_step_min),
+        ...(biz.overtime_min != null && { overtimeMin: num(biz.overtime_min) }),
         depositPercent: num(biz.deposit_percent),
         refundNoticeHours: num(biz.refund_notice_hours),
         autoStock: biz.auto_stock == null ? true : Boolean(biz.auto_stock),

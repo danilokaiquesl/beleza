@@ -40,6 +40,8 @@ export interface PublicPage {
   earliest_min: number;
   last_date: ISODate;
   slot_step_min: number;
+  /** tolerância no fechamento. Ausente em bancos sem a migração 0011 (= 0) */
+  overtime_min?: number;
   deposit_percent: number;
   refund_notice_hours: number;
   home_service: boolean;
@@ -101,6 +103,7 @@ export interface MyBooking {
   earliest_min: number;
   last_date: ISODate;
   slot_step_min: number;
+  overtime_min?: number;
   hours: PublicPage['hours'];
   busy: PublicPage['busy'];
 }
@@ -128,7 +131,7 @@ export interface GiftPage {
 }
 
 /** O que as contas de dias e horários livres usam (link ou troca de horário). */
-export type SlotSource = Pick<PublicPage, 'earliest_date' | 'earliest_min' | 'last_date' | 'slot_step_min' | 'hours' | 'busy'>;
+export type SlotSource = Pick<PublicPage, 'earliest_date' | 'earliest_min' | 'last_date' | 'slot_step_min' | 'overtime_min' | 'hours' | 'busy'>;
 
 /** Domicílio cobrado por km (e com o espaço marcado no mapa)? */
 export function kmTravel(page: PublicPage): (PublicTravel & { base: { lat: number; lng: number } }) | null {
@@ -177,7 +180,7 @@ export function publicSlots(page: SlotSource, date: ISODate, durationMin: number
     durationMin,
     place: travelMin > 0 ? 'domicilio' : 'salao',
     travelMin,
-    settings: { hours: pageHours(page), slotStepMin: page.slot_step_min },
+    settings: { hours: pageHours(page), slotStepMin: page.slot_step_min, overtimeMin: page.overtime_min },
     appointments: [],
     blocks,
     notBeforeMin: date === page.earliest_date ? page.earliest_min : undefined,
@@ -247,6 +250,8 @@ const ERRORS: Record<string, string> = {
   horario_fechado: 'Esse horário não pode mais ser mudado por aqui. Fale com ela pelo WhatsApp.',
   fora_do_prazo: 'Como o sinal já foi pago e falta pouco tempo, a troca precisa ser combinada com ela pelo WhatsApp.',
   falta_a_dona: 'Seu pedido já chegou. Quem confirma agora é a profissional.',
+  especial_fechado: 'Os pedidos de horário especial não estão abertos agora.',
+  sugestao_invalida: 'Escolha um dia e uma hora que ainda vão chegar, em até um ano.',
   muitas_trocas: 'Você já trocou esse horário várias vezes hoje. Fale com ela pelo WhatsApp.',
   muitos_pedidos: 'Você já tem pedidos em aberto. Fale com ela pelo WhatsApp.',
 };

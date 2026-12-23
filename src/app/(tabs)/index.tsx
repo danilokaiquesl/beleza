@@ -8,7 +8,9 @@ import { buildMessage } from '@/domain/messages';
 import { brl } from '@/domain/money';
 import { dueNow, needsOutcome } from '@/domain/outcome';
 import { freeSlots } from '@/domain/slots';
+import { requestServices } from '@/domain/special';
 import type { Appointment } from '@/domain/types';
+import { useSpecials } from '@/lib/special';
 import { useMimo } from '@/store/useMimo';
 import { byTime, DEPOSIT, serviceNames, statusOf } from '@/ui/appt';
 import { FirstSteps } from '@/ui/FirstSteps';
@@ -40,6 +42,8 @@ export default function Hoje() {
   const name = (id: string) => clients.find((c) => c.id === id)?.name ?? 'Cliente';
   // pedidos que chegaram pelo link e ainda não foram confirmados
   const requests = appointments.filter((a) => a.source === 'link' && a.status === 'agendado' && a.date >= day).sort(byTime);
+  // sugestões de horário fora da agenda, ainda a combinar
+  const specials = useSpecials((x) => x.items).filter((r) => r.status === 'aberto' && r.date >= day);
   // horários que já passaram e ela ainda não contou como foram (mais recentes primeiro)
   const pending = appointments.filter((a) => needsOutcome(a, day, now)).sort(byTime).reverse();
   const free = freeSlots({ date: day, durationMin: 30, place: 'salao', travelMin: 0, settings, appointments, blocks, notBeforeMin: now });
@@ -83,6 +87,23 @@ export default function Hoje() {
                 title={name(a.clientId)}
                 sub={`${a.date === day ? 'hoje' : dayMonth(a.date)} às ${hhmm(a.startMin)} · ${serviceNames(a, services)}${a.place === 'domicilio' ? ' · domicílio' : ''}${a.depositCents > 0 ? ` · ${DEPOSIT[a.depositStatus].toLowerCase()}` : ''}`}
                 onPress={() => router.push(`/atendimento/${a.id}`)}
+              />
+            ))}
+          </List>
+        </Section>
+      ) : null}
+
+      {specials.length ? (
+        <Section title="Horário especial, a combinar">
+          <List>
+            {specials.map((r, i) => (
+              <Row
+                key={r.id}
+                first={i === 0}
+                left={<Avatar name={r.client_name} />}
+                title={r.client_name}
+                sub={`${r.date === day ? 'hoje' : dayMonth(r.date)} às ${hhmm(r.start_min)} · ${requestServices(r, services)}${r.place === 'domicilio' ? ' · domicílio' : ''}`}
+                onPress={() => router.push(`/pedido/${r.id}`)}
               />
             ))}
           </List>

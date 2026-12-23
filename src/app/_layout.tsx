@@ -93,6 +93,7 @@ export default function RootLayout() {
           <Stack.Screen name="acertar" options={{ title: 'Como foi', presentation: 'modal' }} />
           <Stack.Screen name="nao-veio" options={{ title: 'Não veio ou remarcou', presentation: 'modal' }} />
           <Stack.Screen name="atendimento/[id]" options={{ title: 'Atendimento' }} />
+          <Stack.Screen name="pedido/[id]" options={{ title: 'Horário especial' }} />
           <Stack.Screen name="painel" options={{ headerShown: false, title: 'Painel de atendimento' }} />
           <Stack.Screen name="painel-link" options={{ title: 'Painel de atendimento' }} />
           <Stack.Screen name="cliente/[id]" options={{ title: 'Cliente' }} />
