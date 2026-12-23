@@ -81,7 +81,7 @@ function Bell() {
 }
 
 /** Tela de aba: cabeçalho com o logo + nome do espaço, sino e avatar. */
-export function TabScreen({ title, subtitle, children, action }: { title: string; subtitle?: string; children: ReactNode; action?: ReactNode }) {
+export function TabScreen({ title, subtitle, children, action, avatarRef }: { title: string; subtitle?: string; children: ReactNode; action?: ReactNode; avatarRef?: React.Ref<React.ComponentRef<typeof View>> }) {
   const name = useMimo((s) => s.settings.businessName);
   const owner = useMimo((s) => s.settings.ownerName);
   return (
@@ -93,7 +93,7 @@ export function TabScreen({ title, subtitle, children, action }: { title: string
             <Text style={st.brandSpace} numberOfLines={1}>{name}</Text>
           </Pressable>
           <Bell />
-          <Pressable accessibilityRole="button" accessibilityLabel="Ajustes e conta" onPress={() => router.push('/ajustes')} hitSlop={6} style={({ pressed }) => [st.avatar, pressed && { opacity: 0.8 }]}>
+          <Pressable ref={avatarRef} accessibilityRole="button" accessibilityLabel="Ajustes e conta" onPress={() => router.push('/ajustes')} hitSlop={6} style={({ pressed }) => [st.avatar, pressed && { opacity: 0.8 }]}>
             <Text style={st.avatarT}>{owner.slice(0, 1).toUpperCase()}</Text>
           </Pressable>
         </View>

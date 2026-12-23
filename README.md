@@ -11,6 +11,9 @@ Expo Router. Banco: Supabase (Postgres) — esquema em `supabase/migrations`.
 - **Primeiros passos**: conta nova começa em branco e responde uma coisa por
   tela (nome do espaço, o que faz e onde, preços sugeridos, dias e horas); no
   fim, o link já está no ar.
+- **Tour**: depois dos primeiros passos, sete paradas mostram onde fica cada
+  função, com a tela de verdade atrás. Quem já tinha conta recebe o convite no
+  Hoje, e dá para rever em Ajustes (`src/domain/tour.ts`, `src/ui/Tour.tsx`).
 - **Hoje**: a próxima cliente, quanto falta receber, pedidos do link e **quem
   chamar hoje** (clientes que passaram do ritmo de volta, com
   mensagem pronta no WhatsApp).

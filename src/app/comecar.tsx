@@ -12,7 +12,7 @@ import type { DayHours, Service, Weekday, WorksAt } from '@/domain/types';
 import { loadLink, publicLinkUrl } from '@/lib/booking';
 import { supabaseConfigured } from '@/lib/supabase';
 import { uid, useMimo } from '@/store/useMimo';
-import { usePrefs, useWelcome } from '@/store/usePrefs';
+import { usePrefs, useTour, useWelcome } from '@/store/usePrefs';
 import { signOutAndClear, syncNow, useAccount } from '@/sync/engine';
 import { EyeLogo, Icon, Wordmark } from '@/ui/Icon';
 import { Appear, Button, Field, Pill, st, Toggle } from '@/ui/kit';
@@ -58,7 +58,16 @@ export default function Comecar() {
   const [ls, setLs] = useState('12:00');
   const [le, setLe] = useState('13:00');
 
-  if (open) return <Ready onDone={() => setOpen(false)} />;
+  if (open) {
+    return (
+      <Ready
+        onDone={() => {
+          setOpen(false);
+          useTour.getState().go(0); // conta nova: o tour começa junto com o primeiro Hoje
+        }}
+      />
+    );
+  }
 
   const hours: DayHours = {
     openMin: parseTime(from) ?? -1,
