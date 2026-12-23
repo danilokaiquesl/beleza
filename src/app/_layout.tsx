@@ -95,6 +95,7 @@ export default function RootLayout() {
           <Stack.Screen name="atendimento/[id]" options={{ title: 'Atendimento' }} />
           <Stack.Screen name="cliente/[id]" options={{ title: 'Cliente' }} />
           <Stack.Screen name="cliente/editar" options={{ title: 'Cliente', presentation: 'modal' }} />
+          <Stack.Screen name="cliente/importar" options={{ title: 'Importar contatos' }} />
           <Stack.Screen name="servicos/index" options={{ title: 'Serviços' }} />
           <Stack.Screen name="servicos/[id]" options={{ title: 'Serviço', presentation: 'modal' }} />
           <Stack.Screen name="lancamento" options={{ title: 'Novo lançamento', presentation: 'modal' }} />

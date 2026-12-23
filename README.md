@@ -27,7 +27,9 @@ Expo Router. Banco: Supabase (Postgres) — esquema em `supabase/migrations`.
   entra no caixa como "horário perdido" ou vira sinal do próximo horário.
 - **Clientes**: cadastro, busca, ordem por quem mais gastou, ficha com LTV,
   ticket médio, ritmo de volta e histórico. **Clientes nunca são apagadas**,
-  só inativadas.
+  só inativadas. **Importar dos contatos**: ela escolhe quem vira cliente (no
+  Chrome do Android abre a lista do celular; no iPhone e em outros navegadores,
+  por um arquivo de contatos `.vcf`, lido só no aparelho).
 - **Financeiro**: entradas e saídas do mês, fechamento por categoria, contas
   fixas do mês (DAS do MEI entra aqui como custo fixo), lançamento manual e
   **relatório do mês** (quem voltou, quem faltou, quem marcou sozinha).
