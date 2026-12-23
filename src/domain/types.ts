@@ -15,7 +15,7 @@ export interface MaterialUse {
 export interface Service {
   id: ID;
   name: string;
-  category: 'sobrancelha' | 'maquiagem' | 'depilacao' | 'spa' | 'curso' | 'outro';
+  category: 'sobrancelha' | 'maquiagem' | 'unhas' | 'cabelo' | 'cilios' | 'depilacao' | 'spa' | 'curso' | 'outro';
   priceCents: Cents;
   durationMin: number;
   materials: MaterialUse[];
@@ -164,4 +164,57 @@ export interface Settings {
   msgConfirm?: string;
   /** modelo da mensagem de pós-atendimento (vazio: texto padrão) */
   msgAftercare?: string;
+
+  // Tabela business_extras (migração 0008)
+  /** WhatsApp do espaço, para a cliente falar com ela pelas páginas públicas */
+  whatsapp?: string;
+  worksAt?: WorksAt;
+  /** cartão fidelidade: um selo por visita concluída a partir de `loyaltySince` */
+  loyaltyOn?: boolean;
+  loyaltyGoal?: number;
+  loyaltyReward?: string;
+  loyaltySince?: ISODate;
+  /** validade sugerida do Vale-mimo, em meses */
+  voucherMonths?: number;
+}
+
+export type WorksAt = 'espaco' | 'domicilio' | 'ambos';
+
+/** Vale-mimo: presente pago agora e usado depois, em um serviço ou em um valor. */
+export interface Voucher {
+  id: ID;
+  /** código curto que a pessoa fala ou mostra, ex.: MIMO-7K2F */
+  code: string;
+  kind: 'servico' | 'valor';
+  serviceId?: ID;
+  /** nome do serviço na hora da venda (o serviço pode mudar depois) */
+  serviceName?: string;
+  amountCents: Cents;
+  toName: string;
+  fromName: string;
+  message?: string;
+  color: 'vinho' | 'batom' | 'noite';
+  soldAt: ISODate;
+  expiresAt: ISODate;
+  method: PayMethod;
+  status: 'ativo' | 'cancelado';
+}
+
+/** Cada vez que um vale paga (parte de) um atendimento. */
+export interface VoucherUse {
+  id: ID;
+  voucherId: ID;
+  appointmentId?: ID;
+  date: ISODate;
+  amountCents: Cents;
+}
+
+/** Prêmio do cartão fidelidade já entregue. */
+export interface LoyaltyReward {
+  id: ID;
+  clientId: ID;
+  date: ISODate;
+  /** quantos selos o prêmio gastou (a meta daquele dia) */
+  stamps: number;
+  reward: string;
 }

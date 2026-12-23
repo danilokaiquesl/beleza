@@ -1,41 +1,47 @@
 import { useEffect, useState } from 'react';
+import { View } from 'react-native';
 import { SvgXml } from 'react-native-svg';
 
-import { EYE_OPEN, EYE_SHUT, ICONS, type IconName } from './svgData';
-import { C } from './theme';
+import { useReducedMotion } from './motion';
+import { EYE_BOX, EYE_OPEN, EYE_SHUT, ICONS, type IconName } from './svgData';
+import { Text } from './Text';
+import { C, F } from './theme';
 
-export function Icon({ name, size = 22, color = C.ink, stroke = 1.7 }: { name: IconName; size?: number; color?: string; stroke?: number }) {
+export function Icon({ name, size = 22, color = C.ink, stroke = 1.8 }: { name: IconName; size?: number; color?: string; stroke?: number }) {
   const xml = `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${stroke}" stroke-linecap="round" stroke-linejoin="round">${ICONS[name]}</svg>`;
   return <SvgXml xml={xml} width={size} height={size} color={color} />;
 }
 
-/** Logo do Mimo: olho com sobrancelha e cílios longos com rímel, que pisca ao abrir a tela. */
-export function EyeLogo({
-  width = 36,
-  color = C.ink,
-  blink = true,
-  blinkAt = 350,
-  shutFor = 170,
-}: {
-  width?: number;
-  color?: string;
-  blink?: boolean;
-  /** quando a piscada começa, em ms depois de aparecer */
-  blinkAt?: number;
-  /** quanto tempo o olho fica fechado, em ms */
-  shutFor?: number;
-}) {
-  const [shut, setShut] = useState(false);
+/** O desenho do olho, sem animação. */
+export function Eye({ width = 36, color = C.lip, open }: { width?: number; color?: string; open?: boolean }) {
+  const height = Math.round((width * 54) / 62);
+  const xml = `<svg width="${width}" height="${height}" viewBox="${EYE_BOX}" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">${open ? EYE_OPEN : EYE_SHUT}</svg>`;
+  return <SvgXml xml={xml} width={width} height={height} color={color} />;
+}
+
+/** Logo do Mimo. Com `blink`, abre o olho por um instante e volta à piscada. */
+export function EyeLogo({ width = 36, color = C.lip, blink = true }: { width?: number; color?: string; blink?: boolean }) {
+  const [open, setOpen] = useState(false);
+  const still = useReducedMotion();
   useEffect(() => {
-    if (!blink) return;
-    const t1 = setTimeout(() => setShut(true), blinkAt);
-    const t2 = setTimeout(() => setShut(false), blinkAt + shutFor);
+    if (!blink || still) return;
+    const t1 = setTimeout(() => setOpen(true), 350);
+    const t2 = setTimeout(() => setOpen(false), 650);
     return () => {
       clearTimeout(t1);
       clearTimeout(t2);
     };
-  }, [blink, blinkAt, shutFor]);
-  const height = Math.round((width * 54) / 66);
-  const xml = `<svg width="${width}" height="${height}" viewBox="0 -9 66 54" fill="currentColor">${shut ? EYE_SHUT : EYE_OPEN}</svg>`;
-  return <SvgXml xml={xml} width={width} height={height} color={color} />;
+  }, [blink, still]);
+  return <Eye width={width} color={color} open={open} />;
+}
+
+/** Olho + "mimo" lado a lado. */
+export function Wordmark({ width = 30, color = C.lip, ink = C.ink, blink = false }: { width?: number; color?: string; ink?: string; blink?: boolean }) {
+  const size = Math.round(width * 0.86);
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: Math.round(width * 0.22) }}>
+      <EyeLogo width={width} color={color} blink={blink} />
+      <Text style={{ fontFamily: F.brand, fontSize: size, lineHeight: Math.round(size * 1.15), letterSpacing: -0.05 * size, color: ink }}>mimo</Text>
+    </View>
+  );
 }

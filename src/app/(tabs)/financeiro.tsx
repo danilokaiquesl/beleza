@@ -1,13 +1,15 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Alert, Platform, Text, View } from 'react-native';
+import { Alert, Platform, View } from 'react-native';
 
 import { addMonths, dayMonth, monthKey, monthName, today } from '@/domain/dates';
 import { fixedCostsTotal, monthSummary, unpaidFixedCosts } from '@/domain/finance';
+import { vouchersToServe } from '@/domain/vouchers';
 import { brl } from '@/domain/money';
 import { useMimo } from '@/store/useMimo';
-import { Button, Card, Empty, IconBox, Kpis, List, Row, Section, SumLine, TabScreen } from '@/ui/kit';
-import { T } from '@/ui/theme';
+import { Button, Card, Empty, Hero, IconBox, List, Row, Section, SumLine, TabScreen } from '@/ui/kit';
+import { Text } from '@/ui/Text';
+import { C, F, T } from '@/ui/theme';
 
 function confirmRemove(onYes: () => void) {
   if (Platform.OS === 'web') {
@@ -21,8 +23,9 @@ function confirmRemove(onYes: () => void) {
 }
 
 export default function Financeiro() {
-  const { transactions, fixedCosts, removeTransaction } = useMimo();
+  const { transactions, fixedCosts, vouchers, voucherUses, removeTransaction } = useMimo();
   const [month, setMonth] = useState(monthKey(today()));
+  const toServe = vouchersToServe(vouchers, voucherUses, today());
   const sum = monthSummary(transactions, month);
   const list = transactions.filter((t) => monthKey(t.date) === month).sort((a, b) => b.date.localeCompare(a.date));
   const unpaid = month === monthKey(today()) ? unpaidFixedCosts(fixedCosts, transactions, month) : [];
@@ -31,20 +34,34 @@ export default function Financeiro() {
     <TabScreen
       title="Financeiro"
       subtitle={monthName(month)}
-      action={<Button small icon="plus" label="Lançar" onPress={() => router.push('/lancamento')} />}
+      action={<Button small kind="secondary" icon="plus" label="Lançar" onPress={() => router.push('/lancamento')} />}
     >
       <View style={{ flexDirection: 'row', gap: 8 }}>
-        <Button small kind="ghost" label="‹ Anterior" onPress={() => setMonth(addMonths(month, -1))} />
-        <Button small kind="ghost" label="Próximo ›" onPress={() => setMonth(addMonths(month, 1))} />
+        <Button small kind="ghost" label="Mês anterior" onPress={() => setMonth(addMonths(month, -1))} />
+        <Button small kind="ghost" label="Próximo mês" onPress={() => setMonth(addMonths(month, 1))} />
       </View>
 
-      <Kpis
-        items={[
-          { label: 'entrou', value: brl(sum.inCents) },
-          { label: 'saiu', value: brl(sum.outCents) },
-          { label: 'lucro', value: brl(sum.profitCents) },
-        ]}
-      />
+      <Hero style={{ gap: 14 }}>
+        <View>
+          <Text style={{ fontSize: 14, fontWeight: '600', color: C.onWine2 }}>{sum.profitCents < 0 ? 'Prejuízo do mês' : 'Lucro do mês'}</Text>
+          <Text style={{ fontFamily: F.title, fontSize: 36, lineHeight: 42, letterSpacing: -1, color: C.onWine }}>{brl(sum.profitCents)}</Text>
+        </View>
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 12 }}>
+          <Text style={{ fontSize: 14.5, fontWeight: '600', color: C.onWine }}>Entrou {brl(sum.inCents)}</Text>
+          <Text style={{ fontSize: 14.5, fontWeight: '600', color: C.onWine }}>Saiu {brl(sum.outCents)}</Text>
+        </View>
+      </Hero>
+
+      <List>
+        <Row first left={<IconBox name="chart" />} title="Relatório do mês" sub="Quem voltou, quem faltou e quem marcou sozinha" onPress={() => router.push('/relatorio')} />
+        <Row
+          left={<IconBox name="gift" />}
+          title="Vale-mimo"
+          sub={toServe > 0 ? 'Vendidos e ainda por atender' : 'Venda um presente e receba agora'}
+          value={toServe > 0 ? brl(toServe) : undefined}
+          onPress={() => router.push('/vales')}
+        />
+      </List>
 
       {unpaid.length > 0 ? (
         <Section title="Contas do mês" link="Custos fixos" onLink={() => router.push('/custos')}>

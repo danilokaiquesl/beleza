@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
 import { dayMonth, monthKey, today } from '@/domain/dates';
 import { brl, parseBRL } from '@/domain/money';
@@ -17,6 +17,7 @@ import {
 import type { StockItem, StockMove } from '@/domain/types';
 import { useMimo } from '@/store/useMimo';
 import { Button, Card, Empty, Field, IconBox, Kpis, List, Page, Pill, Row, Segmented, Sheet, st, Status, SumLine, Toggle } from '@/ui/kit';
+import { Text } from '@/ui/Text';
 import { C, F, T } from '@/ui/theme';
 
 type Tab = 'materiais' | 'baixas' | 'compras';
@@ -58,7 +59,7 @@ function AdjustSheet({ items, initialId, onClose }: { items: StockItem[]; initia
       <Card style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12 }}>
         <Button kind="secondary" label="−" onPress={() => setDelta((d) => Math.max(-item.qty, d - 1))} />
         <View style={{ flex: 1, alignItems: 'center' }}>
-          <Text style={{ fontFamily: F.serif, fontSize: 28, lineHeight: 34, color: C.ink }}>
+          <Text style={{ fontFamily: F.title, fontSize: 28, lineHeight: 34, color: C.ink }}>
             {delta > 0 ? '+' : delta < 0 ? '−' : ''}{fmtQty(Math.abs(delta))} {item.unit}
           </Text>
           <Text style={T.sub}>de {fmtQty(item.qty)} para {fmtQty(to)} {item.unit}</Text>
@@ -292,7 +293,7 @@ export default function Estoque() {
             )}
             <Card style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
               <Text style={T.sub}>Compras neste mês</Text>
-              <Text style={{ fontFamily: F.serif, fontSize: 20, color: C.ink }}>{brl(buysMonth)}</Text>
+              <Text style={{ fontFamily: F.title, fontSize: 20, color: C.ink }}>{brl(buysMonth)}</Text>
             </Card>
             <Text style={T.sub}>Cada compra entra como saída no Financeiro (categoria material), a não ser que você desligue na hora.</Text>
           </>

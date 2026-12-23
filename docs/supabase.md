@@ -171,3 +171,21 @@ Agenda** e toca em **Abrir no Google Agenda**.
   dia), então uma mudança pode levar algumas horas para aparecer lá.
 - Entram atendimentos de 60 dias atrás até 1 ano para frente; desmarcados e
   faltas saem da agenda na próxima atualização.
+
+## Vale-mimo, fidelidade, avisos e página do horário
+
+Precisa das migrações `0008_vale_fidelidade_avisos.sql` e `0009_fotos_do_link.sql`.
+As duas só criam coisas novas; nada do que existe muda, então podem rodar antes
+de publicar a versão nova do app.
+
+Sem elas o app continua funcionando e salvando o resto: vales, fidelidade e o
+WhatsApp da dona ficam só no aparelho e sobem sozinhos depois; a página do
+horário (`/meu-horario/…`), a página do vale e as fotos não aparecem.
+
+- `client_notices` é escrita só pelo banco. A dona lê e marca como visto.
+- As funções `my_booking`, `confirm_my_booking`, `cancel_my_booking`,
+  `move_my_booking` e `gift_page` são públicas: a chave é o id, que ninguém
+  adivinha. Elas mostram só o primeiro nome da cliente e nunca o endereço dela.
+- Pedido (ou troca) feito pela cliente é confirmado pela dona, não por ela mesma.
+- Fotos: bucket público `link-fotos`, até 12 por espaço, cada dona só mexe na
+  própria pasta.

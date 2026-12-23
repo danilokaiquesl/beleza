@@ -1,23 +1,29 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Linking, Text, View } from 'react-native';
+import { Linking, View } from 'react-native';
 
 import { lateness, totalCents } from '@/domain/booking';
 import { whatsappLink } from '@/domain/clients';
 import { hhmm, longDay, nowMin, today } from '@/domain/dates';
 import { aftercareTips, buildMessage, messageTemplate, usesVar } from '@/domain/messages';
 import { brl } from '@/domain/money';
-import { dueNow, isOpen, isRescheduled, LOST_DAY, needsOutcome, receivedFor } from '@/domain/outcome';
+import { codeInNotes, normalizeCode, voucherBalance, voucherState, voucherTitle } from '@/domain/vouchers';
+import { dueNow, isOpen, isRescheduled, LOST_DAY, needsOutcome, receivedFor, voucherPaid } from '@/domain/outcome';
 import type { PayMethod } from '@/domain/types';
 import { useMimo } from '@/store/useMimo';
+import { confirmAction } from '@/ui/confirm';
 import { DEPOSIT, METHODS, statusOf, timeRange } from '@/ui/appt';
-import { Button, Card, Empty, Page, Pill, Section, Status, SumLine, st } from '@/ui/kit';
+import { Button, Card, Empty, Field, Page, Pill, Section, Status, SumLine, st } from '@/ui/kit';
+import { Text } from '@/ui/Text';
+import { toast } from '@/ui/Toast';
 import { T } from '@/ui/theme';
+import { useClientLink } from '@/ui/useClientLink';
 
 export default function Atendimento() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const s = useMimo();
   const a = s.appointments.find((x) => x.id === id);
+  const clientLink = useClientLink();
   const [method, setMethod] = useState<PayMethod>('pix');
   if (!a) return <Page><Empty text="Atendimento não encontrado." /></Page>;
 
@@ -25,7 +31,8 @@ export default function Atendimento() {
   const open = isOpen(a);
   const past = needsOutcome(a, today(), nowMin());
   const status = statusOf(a);
-  const due = dueNow(a, s.transactions);
+  const due = dueNow(a, s.transactions, s.voucherUses);
+  const byVoucher = voucherPaid(a.id, s.voucherUses);
   const lost = receivedFor(a.id, s.transactions.filter((t) => t.category === LOST_DAY));
   // tocou em "chegou" bem depois do horário: pergunta a hora em vez de supor atraso
   const arrivedLate = a.date === today() && nowMin() - a.startMin > 5;
@@ -37,7 +44,7 @@ export default function Atendimento() {
   // Textos vêm de Ajustes > Mensagens (ou o padrão, se ela não mudou).
   const remind = () => {
     if (!client) return;
-    Linking.openURL(whatsappLink(client.phone, buildMessage('confirm', a, client, s.services, s.settings)));
+    Linking.openURL(whatsappLink(client.phone, buildMessage('confirm', a, client, s.services, s.settings, clientLink(a))));
   };
 
   const sendAftercare = () => {
@@ -74,9 +81,23 @@ export default function Atendimento() {
           <SumLine bold label="Total" value={brl(totalCents(a))} />
           {a.depositStatus === 'pago' ? <SumLine label="Sinal já pago" value={`−${brl(a.depositCents)}`} /> : null}
           {lost > 0 ? <SumLine label={a.status === 'concluido' ? 'Já tinha pago' : 'Recebido pelo horário perdido'} value={brl(lost)} /> : null}
+          {byVoucher > 0 ? <SumLine label="Pago com vale" value={`−${brl(byVoucher)}`} /> : null}
           {open ? <SumLine bold label="Falta receber" value={brl(due)} /> : null}
           {a.notes ? <Text style={[T.sub, { marginTop: 4 }]}>{a.notes}</Text> : null}
         </Card>
+
+        {a.status === 'desmarcado' && a.depositStatus === 'pago' ? (
+          <Card style={{ gap: 12 }}>
+            <Text style={T.title}>Sinal de {brl(a.depositCents)} a resolver</Text>
+            <Text style={T.sub}>Ela desmarcou dentro do prazo combinado para receber de volta. Marque o que você fez para o Financeiro ficar certo.</Text>
+            <View style={{ flexDirection: 'row', gap: 8 }}>
+              <View style={{ flex: 1 }}><Button label="Devolvi o Pix" onPress={() => s.resolveDeposit(a.id, 'devolvido')} /></View>
+              <View style={{ flex: 1 }}><Button kind="secondary" label="Ficou comigo" onPress={() => s.resolveDeposit(a.id, 'retido')} /></View>
+            </View>
+          </Card>
+        ) : null}
+
+        {open ? <PayWithVoucher id={a.id} suggested={codeInNotes(a.notes)} /> : null}
 
         {open ? (
           <Section title={past ? 'Como foi?' : 'Ações'}>
@@ -110,18 +131,20 @@ export default function Atendimento() {
             ) : null}
             {!past && a.status === 'chegou' ? (
               <Card style={{ gap: 12 }}>
-                <Text style={T.title}>Terminar e receber {brl(due)}</Text>
-                <View style={st.wrap}>
-                  {METHODS.map((m) => (
-                    <Pill key={m.value} label={m.label} selected={method === m.value} onPress={() => setMethod(m.value)} />
-                  ))}
-                </View>
+                <Text style={T.title}>{due > 0 ? `Terminar e receber ${brl(due)}` : 'Já está tudo pago'}</Text>
+                {due > 0 ? (
+                  <View style={st.wrap}>
+                    {METHODS.map((m) => (
+                      <Pill key={m.value} label={m.label} selected={method === m.value} onPress={() => setMethod(m.value)} />
+                    ))}
+                  </View>
+                ) : null}
                 <Button label="Terminou" icon="check" onPress={() => s.finish(a.id, method)} />
                 <Button kind="ghost" label="Acertar horas ou valor" onPress={adjust} />
               </Card>
             ) : null}
             <Button kind={past ? 'secondary' : 'ghost'} label={a.date > today() ? 'Remarcar' : 'Não veio ou remarcou'} onPress={didNotCome} />
-            <Button kind="danger" label="Desmarcar" onPress={() => s.cancel(a.id)} />
+            <Button kind="danger" label="Desmarcar" onPress={() => confirmAction('Desmarcar este horário?', 'O horário volta a ficar livre na agenda.', 'Desmarcar', () => s.cancel(a.id))} />
           </Section>
         ) : null}
 
@@ -151,5 +174,62 @@ export default function Atendimento() {
         {client ? <Button kind="ghost" label="Ver ficha da cliente" onPress={() => router.push(`/cliente/${client.id}`)} /> : null}
       </View>
     </Page>
+  );
+}
+
+/** Usar um Vale-mimo neste atendimento: escolhe pelo código ou aceita o que veio no pedido. */
+function PayWithVoucher({ id, suggested }: { id: string; suggested?: string }) {
+  const { vouchers, voucherUses, payWithVoucher, releaseVouchers } = useMimo();
+  const [asking, setAsking] = useState(!!suggested);
+  const [code, setCode] = useState(suggested ?? '');
+  const [err, setErr] = useState('');
+  const uses = voucherUses.filter((u) => u.appointmentId === id);
+  const v = code.trim() ? vouchers.find((x) => x.code === normalizeCode(code)) : undefined;
+
+  if (uses.length) {
+    const used = vouchers.find((x) => x.id === uses[0].voucherId);
+    return (
+      <Card style={{ gap: 10 }}>
+        <Text style={T.title}>Vale-mimo aplicado</Text>
+        <Text style={T.sub}>{used ? `${used.code}, ${voucherTitle(used)}` : 'Vale'}: cobre {brl(uses.reduce((n, u) => n + u.amountCents, 0))}.</Text>
+        <Button small kind="ghost" label="Tirar o vale" onPress={() => releaseVouchers(id)} />
+      </Card>
+    );
+  }
+  if (!vouchers.length && !suggested) return null;
+  if (!asking) return <Button kind="ghost" icon="gift" label="Ela vai usar um vale" onPress={() => setAsking(true)} />;
+
+  const apply = () => {
+    if (!v) return setErr('Não achei esse código. Confira com a cliente.');
+    const state = voucherState(v, voucherUses, today());
+    if (state === 'cancelado') return setErr('Esse vale foi cancelado.');
+    if (state === 'usado') return setErr('Esse vale já foi usado por completo.');
+    const accept = () => {
+      const cents = payWithVoucher(v.id, id);
+      if (cents) toast(`Vale aplicado: ${brl(cents)}`);
+      else setErr('Este atendimento já está pago.');
+    };
+    // vencido: quem decide se aceita é ela
+    if (state === 'vencido') return confirmAction('Vale vencido', 'A validade já passou. Quer aceitar mesmo assim?', 'Aceitar', accept);
+    accept();
+  };
+
+  return (
+    <Card style={{ gap: 12 }}>
+      <Field
+        label="Código do vale"
+        value={code}
+        onChangeText={(t) => {
+          setCode(t);
+          setErr('');
+        }}
+        placeholder="MIMO-7K2F"
+        autoCapitalize="characters"
+        autoCorrect={false}
+        error={err || undefined}
+        hint={v ? `${voucherTitle(v)}, para ${v.toName || 'quem recebeu'}. Saldo de ${brl(voucherBalance(v, voucherUses))}.` : undefined}
+      />
+      <Button kind="secondary" icon="gift" label="Usar este vale" onPress={apply} disabled={!code.trim()} />
+    </Card>
   );
 }

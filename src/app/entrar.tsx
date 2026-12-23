@@ -1,10 +1,11 @@
 import { useState } from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { authMessage, sendPasswordReset, signInWithEmail, signInWithProvider, signUpWithEmail, type Provider } from '@/lib/auth';
 import { EyeLogo } from '@/ui/Icon';
 import { Button, Field, Segmented } from '@/ui/kit';
+import { Text } from '@/ui/Text';
 import { C, F, MAX_W, R, T } from '@/ui/theme';
 
 type Mode = 'entrar' | 'criar';
@@ -56,15 +57,15 @@ export default function Entrar() {
         <ScrollView contentContainerStyle={s.scroll} keyboardShouldPersistTaps="handled">
           <View style={s.col}>
             <View style={s.brand}>
-              <EyeLogo width={64} />
+              <EyeLogo width={84} blink />
               <Text style={s.name}>mimo</Text>
-              <Text style={[T.sub, { textAlign: 'center' }]}>Sua agenda, suas clientes e seu dinheiro,{'\n'}salvos com segurança.</Text>
+              <Text style={[T.sub, { textAlign: 'center' }]}>Agenda, clientes e dinheiro do seu espaço, num lugar só.</Text>
             </View>
 
             <View style={{ gap: 10 }}>
               <Button kind="secondary" label={busy === 'google' ? 'Abrindo o Google…' : 'Continuar com Google'} onPress={() => provider('google')} disabled={!!busy} />
               {Platform.OS !== 'android' ? (
-                <Button kind="primary" label={busy === 'apple' ? 'Abrindo a Apple…' : 'Continuar com Apple'} onPress={() => provider('apple')} disabled={!!busy} />
+                <Button kind="secondary" label={busy === 'apple' ? 'Abrindo a Apple…' : 'Continuar com Apple'} onPress={() => provider('apple')} disabled={!!busy} />
               ) : null}
             </View>
 
@@ -129,7 +130,7 @@ const s = StyleSheet.create({
   scroll: { flexGrow: 1, justifyContent: 'center', padding: 24 },
   col: { width: '100%', maxWidth: MAX_W - 160, alignSelf: 'center', gap: 24 },
   brand: { alignItems: 'center', gap: 8, marginBottom: 8 },
-  name: { fontFamily: F.serifItalic, fontSize: 38, lineHeight: 46, letterSpacing: -0.3, color: C.ink },
+  name: { fontFamily: F.brand, fontSize: 38, lineHeight: 46, letterSpacing: -1.6, color: C.ink },
   or: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   line: { flex: 1, height: 1, backgroundColor: C.line },
   msg: { fontSize: 14, lineHeight: 19, padding: 12, borderRadius: R.card, overflow: 'hidden' },

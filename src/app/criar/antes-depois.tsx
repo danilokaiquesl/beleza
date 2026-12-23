@@ -1,6 +1,6 @@
 import { useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 
 import { dayMonth } from '@/domain/dates';
 import { useMimo } from '@/store/useMimo';
@@ -10,6 +10,7 @@ import { serviceNames } from '@/ui/appt';
 import { drawBeforeAfter, type Photo } from '@/ui/story/draw';
 import { PhotoField, ToggleRow } from '@/ui/story/PhotoField';
 import { StoryPreview } from '@/ui/story/StoryPreview';
+import { Text } from '@/ui/Text';
 import { C, T } from '@/ui/theme';
 
 // Story "Antes e depois": duas fotos e o nome do serviço no meio.

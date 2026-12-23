@@ -69,6 +69,20 @@ export function longDay(iso: ISODate): string {
   return `${WEEKDAYS_LONG[d.getDay()]}, ${d.getDate()} de ${MONTHS[d.getMonth()]}`;
 }
 
+/** "Sua quarta", "Seu sábado" */
+export function dayTitle(iso: ISODate): string {
+  const wd = weekday(iso);
+  return `${wd === 0 || wd === 6 ? 'Seu' : 'Sua'} ${WEEKDAYS_LONG[wd]}`;
+}
+
+/** "45 min", "1h", "1h15" */
+export function inMinutes(min: number): string {
+  const h = Math.floor(min / 60);
+  const m = min % 60;
+  if (!h) return `${m} min`;
+  return m ? `${h}h${String(m).padStart(2, '0')}` : `${h}h`;
+}
+
 /** "17/12" */
 export function dayMonth(iso: ISODate): string {
   const [, m, d] = iso.split('-');

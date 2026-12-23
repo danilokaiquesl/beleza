@@ -1,6 +1,7 @@
 import { Platform } from 'react-native';
 
-import type { BookingResult, PublicPage } from '@/domain/publicBooking';
+import type { BookingResult, GiftPage, MyBooking, PublicPage } from '@/domain/publicBooking';
+import { isMissing } from '@/sync/remote';
 import type { Cents, ISODate } from '@/domain/types';
 
 import { supabase } from './supabase';
@@ -66,6 +67,84 @@ export async function requestBooking(r: BookingRequest): Promise<BookingResult> 
   });
   if (error) throw new Error(errorText(error));
   return data as BookingResult;
+}
+
+// ------------------------------------------------ páginas da cliente (0008 e 0009)
+
+/** O horário da cliente (null = não existe). O id do atendimento é a chave do link. */
+export async function fetchMyBooking(id: string): Promise<MyBooking | null> {
+  const { data, error } = await db().rpc('my_booking', { p_id: id });
+  if (error) throw new Error(errorText(error));
+  return (data as MyBooking | null) ?? null;
+}
+
+export async function confirmMyBooking(id: string): Promise<MyBooking> {
+  const { data, error } = await db().rpc('confirm_my_booking', { p_id: id });
+  if (error) throw new Error(errorText(error));
+  return data as MyBooking;
+}
+
+export async function cancelMyBooking(id: string): Promise<MyBooking> {
+  const { data, error } = await db().rpc('cancel_my_booking', { p_id: id });
+  if (error) throw new Error(errorText(error));
+  return data as MyBooking;
+}
+
+export async function moveMyBooking(id: string, date: ISODate, startMin: number): Promise<MyBooking> {
+  const { data, error } = await db().rpc('move_my_booking', { p_id: id, p_date: date, p_start_min: startMin });
+  if (error) throw new Error(errorText(error));
+  return data as MyBooking;
+}
+
+export async function fetchGift(id: string): Promise<GiftPage | null> {
+  const { data, error } = await db().rpc('gift_page', { p_id: id });
+  if (error) throw new Error(errorText(error));
+  return (data as GiftPage | null) ?? null;
+}
+
+const BUCKET = 'link-fotos';
+export const MAX_PHOTOS = 12;
+
+function photoUrl(path: string): string {
+  return db().storage.from(BUCKET).getPublicUrl(path).data.publicUrl;
+}
+
+/** Fotos do trabalho dela para a página da cliente. Sem a migração, nenhuma. */
+export async function fetchBookingPhotos(slug: string): Promise<string[]> {
+  const { data, error } = await db().rpc('booking_photos', { p_slug: slug });
+  if (error) return [];
+  return ((data as string[] | null) ?? []).map(photoUrl);
+}
+
+export interface LinkPhoto {
+  id: string;
+  path: string;
+  url: string;
+}
+
+/** null = o banco ainda não tem a migração 0009. */
+export async function loadPhotos(): Promise<LinkPhoto[] | null> {
+  const { data, error } = await db().from('link_photos').select('id, path').order('position').order('created_at');
+  if (error && isMissing(error)) return null;
+  if (error) throw new Error(errorText(error));
+  return (data as { id: string; path: string }[]).map((p) => ({ ...p, url: photoUrl(p.path) }));
+}
+
+export async function addPhoto(businessId: string, name: string, jpeg: Blob, position: number) {
+  const path = `${businessId}/${name}.jpg`;
+  const up = await db().storage.from(BUCKET).upload(path, jpeg, { contentType: 'image/jpeg', cacheControl: '31536000' });
+  if (up.error) throw new Error(up.error.message);
+  const { error } = await db().from('link_photos').insert({ business_id: businessId, path, position });
+  if (error) {
+    await db().storage.from(BUCKET).remove([path]);
+    throw new Error(errorText(error));
+  }
+}
+
+export async function removePhoto(p: LinkPhoto) {
+  const { error } = await db().from('link_photos').delete().eq('id', p.id);
+  if (error) throw new Error(errorText(error));
+  await db().storage.from(BUCKET).remove([p.path]);
 }
 
 // ------------------------------------------------------------ dona
@@ -192,4 +271,14 @@ export function siteUrl(): string {
 /** Endereço público do link de agendamento. */
 export function publicLinkUrl(slug: string): string {
   return `${siteUrl()}/agendar/${slug}`;
+}
+
+/** Página em que a cliente confirma, troca ou desmarca o próprio horário. */
+export function myBookingUrl(appointmentId: string): string {
+  return `${siteUrl()}/meu-horario/${appointmentId}`;
+}
+
+/** Página do presente, para quem recebeu o Vale-mimo. */
+export function giftUrl(voucherId: string): string {
+  return `${siteUrl()}/vale/${voucherId}`;
 }

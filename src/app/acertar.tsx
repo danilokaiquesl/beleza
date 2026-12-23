@@ -1,6 +1,6 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 
 import { formatDateBR, hhmm, nowMin, today } from '@/domain/dates';
 import { parseTime } from '@/domain/hours';
@@ -11,6 +11,7 @@ import { useMimo } from '@/store/useMimo';
 import { Button, Empty, Field, Page, Section } from '@/ui/kit';
 import { LabeledTime, MethodPills, moneyText, PastDayField, readPastDay } from '@/ui/pickers';
 import { toast } from '@/ui/Toast';
+import { Text } from '@/ui/Text';
 import { C, T } from '@/ui/theme';
 
 // "Atendi", preenchido depois: hora combinada, chegada e término reais. Em um
@@ -23,9 +24,9 @@ export default function Acertar() {
 }
 
 function Form({ a }: { a: Appointment }) {
-  const { clients, transactions, settle, correctTimes } = useMimo();
+  const { clients, transactions, voucherUses, settle, correctTimes } = useMimo();
   const [fixing] = useState(a.status === 'concluido');
-  const [due] = useState(() => dueNow(a, transactions));
+  const [due] = useState(() => dueNow(a, transactions, voucherUses));
 
   const [dayText, setDayText] = useState(formatDateBR(a.date <= today() ? a.date : today()));
   const [startText, setStartText] = useState(hhmm(a.startMin));

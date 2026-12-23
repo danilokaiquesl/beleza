@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react';
-import { Animated, StyleSheet, Text, View } from 'react-native';
+import { Animated, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { create } from 'zustand';
 
 import { Icon } from './Icon';
 import { DUR, EASE, NATIVE, useReducedMotion } from './motion';
+import { Text } from './Text';
 import { C } from './theme';
 
 // Aviso curto depois de salvar ("Cliente salva"). Some sozinho em ~2,4 s.

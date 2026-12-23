@@ -599,3 +599,93 @@ export function drawBeforeAfter(ctx: Ctx, s: BeforeAfterStory) {
     ctx.shadowBlur = 0;
   }
 }
+
+// ---------------------------------------------------------------- 4. vale-mimo
+
+export const DISPLAY = 'RedHatDisplay_800ExtraBold';
+export const BODY = 'RedHatText_500Medium';
+
+export interface GiftStory {
+  brand: string;
+  headline: string;
+  text: string;
+  cta: string;
+  contact: string;
+  bg: string;
+  fg: string;
+  soft: string;
+}
+
+/** O olho da Piscadinha, no mesmo desenho do logo (EYE_SHUT em svgData). */
+function wink(ctx: Ctx, x: number, y: number, w: number, color: string) {
+  const k = w / 62;
+  ctx.save();
+  ctx.translate(x - 4 * k, y - 4 * k);
+  ctx.scale(k, k);
+  ctx.fillStyle = color;
+  ctx.strokeStyle = color;
+  ctx.lineCap = 'round';
+  ctx.fill(new Path2D('M12 17Q29 4 54 12Q31 9 14 21Q10 21 12 17Z'));
+  ctx.lineWidth = 5;
+  ctx.stroke(new Path2D('M8 34Q32 53 57 32'));
+  ctx.lineWidth = 3.6;
+  ctx.stroke(new Path2D('M17 42Q14.5 46 11 48.5M26.5 45.5Q25.5 50.5 23 54M37 45.5Q38 50.5 40.5 54M47 41Q50 45 54 47.5M56 33Q60 35.5 64 36'));
+  ctx.restore();
+}
+
+export function drawGift(ctx: Ctx, s: GiftStory) {
+  ctx.fillStyle = s.bg;
+  ctx.fillRect(0, 0, W, H);
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'alphabetic';
+  const x = 96;
+  const maxW = W - x * 2;
+
+  wink(ctx, x - 8, 300, 560, s.soft);
+
+  ctx.fillStyle = s.fg;
+  let size = 148;
+  let lines: string[] = [];
+  for (; size > 70; size -= 6) {
+    ctx.font = font(size, DISPLAY);
+    lines = wrap(ctx, s.headline.trim(), maxW);
+    if (lines.length <= 4 && lines.every((l) => ctx.measureText(l).width <= maxW)) break;
+  }
+  ctx.save();
+  ctx.letterSpacing = `${-size * 0.03}px`;
+  let y = 1010;
+  for (const l of lines) {
+    ctx.fillText(l, x, y);
+    y += size * 1.04;
+  }
+  ctx.restore();
+
+  ctx.fillStyle = s.soft;
+  ctx.font = font(50, BODY);
+  y += 10;
+  for (const l of wrap(ctx, s.text.trim(), maxW)) {
+    ctx.fillText(l, x, y);
+    y += 68;
+  }
+
+  if (s.cta.trim()) {
+    ctx.font = font(50, DISPLAY);
+    const w = Math.min(maxW, ctx.measureText(s.cta).width + 96);
+    const top = Math.min(y + 24, H - 330);
+    ctx.fillStyle = s.fg;
+    ctx.beginPath();
+    ctx.roundRect(x, top, w, 116, 32);
+    ctx.fill();
+    ctx.fillStyle = s.bg;
+    ctx.fillText(s.cta, x + 48, top + 75);
+  }
+
+  ctx.fillStyle = s.fg;
+  ctx.font = font(44, DISPLAY);
+  ctx.fillText(s.brand, x, 200);
+  if (s.contact.trim()) {
+    ctx.fillStyle = s.soft;
+    ctx.font = font(40, BODY);
+    ctx.fillText(s.contact, x, H - 130);
+  }
+}

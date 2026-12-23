@@ -20,9 +20,14 @@ describe('modelos de mensagem', () => {
     expect(isCustom({ ...SEED_SETTINGS, msgConfirm: DEFAULT_MESSAGES.confirm }, 'confirm')).toBe(false);
   });
 
-  it('padrão de confirmação continua igual ao de antes', () => {
+  it('padrão de confirmação, sem o link quando a página ainda não existe', () => {
     const msg = buildMessage('confirm', appt, client, SEED_SERVICES, SEED_SETTINGS);
-    expect(msg).toMatch(/^Oi, Ana! Passando pra confirmar seu horário: .+ às 14:00 \(Design de sobrancelha\)\. Posso confirmar\? 💕$/);
+    expect(msg).toMatch(/^Oi, Ana! Seu horário de Design de sobrancelha é .+, às 14:00\. Posso confirmar\?$/);
+  });
+
+  it('com a página da cliente, o link entra no fim', () => {
+    const msg = buildMessage('confirm', appt, client, SEED_SERVICES, SEED_SETTINGS, 'https://x/meu-horario/1');
+    expect(msg.endsWith('confirme ou troque por aqui: https://x/meu-horario/1')).toBe(true);
   });
 
   it('usa o texto dela com os campos trocados', () => {

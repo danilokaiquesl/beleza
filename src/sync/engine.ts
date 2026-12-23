@@ -5,12 +5,15 @@ import * as Linking from 'expo-linking';
 import { AppState, Platform } from 'react-native';
 import { create } from 'zustand';
 
+import { needsOnboarding } from '@/domain/onboarding';
+import { isUntouchedSeed } from '@/domain/seed';
 import { finishOAuth } from '@/lib/auth';
+import { useNotices } from '@/lib/notices';
 import { supabase } from '@/lib/supabase';
 import { freshData, useMimo } from '@/store/useMimo';
 
 import { fetchAll as fetchRemote, pushChanges as pushRemote } from './remote';
-import { fromRows, toSnapshot, type AppData, type Row, type Snapshot } from './rows';
+import { fromRows, TABLES, toSnapshot, withoutTables, type AppData, type Row, type Snapshot } from './rows';
 
 const fetchAll = () => fetchRemote(supabase!);
 const pushChanges = (prev: Snapshot, next: Snapshot) => pushRemote(supabase!, prev, next);
@@ -33,6 +36,10 @@ interface AccountState {
   error?: string;
   /** primeira sincronização depois do login (trazendo ou enviando tudo) */
   firstSync: boolean;
+  /** já sabemos se esta conta tem um negócio na nuvem ou se é nova */
+  known: boolean;
+  /** o banco tem as tabelas da migração 0008 (vale, fidelidade, página da cliente) */
+  extras: boolean;
 }
 
 export const useAccount = create<AccountState>()(() => ({
@@ -40,6 +47,8 @@ export const useAccount = create<AccountState>()(() => ({
   session: null,
   status: 'off',
   firstSync: false,
+  known: false,
+  extras: false,
 }));
 
 interface Meta {
@@ -70,6 +79,9 @@ function currentData(): AppData {
     stock: s.stock,
     stockMoves: s.stockMoves,
     blocks: s.blocks,
+    vouchers: s.vouchers,
+    voucherUses: s.voucherUses,
+    loyaltyRewards: s.loyaltyRewards,
   };
 }
 
@@ -110,9 +122,12 @@ function fail(e: unknown) {
 
 /** Troca os dados do aparelho pelos do banco, sem disparar um novo envio. */
 async function applyRemote(m: Meta, raw: Record<string, Row[]>) {
-  const data = fromRows(raw, useMimo.getState().settings);
-  await saveMeta({ ...m, snapshot: toSnapshot(data, m.businessId, m.userId) });
+  const local = useMimo.getState();
+  const data = fromRows(raw, local.settings, local);
+  const missing = TABLES.filter((t) => t.optional && !raw[t.table]).map((t) => t.table);
+  await saveMeta({ ...m, snapshot: withoutTables(toSnapshot(data, m.businessId, m.userId), missing) });
   useMimo.setState(data);
+  set({ extras: missing.length === 0 });
 }
 
 // ------------------------------------------------------------ ciclo
@@ -121,11 +136,13 @@ async function applyRemote(m: Meta, raw: Record<string, Row[]>) {
 async function cycle(pull: boolean) {
   const m = meta;
   if (!m || !supabase) return;
+  // conta nova: nada vai para a nuvem antes de ela terminar os primeiros passos
+  if (needsOnboarding(useMimo.getState().settings)) return;
   set({ status: 'syncing', error: undefined });
   try {
     const next = toSnapshot(currentData(), m.businessId, m.userId);
-    await pushChanges(m.snapshot, next);
-    await saveMeta({ ...m, snapshot: next });
+    const missing = await pushChanges(m.snapshot, next);
+    await saveMeta({ ...m, snapshot: withoutTables(next, missing) });
 
     if (pull) {
       const before = useMimo.getState();
@@ -133,6 +150,7 @@ async function cycle(pull: boolean) {
       // se ela mexeu em algo enquanto baixava, envia primeiro e traz depois
       if (useMimo.getState() === before) await applyRemote(meta!, raw);
       else again = true;
+      useNotices.getState().load();
     }
     set({ status: 'idle', lastSyncAt: Date.now() });
   } catch (e) {
@@ -156,6 +174,12 @@ function run(pull: boolean): Promise<void> {
   return running;
 }
 
+/** Tentar de novo quando a primeira conversa com a nuvem falhou. */
+export function retrySignIn() {
+  const { session, firstSync } = useAccount.getState();
+  if (session && !firstSync) onSignedIn(session);
+}
+
 /** Botão "Sincronizar agora" e volta do app para a frente. */
 export function syncNow() {
   return run(true);
@@ -174,7 +198,8 @@ async function onSignedIn(session: Session) {
   const userId = session.user.id;
   if (!meta) meta = await loadMeta();
 
-  if (!meta || meta.userId !== userId) {
+  // foto vazia = os primeiros passos não terminaram aqui: ela pode ter feito em outro aparelho
+  if (!meta || meta.userId !== userId || !Object.keys(meta.snapshot).length) {
     set({ firstSync: true, status: 'syncing', error: undefined });
     try {
       const { data, error } = await supabase.from('businesses').select('id').eq('owner_id', userId).limit(1);
@@ -185,15 +210,21 @@ async function onSignedIn(session: Session) {
         // já tem conta: o banco manda (ex.: entrou num celular novo)
         const m = { userId, businessId: existing, snapshot: {} };
         await applyRemote(m, await fetchAll());
+        useNotices.getState().load();
       } else {
-        // primeira vez: leva o que já está no aparelho para o banco.
-        // Se o aparelho tinha dados de outra conta, começa do zero.
-        if (meta && meta.userId !== userId) useMimo.setState(freshData());
-        await saveMeta({ userId, businessId: randomUUID(), snapshot: {} });
-        await pushChanges({}, toSnapshot(currentData(), meta!.businessId, userId));
-        await saveMeta({ ...meta!, snapshot: toSnapshot(currentData(), meta!.businessId, userId) });
+        // primeira vez. Se o aparelho tinha dados de outra conta (ou só o começo
+        // antigo do app, sem nada registrado), começa em branco.
+        if ((meta && meta.userId !== userId) || isUntouchedSeed(currentData())) useMimo.setState(freshData());
+        if (!meta || meta.userId !== userId) await saveMeta({ userId, businessId: randomUUID(), snapshot: {} });
+        // com dados de antes do login, leva tudo; em branco, espera os primeiros passos
+        if (!needsOnboarding(useMimo.getState().settings)) {
+          const next = toSnapshot(currentData(), meta!.businessId, userId);
+          const missing = await pushChanges({}, next);
+          await saveMeta({ ...meta!, snapshot: withoutTables(next, missing) });
+          set({ extras: missing.size === 0 });
+        }
       }
-      set({ status: 'idle', lastSyncAt: Date.now() });
+      set({ status: 'idle', lastSyncAt: Date.now(), known: true });
     } catch (e) {
       // sem internet, por exemplo. Se o negócio já foi criado, as próximas
       // mudanças reenviam tudo (upsert); senão tenta de novo na próxima abertura.
@@ -201,6 +232,7 @@ async function onSignedIn(session: Session) {
     }
     set({ firstSync: false });
   } else {
+    set({ known: true });
     run(true);
   }
 
@@ -213,7 +245,8 @@ function onSignedOut() {
   unsubStore?.();
   unsubStore = null;
   if (timer) clearTimeout(timer);
-  set({ status: 'off', lastSyncAt: undefined, error: undefined });
+  set({ status: 'off', lastSyncAt: undefined, error: undefined, known: false, extras: false });
+  useNotices.getState().clear();
 }
 
 /** Sair: envia o que falta, apaga os dados deste aparelho e desloga. */

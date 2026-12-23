@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 
 import { today } from '@/domain/dates';
 import { defaultSubtitle, priceLines, seasonalTheme, THEME_HEADLINES, type StoryTheme } from '@/domain/stories';
@@ -9,6 +9,7 @@ import { Card, Field, Option, Page, Pill, Section, st } from '@/ui/kit';
 import { drawPrices, THEME_LABEL } from '@/ui/story/draw';
 import { ToggleRow } from '@/ui/story/PhotoField';
 import { StoryPreview } from '@/ui/story/StoryPreview';
+import { Text } from '@/ui/Text';
 import { T } from '@/ui/theme';
 
 // Story "Tabela de preços", com os serviços cadastrados, tema da época e selo de promoção.

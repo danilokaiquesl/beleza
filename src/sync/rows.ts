@@ -4,15 +4,20 @@ import type {
   Client,
   DayHours,
   FixedCost,
+  LoyaltyReward,
   Service,
   Settings,
   StockItem,
   StockMove,
   Transaction,
+  Voucher,
+  VoucherUse,
   Weekday,
 } from '@/domain/types';
 import { parseDateBR, today } from '@/domain/dates';
 import type { Collections } from '@/domain/ids';
+import { DEFAULT_GOAL } from '@/domain/loyalty';
+import { DEFAULT_VOUCHER_MONTHS } from '@/domain/vouchers';
 
 // Tradução entre o estado do app e as linhas das tabelas do Supabase
 // (supabase/migrations). Funções puras: dá pra testar sem rede.
@@ -23,6 +28,8 @@ export interface TableDef {
   table: string;
   /** colunas da chave primária */
   key: string[];
+  /** criada pela migração 0008: sem ela, os dados ficam só no aparelho */
+  optional?: boolean;
 }
 
 // Ordem das chaves estrangeiras: grava de cima pra baixo, apaga de baixo pra cima.
@@ -39,6 +46,10 @@ export const TABLES: TableDef[] = [
   { table: 'transactions', key: ['id'] },
   { table: 'fixed_costs', key: ['id'] },
   { table: 'stock_moves', key: ['id'] },
+  { table: 'business_extras', key: ['business_id'], optional: true },
+  { table: 'gift_vouchers', key: ['id'], optional: true },
+  { table: 'voucher_uses', key: ['id'], optional: true },
+  { table: 'loyalty_rewards', key: ['id'], optional: true },
 ];
 
 /** Linhas de cada tabela, indexadas pela chave primária. */
@@ -192,6 +203,55 @@ export function toSnapshot(data: AppData, businessId: string, ownerId: string): 
       cents: n(m.cents),
       appointment_id: n(m.appointmentId),
     })),
+    // só cria a linha quando ela mexeu em alguma dessas preferências
+    business_extras:
+      s.whatsapp || s.worksAt || s.loyaltyOn != null || s.loyaltyGoal || s.loyaltyReward || s.loyaltySince || s.voucherMonths
+        ? [
+            {
+              business_id: b,
+              whatsapp: n(s.whatsapp || undefined),
+              works_at: n(s.worksAt),
+              loyalty_on: !!s.loyaltyOn,
+              loyalty_goal: s.loyaltyGoal ?? DEFAULT_GOAL,
+              loyalty_reward: n(s.loyaltyReward || undefined),
+              loyalty_since: d(s.loyaltySince),
+              voucher_months: s.voucherMonths ?? DEFAULT_VOUCHER_MONTHS,
+            },
+          ]
+        : [],
+    gift_vouchers: (data.vouchers ?? []).map((v) => ({
+      id: v.id,
+      business_id: b,
+      code: v.code,
+      kind: v.kind,
+      service_id: n(v.serviceId),
+      service_name: n(v.serviceName),
+      amount_cents: v.amountCents,
+      to_name: v.toName,
+      from_name: v.fromName,
+      message: n(v.message || undefined),
+      color: v.color,
+      sold_at: dReq(v.soldAt),
+      expires_at: dReq(v.expiresAt),
+      method: v.method,
+      status: v.status,
+    })),
+    voucher_uses: (data.voucherUses ?? []).map((x) => ({
+      id: x.id,
+      business_id: b,
+      voucher_id: x.voucherId,
+      appointment_id: n(x.appointmentId),
+      date: dReq(x.date),
+      amount_cents: x.amountCents,
+    })),
+    loyalty_rewards: (data.loyaltyRewards ?? []).map((x) => ({
+      id: x.id,
+      business_id: b,
+      client_id: x.clientId,
+      date: dReq(x.date),
+      stamps: x.stamps,
+      reward: x.reward,
+    })),
   };
 
   const snap: Snapshot = {};
@@ -202,8 +262,18 @@ export function toSnapshot(data: AppData, businessId: string, ownerId: string): 
   return snap;
 }
 
+/** Tira da foto as tabelas que o banco ainda não tem, para enviar quando existirem. */
+export function withoutTables(snap: Snapshot, missing: Iterable<string>): Snapshot {
+  const out = { ...snap };
+  for (const t of missing) out[t] = {};
+  return out;
+}
+
+/** O que fica do aparelho quando a tabela ainda não existe no banco. */
+export type LocalOnly = Partial<Pick<AppData, 'settings' | 'vouchers' | 'voucherUses' | 'loyaltyRewards'>>;
+
 /** Linhas cruas vindas do banco → estado do app. */
-export function fromRows(raw: Record<string, Row[]>, fallback: Settings): AppData {
+export function fromRows(raw: Record<string, Row[]>, fallback: Settings, local: LocalOnly = {}): AppData {
   const biz = raw.businesses?.[0];
   const num = (v: unknown) => Number(v);
   const str = (v: unknown) => (v == null ? undefined : String(v));
@@ -218,6 +288,21 @@ export function fromRows(raw: Record<string, Row[]>, fallback: Settings): AppDat
     };
   }
 
+  const x = raw.business_extras?.[0];
+  const extras: Partial<Settings> = !raw.business_extras
+    ? pickExtras(local.settings)
+    : x
+      ? {
+          whatsapp: str(x.whatsapp),
+          worksAt: str(x.works_at) as Settings['worksAt'],
+          loyaltyOn: Boolean(x.loyalty_on),
+          loyaltyGoal: num(x.loyalty_goal),
+          loyaltyReward: str(x.loyalty_reward),
+          loyaltySince: str(x.loyalty_since),
+          voucherMonths: num(x.voucher_months),
+        }
+      : {};
+
   const settings: Settings = biz
     ? {
         businessName: String(biz.name),
@@ -230,6 +315,7 @@ export function fromRows(raw: Record<string, Row[]>, fallback: Settings): AppDat
         autoStock: biz.auto_stock == null ? true : Boolean(biz.auto_stock),
         msgConfirm: str(biz.msg_confirm),
         msgAftercare: str(biz.msg_aftercare),
+        ...extras,
       }
     : fallback;
 
@@ -352,7 +438,52 @@ export function fromRows(raw: Record<string, Row[]>, fallback: Settings): AppDat
     appointmentId: str(m.appointment_id),
   }));
 
-  return { settings, stock, stockMoves, services, clients, appointments, blocks, transactions, fixedCosts };
+  const vouchers: Voucher[] = raw.gift_vouchers
+    ? raw.gift_vouchers.map((v) => ({
+        id: String(v.id),
+        code: String(v.code),
+        kind: v.kind as Voucher['kind'],
+        serviceId: str(v.service_id),
+        serviceName: str(v.service_name),
+        amountCents: num(v.amount_cents),
+        toName: String(v.to_name ?? ''),
+        fromName: String(v.from_name ?? ''),
+        message: str(v.message),
+        color: v.color as Voucher['color'],
+        soldAt: String(v.sold_at),
+        expiresAt: String(v.expires_at),
+        method: v.method as Voucher['method'],
+        status: v.status as Voucher['status'],
+      }))
+    : (local.vouchers ?? []);
+
+  const voucherUses: VoucherUse[] = raw.voucher_uses
+    ? raw.voucher_uses.map((v) => ({
+        id: String(v.id),
+        voucherId: String(v.voucher_id),
+        appointmentId: str(v.appointment_id),
+        date: String(v.date),
+        amountCents: num(v.amount_cents),
+      }))
+    : (local.voucherUses ?? []);
+
+  const loyaltyRewards: LoyaltyReward[] = raw.loyalty_rewards
+    ? raw.loyalty_rewards.map((r) => ({
+        id: String(r.id),
+        clientId: String(r.client_id),
+        date: String(r.date),
+        stamps: num(r.stamps),
+        reward: String(r.reward ?? ''),
+      }))
+    : (local.loyaltyRewards ?? []);
+
+  return { settings, stock, stockMoves, services, clients, appointments, blocks, transactions, fixedCosts, vouchers, voucherUses, loyaltyRewards };
+}
+
+function pickExtras(s?: Settings): Partial<Settings> {
+  if (!s) return {};
+  const { whatsapp, worksAt, loyaltyOn, loyaltyGoal, loyaltyReward, loyaltySince, voucherMonths } = s;
+  return { whatsapp, worksAt, loyaltyOn, loyaltyGoal, loyaltyReward, loyaltySince, voucherMonths };
 }
 
 export interface TableChanges {

@@ -163,7 +163,7 @@ describe('clientes', () => {
   });
 
   it('link do WhatsApp com DDI', () => {
-    expect(whatsappLink(ana.phone, 'oi')).toBe('https://wa.me/5511988887777?text=oi');
+    expect(whatsappLink(ana.phone, 'oi')).toBe('https://api.whatsapp.com/send?phone=5511988887777&text=oi');
   });
 });
 

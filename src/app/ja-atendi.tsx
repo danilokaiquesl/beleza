@@ -1,6 +1,6 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 
 import { sumServices } from '@/domain/booking';
 import { formatDateBR, hhmm, nowMin, today } from '@/domain/dates';
@@ -12,6 +12,7 @@ import { useMimo } from '@/store/useMimo';
 import { Button, Field, Page, Section, Segmented, SumLine } from '@/ui/kit';
 import { ClientPicker, LabeledTime, MethodPills, moneyText, PastDayField, readPastDay, ServicePicker } from '@/ui/pickers';
 import { toast } from '@/ui/Toast';
+import { Text } from '@/ui/Text';
 import { C, T } from '@/ui/theme';
 
 // Registra o que já aconteceu e não estava na agenda (encaixe, cliente em cima

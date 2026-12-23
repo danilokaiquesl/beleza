@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Platform, Share, Text, View } from 'react-native';
+import { ActivityIndicator, Platform, Share, View } from 'react-native';
 
 import { brl, parseBRL } from '@/domain/money';
 import { isValidSlug, slugify } from '@/domain/publicBooking';
@@ -8,8 +8,11 @@ import { formatKm, kmFeeCents, kmTravelMin } from '@/domain/travel';
 import { kmAvailable, loadLink, publicLinkUrl, saveLink, type LinkSettings, type Zone } from '@/lib/booking';
 import { geocodeText } from '@/lib/geo';
 import { supabaseConfigured } from '@/lib/supabase';
+import { usePrefs } from '@/store/usePrefs';
 import { syncNow, useAccount } from '@/sync/engine';
-import { Button, Card, Field, Pill, Section, Segmented, Page, st } from '@/ui/kit';
+import { Button, Card, Field, IconBox, List, Pill, Row, Section, Segmented, Page, st } from '@/ui/kit';
+import { QrCode } from '@/ui/QrCode';
+import { Text } from '@/ui/Text';
 import { C, T } from '@/ui/theme';
 
 // "Meu link de agendamento": o endereço que a cliente usa para marcar sozinha,
@@ -114,6 +117,7 @@ export default function MeuLink() {
   };
 
   async function share() {
+    usePrefs.getState().set({ linkShared: true });
     if (Platform.OS === 'web') {
       await navigator.clipboard?.writeText(url);
       setCopied(true);
@@ -222,6 +226,14 @@ export default function MeuLink() {
               </View>
             </View>
           </Card>
+          <Card style={{ gap: 12 }}>
+            <Text style={T.title}>QR code</Text>
+            <Text style={T.sub}>Para o espelho, o balcão ou o cartão de visita. A cliente aponta a câmera e marca o retorno.</Text>
+            <QrCode url={url} fileName={`qr-${link.slug}`} />
+          </Card>
+          <List>
+            <Row first left={<IconBox name="photo" />} title="Fotos do seu trabalho" sub="Aparecem no topo da página da cliente" onPress={() => router.push('/fotos')} />
+          </List>
           <Segmented<'on' | 'off'>
             value={link.enabled ? 'on' : 'off'}
             onChange={(v) => set({ enabled: v === 'on' })}

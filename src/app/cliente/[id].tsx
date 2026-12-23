@@ -1,22 +1,26 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { Linking, Text, View } from 'react-native';
+import { Linking, View } from 'react-native';
 
-import { clientStats, whatsappLink } from '@/domain/clients';
+import { clientStats, plural, whatsappLink } from '@/domain/clients';
 import { dayMonth, today } from '@/domain/dates';
 import { brl } from '@/domain/money';
+import { loyaltyCard, loyaltyMessage } from '@/domain/loyalty';
 import { receivedFor } from '@/domain/outcome';
 import { useMimo } from '@/store/useMimo';
 import { byTime, serviceNames, statusOf } from '@/ui/appt';
 import { Button, Card, Empty, Kpis, List, Row, Section, Status, Page } from '@/ui/kit';
+import { StampCard } from '@/ui/StampCard';
+import { Text } from '@/ui/Text';
 import { C, T } from '@/ui/theme';
 
 export default function ClienteFicha() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { clients, appointments, services, transactions, inactivateClient, reactivateClient } = useMimo();
+  const { clients, appointments, services, transactions, settings, loyaltyRewards, giveReward, inactivateClient, reactivateClient } = useMimo();
   const c = clients.find((x) => x.id === id);
   if (!c) return <Page><Empty text="Cliente não encontrada." /></Page>;
 
   const s = clientStats(c.id, appointments, today());
+  const card = loyaltyCard(c.id, settings, appointments, loyaltyRewards);
   const hist = appointments.filter((a) => a.clientId === c.id).sort(byTime).reverse();
 
   return (
@@ -42,7 +46,7 @@ export default function ClienteFicha() {
         <Kpis
           items={[
             { label: 'já gastou', value: brl(s.ltvCents) },
-            { label: 'visitas', value: String(s.visits) },
+            { label: s.visits === 1 ? 'visita' : 'visitas', value: String(s.visits) },
             { label: 'ticket médio', value: brl(s.ticketCents) },
           ]}
         />
@@ -50,7 +54,7 @@ export default function ClienteFicha() {
         <Card style={{ gap: 6 }}>
           <Text style={T.body}>
             {s.lastVisit ? `Última visita ${dayMonth(s.lastVisit)}` : 'Ainda sem atendimento concluído'}
-            {s.avgIntervalDays ? ` · volta a cada ~${Math.round(s.avgIntervalDays)} dias` : ''}
+            {s.avgIntervalDays ? ` · volta a cada ${plural(Math.round(s.avgIntervalDays), 'dia', 'dias')}, mais ou menos` : ''}
           </Text>
           {s.noShows ? <Text style={T.sub}>Faltou {s.noShows}x</Text> : null}
           {c.allergies ? <Text style={[T.sub, { color: C.bad.fg }]}>Alergias/sensibilidade: {c.allergies}</Text> : null}
@@ -65,6 +69,27 @@ export default function ClienteFicha() {
             <Button icon="plus" label="Novo horário" disabled={!c.active} onPress={() => router.push({ pathname: '/novo-horario', params: { clientId: c.id } })} />
           </View>
         </View>
+
+        {card ? (
+          <Section title="Cartão fidelidade">
+            <StampCard
+              stamps={card.stamps}
+              goal={card.goal}
+              title={card.ready ? 'Cartão completo' : `Faltam ${card.left}`}
+              text={`${card.ready ? 'Ela ganhou' : 'Ao completar, ganha'} ${card.reward}.${card.delivered ? ` Já recebeu ${plural(card.delivered, 'prêmio', 'prêmios')}.` : ''}`}
+            />
+            <View style={{ flexDirection: 'row', gap: 8 }}>
+              <View style={{ flex: 1 }}>
+                <Button kind="secondary" icon="wa" label="Mandar o cartão" onPress={() => Linking.openURL(whatsappLink(c.phone, loyaltyMessage(c.name.split(' ')[0], card)))} />
+              </View>
+              {card.ready ? (
+                <View style={{ flex: 1 }}>
+                  <Button icon="gift" label="Entreguei" onPress={() => giveReward({ clientId: c.id, reward: card.reward, stamps: card.goal })} />
+                </View>
+              ) : null}
+            </View>
+          </Section>
+        ) : null}
 
         <Section title="Histórico">
           {hist.length === 0 ? (

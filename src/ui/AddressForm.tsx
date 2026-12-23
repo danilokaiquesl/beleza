@@ -1,9 +1,10 @@
 import { useRef, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { cepDigits, formatCep, type HomeAddress } from '@/domain/travel';
 import { lookupCep } from '@/lib/geo';
 import { Field } from '@/ui/kit';
+import { Text } from './Text';
 import { T } from '@/ui/theme';
 
 /**

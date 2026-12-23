@@ -1,7 +1,8 @@
 import type { ReactNode } from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 
 import { Button, Card, Toggle } from '@/ui/kit';
+import { Text } from '@/ui/Text';
 import { T } from '@/ui/theme';
 
 import type { Photo } from './draw';

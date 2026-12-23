@@ -80,8 +80,18 @@ export function winBackMessage(client: Client, businessName: string, couponCode?
   return `Oi, ${first}! Aqui é do ${businessName}. Tô com saudade de te ver por aqui!${coupon} Quer que eu veja um horário pra você essa semana?`;
 }
 
+/** Sem telefone: abre o WhatsApp para ela escolher a conversa. */
+export function whatsappShare(text: string): string {
+  return `https://api.whatsapp.com/send?text=${encodeURIComponent(text)}`;
+}
+
+export function plural(n: number, one: string, many: string): string {
+  return `${n} ${n === 1 ? one : many}`;
+}
+
 export function whatsappLink(phone: string, text: string): string {
   const digits = phone.replace(/\D/g, '');
   const withCountry = digits.length <= 11 ? `55${digits}` : digits;
-  return `https://wa.me/${withCountry}?text=${encodeURIComponent(text)}`;
+  // o wa.me redireciona e estraga os emojis no caminho; este endereço abre direto
+  return `https://api.whatsapp.com/send?phone=${withCountry}&text=${encodeURIComponent(text)}`;
 }

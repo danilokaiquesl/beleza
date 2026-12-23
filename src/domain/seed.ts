@@ -1,7 +1,18 @@
+import { remapIds, type Collections } from './ids';
 import type { FixedCost, Service, Settings, StockItem } from './types';
 
-// Dados iniciais da Milena (tabela do flyer). Durações e materiais são rascunho
-// e ela ajusta na tela de Serviços.
+// Conta nova nasce em branco (blankData). Os dados da Milena, da tabela do
+// flyer, ficam como exemplo para os testes e para reconhecer aparelhos que ainda
+// têm o começo antigo do app.
+
+export const BLANK_SETTINGS: Settings = {
+  businessName: '',
+  ownerName: '',
+  hours: {},
+  slotStepMin: 30,
+  depositPercent: 30,
+  refundNoticeHours: 48,
+};
 
 export const SEED_SETTINGS: Settings = {
   businessName: 'MIHMAKEUPS',
@@ -42,3 +53,29 @@ export const SEED_FIXED_COSTS: FixedCost[] = [
   { id: 'fc-das', name: 'DAS do MEI', amountCents: 7600, dueDay: 20, remind: true },
   { id: 'fc-internet', name: 'Internet', amountCents: 10000, dueDay: 10, remind: true },
 ];
+
+type Data = Collections & { settings: Settings };
+
+export const blankData = (): Data => ({
+  settings: BLANK_SETTINGS,
+  services: [],
+  clients: [],
+  appointments: [],
+  transactions: [],
+  fixedCosts: [],
+  stock: [],
+  stockMoves: [],
+  blocks: [],
+  vouchers: [],
+  voucherUses: [],
+  loyaltyRewards: [],
+});
+
+/** Dados da Milena com ids novos (testes e demonstração). */
+export const demoData = (newId: () => string): Data =>
+  remapIds({ ...blankData(), settings: SEED_SETTINGS, services: SEED_SERVICES, fixedCosts: SEED_FIXED_COSTS, stock: SEED_STOCK }, newId);
+
+/** O aparelho só tem o começo antigo do app, sem nada que ela tenha registrado? */
+export function isUntouchedSeed(d: Pick<Data, 'settings' | 'clients' | 'appointments' | 'transactions'>): boolean {
+  return d.settings.businessName === SEED_SETTINGS.businessName && !d.clients.length && !d.appointments.length && !d.transactions.length;
+}

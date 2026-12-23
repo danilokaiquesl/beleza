@@ -1,6 +1,6 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 
 import { formatDateBR, parseDateBR, today } from '@/domain/dates';
 import type { Client } from '@/domain/types';
@@ -8,6 +8,7 @@ import { uid, useMimo } from '@/store/useMimo';
 import { formatPhone } from '@/domain/publicBooking';
 import { Button, Field, Page, Segmented } from '@/ui/kit';
 import { toast } from '@/ui/Toast';
+import { Text } from '@/ui/Text';
 import { T } from '@/ui/theme';
 
 export default function EditarCliente() {

@@ -1,12 +1,13 @@
 import { GreatVibes_400Regular } from '@expo-google-fonts/great-vibes';
 import { InstrumentSerif_400Regular, InstrumentSerif_400Regular_Italic, useFonts } from '@expo-google-fonts/instrument-serif';
 import { useEffect, useRef, useState } from 'react';
-import { Image, Platform, StyleSheet, Text, View } from 'react-native';
+import { Image, Platform, StyleSheet, View } from 'react-native';
 
 import { Button, Card } from '@/ui/kit';
+import { Text } from '@/ui/Text';
 import { C, T } from '@/ui/theme';
 
-import { H, SCRIPT, SERIF, SERIF_I, W, type Photo } from './draw';
+import { BODY, DISPLAY, H, SCRIPT, SERIF, SERIF_I, W, type Photo } from './draw';
 
 // Prévia do story e os botões de compartilhar/baixar. A imagem é desenhada num
 // canvas fora da tela (1080×1920) e mostrada pequena aqui.
@@ -20,7 +21,7 @@ export function useStoryFonts(): boolean {
   useEffect(() => {
     if (!loaded || !storySupported) return;
     let alive = true;
-    Promise.all([SERIF, SERIF_I, SCRIPT].map((f) => document.fonts.load(`64px "${f}"`)))
+    Promise.all([SERIF, SERIF_I, SCRIPT, DISPLAY, BODY].map((f) => document.fonts.load(`64px "${f}"`)))
       .catch(() => undefined)
       .then(() => alive && setReady(true));
     return () => {
