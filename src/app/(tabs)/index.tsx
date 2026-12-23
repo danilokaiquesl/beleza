@@ -13,6 +13,7 @@ import { useMimo } from '@/store/useMimo';
 import { byTime, DEPOSIT, serviceNames, statusOf } from '@/ui/appt';
 import { FirstSteps } from '@/ui/FirstSteps';
 import { Avatar, Button, Card, Hero, IconBox, List, Row, Section, Status, TabScreen } from '@/ui/kit';
+import { PasskeyInvite } from '@/ui/PasskeyInvite';
 import { Text } from '@/ui/Text';
 import { C, F, HAIR, T } from '@/ui/theme';
 import { TourInvite, useTourInvite } from '@/ui/Tour';
@@ -67,7 +68,7 @@ export default function Hoje() {
         <Quiet open={!!settings.hours[weekday(day)]} had={todays.length} free={free} />
       )}
 
-      {invite ? <TourInvite /> : null}
+      {invite ? <TourInvite /> : <PasskeyInvite />}
 
       {clients.length && appointments.length ? null : <FirstSteps />}
 

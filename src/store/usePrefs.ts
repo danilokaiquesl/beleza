@@ -22,6 +22,10 @@ interface Prefs {
   notify: boolean;
   /** já fez, pulou ou dispensou o tour */
   tourSeen: boolean;
+  /** digital ou rosto ativado neste aparelho: vira o primeiro botão da tela de entrar */
+  passkeyHere: boolean;
+  /** dispensou o convite para ativar a digital ou o rosto */
+  passkeyInviteSeen: boolean;
   /** painel de atendimento: botões de começar e finalizar (desligado = só exibição, para TV) */
   panelButtons: boolean;
   /** painel de atendimento: mostra o nome do serviço */
@@ -30,7 +34,7 @@ interface Prefs {
 }
 
 export const usePrefs = create<Prefs>()(
-  persist((set) => ({ linkShared: false, notify: false, tourSeen: false, panelButtons: true, panelServices: true, set: (patch) => set(patch) }), {
+  persist((set) => ({ linkShared: false, notify: false, tourSeen: false, passkeyHere: false, passkeyInviteSeen: false, panelButtons: true, panelServices: true, set: (patch) => set(patch) }), {
     name: 'mimo-prefs',
     storage: createJSONStorage(() => AsyncStorage),
   }),

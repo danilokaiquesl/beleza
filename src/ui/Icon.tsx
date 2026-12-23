@@ -3,13 +3,18 @@ import { View } from 'react-native';
 import { SvgXml } from 'react-native-svg';
 
 import { useReducedMotion } from './motion';
-import { EYE_BOX, EYE_OPEN, EYE_SHUT, ICONS, type IconName } from './svgData';
+import { BRANDS, EYE_BOX, EYE_OPEN, EYE_SHUT, ICONS, type IconName } from './svgData';
 import { Text } from './Text';
 import { C, F } from './theme';
 
 export function Icon({ name, size = 22, color = C.ink, stroke = 1.8 }: { name: IconName; size?: number; color?: string; stroke?: number }) {
   const xml = `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${stroke}" stroke-linecap="round" stroke-linejoin="round">${ICONS[name]}</svg>`;
   return <SvgXml xml={xml} width={size} height={size} color={color} />;
+}
+
+/** Logo do Google ou da Apple, para os botões de login. */
+export function Brand({ name, size = 20 }: { name: keyof typeof BRANDS; size?: number }) {
+  return <SvgXml xml={BRANDS[name]} width={size} height={size} />;
 }
 
 /** O desenho do olho, sem animação. */

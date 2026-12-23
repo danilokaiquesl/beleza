@@ -49,6 +49,25 @@ export function Appear({ index = 0, children, style }: { index?: number; childre
   return <Animated.View style={[style, { opacity: v, transform: move }]}>{children}</Animated.View>;
 }
 
+/** Abre e recolhe um pedaço da tela. Fechado, o conteúdo sai da tela e do teclado. */
+export function Collapse({ open, children }: { open: boolean; children: ReactNode }) {
+  const v = useToggleAnim(open, DUR.base);
+  const [h, setH] = useState(0);
+  const [mounted, setMounted] = useState(open);
+  if (open && !mounted) setMounted(true);
+  useEffect(() => {
+    if (open) return;
+    const t = setTimeout(() => setMounted(false), DUR.base);
+    return () => clearTimeout(t);
+  }, [open]);
+  if (!mounted) return null;
+  return (
+    <Animated.View style={{ overflow: 'hidden', opacity: v, height: Animated.multiply(v, h) }}>
+      <View onLayout={(e) => setH(e.nativeEvent.layout.height)} style={{ flexShrink: 0 }}>{children}</View>
+    </Animated.View>
+  );
+}
+
 /** Área de toque que afunda um pouco ao apertar (para chips e cartões próprios das telas). */
 export function Tap({ style, children, scaleTo = 0.95, ...props }: Omit<React.ComponentProps<typeof Pressable>, 'style' | 'children'> & { style?: ViewStyle | ViewStyle[]; children: ReactNode; scaleTo?: number }) {
   const press = usePressScale(scaleTo);

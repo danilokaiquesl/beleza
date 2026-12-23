@@ -23,7 +23,7 @@ Na tela de entrar:
 
 - **Continuar com Google**: o jeito mais simples, se o login com Google estiver
   ligado no Supabase (docs/supabase.md, passo 5).
-- **E-mail e senha** (aba "Criar conta"): o Supabase manda um e-mail de
+- **Entrar com e-mail** > **Criar conta**: o Supabase manda um e-mail de
   confirmação. Enquanto não houver SMTP próprio esse e-mail pode não chegar;
   nesse caso confirme a conta no Supabase (Authentication > Users) ou desligue
   "Confirm email" (docs/supabase.md).

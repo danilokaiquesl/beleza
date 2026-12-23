@@ -63,7 +63,9 @@ Expo Router. Banco: Supabase (Postgres) — esquema em `supabase/migrations`.
 - **Avisos**: pedidos, trocas e desmarques no sino, e notificação do navegador
   enquanto o Mimo está aberto (com ele fechado, não chega).
 - **Cartão fidelidade**, **fotos do trabalho** e **QR code** do link.
-- **Conta**: login com e-mail e senha, Google ou Apple. Os dados ficam no
+- **Conta**: login com Google, Apple, digital ou rosto (passkey) ou e-mail e senha;
+  a tela só mostra o que está ligado no Supabase. Em Ajustes dá para conectar vários
+  jeitos de entrar à mesma conta. Os dados ficam no
   aparelho (funciona sem internet) e são copiados para o Supabase em segundos;
   ao abrir o app, o que mudou em outro aparelho é trazido. Já vem ligado ao projeto
   `projetobeleza`; com `EXPO_PUBLIC_SUPABASE_URL=off` no `.env` roda só no aparelho. Como configurar: [docs/supabase.md](docs/supabase.md).
