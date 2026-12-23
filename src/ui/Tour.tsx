@@ -2,9 +2,10 @@ import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Animated, Modal, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 
-import { placeCard, TOUR, type Rect } from '@/domain/tour';
+import { placeCard, placeCardBeside, TOUR, type Rect } from '@/domain/tour';
 import { usePrefs, useTour } from '@/store/usePrefs';
 
+import { useDesktop } from './desktop';
 import { Button, Card, IconBox, st } from './kit';
 import { DUR, EASE, NATIVE, useReducedMotion } from './motion';
 import { Text } from './Text';
@@ -21,6 +22,7 @@ export function TourHost() {
   const step = useTour((s) => s.step);
   const go = useTour((s) => s.go);
   const { width, height } = useWindowDimensions();
+  const desktop = useDesktop();
   const still = useReducedMotion();
   const [shown, setShown] = useState<{ step: number; rect: Rect } | null>(null);
   const [fade] = useState(() => new Animated.Value(0));
@@ -106,7 +108,7 @@ export function TourHost() {
         {/* tocar no que está em destaque também segue */}
         <Pressable accessible={false} tabIndex={-1} onPress={next} style={{ position: 'absolute', left: x, top: y, width: w, height: h }} />
 
-        <Animated.View style={[s.card, placeCard({ x, y, width: w, height: h }, { width, height }), { opacity: card }]}>
+        <Animated.View style={[s.card, (desktop ? placeCardBeside : placeCard)({ x, y, width: w, height: h }, { width, height }), { opacity: card }]}>
           <ScrollView style={{ flexGrow: 0, flexShrink: 1 }} contentContainerStyle={{ gap: 6 }}>
             <View accessibilityLiveRegion="polite" style={{ gap: 6 }}>
               <Text style={T.sub}>{shown.step + 1} de {TOUR.length}</Text>

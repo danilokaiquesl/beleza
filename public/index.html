@@ -40,6 +40,20 @@
       body {
         overflow: hidden;
       }
+      /* computador: o mouse mostra onde dá para clicar e o teclado, onde está o foco.
+         Mesma regra de src/ui/desktop.ts; no celular nada disso vale. */
+      @media (min-width: 1000px) and (hover: hover) and (pointer: fine) {
+        :is([role='button'], [role='link'], [role='tab'], [role='radio'], [role='checkbox'], [tabindex='0']):not(:disabled, [aria-disabled='true']):hover {
+          filter: brightness(0.965);
+        }
+        .escuro :is([role='button'], [role='link'], [role='tab'], [role='radio'], [role='checkbox'], [tabindex='0']):not(:disabled, [aria-disabled='true']):hover {
+          filter: brightness(1.18);
+        }
+        :is([role], [tabindex='0']):focus-visible {
+          outline: 2px solid #cf1238;
+          outline-offset: 2px;
+        }
+      }
       #root {
         display: flex;
         height: 100%;

@@ -41,6 +41,16 @@ export interface CardPlace {
   bottom?: number;
 }
 
+/** No computador, o destaque está no menu lateral: o cartão fica à direita dele. */
+export function placeCardBeside(target: Rect, screen: { width: number; height: number }): CardPlace {
+  const left = target.x + target.width + GAP;
+  const width = Math.min(CARD_W, screen.width - left - EDGE);
+  // no meio da tela para baixo, o cartão cresce para cima
+  return target.y > screen.height / 2
+    ? { left, width, maxHeight: target.y + target.height - EDGE, bottom: screen.height - target.y - target.height }
+    : { left, width, maxHeight: screen.height - target.y - EDGE, top: target.y };
+}
+
 /** Põe o cartão do lado do destaque com mais espaço, sem sair da tela. */
 export function placeCard(target: Rect, screen: { width: number; height: number }): CardPlace {
   const width = Math.min(CARD_W, screen.width - EDGE * 2);

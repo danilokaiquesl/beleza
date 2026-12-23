@@ -13,7 +13,7 @@ import type { PayMethod } from '@/domain/types';
 import { useMimo } from '@/store/useMimo';
 import { confirmAction } from '@/ui/confirm';
 import { DEPOSIT, METHODS, statusOf, timeRange } from '@/ui/appt';
-import { Button, Card, Empty, Field, Page, Pill, Section, Status, SumLine, st } from '@/ui/kit';
+import { Button, Card, Columns, Empty, Field, Page, Pill, Section, Side, Status, SumLine, st } from '@/ui/kit';
 import { Text } from '@/ui/Text';
 import { toast } from '@/ui/Toast';
 import { T } from '@/ui/theme';
@@ -55,8 +55,8 @@ export default function Atendimento() {
   const canAftercare = !!aftercareTips(a, s.services) || !usesVar(messageTemplate(s.settings, 'aftercare'), 'cuidados');
 
   return (
-    <Page>
-      <View style={{ gap: 24 }}>
+    <Page wide>
+      <Columns gap={24}>
         <View style={{ gap: 8 }}>
           <Text style={T.display}>{client?.name ?? 'Cliente'}</Text>
           <Text style={T.sub}>
@@ -97,8 +97,11 @@ export default function Atendimento() {
           </Card>
         ) : null}
 
+        <Side>
         {open ? <PayWithVoucher id={a.id} suggested={codeInNotes(a.notes)} /> : null}
+        </Side>
 
+        <Side>
         {open ? (
           <Section title={past ? 'Como foi?' : 'Ações'}>
             {a.depositStatus === 'aguardando' ? (
@@ -147,7 +150,9 @@ export default function Atendimento() {
             <Button kind="danger" label="Desmarcar" onPress={() => confirmAction('Desmarcar este horário?', 'O horário volta a ficar livre na agenda.', 'Desmarcar', () => s.cancel(a.id))} />
           </Section>
         ) : null}
+        </Side>
 
+        <Side>
         {a.status === 'concluido' ? (
           <Section title="Depois do atendimento">
             {a.arrivedAtMin != null && a.finishedAtMin != null ? (
@@ -159,7 +164,9 @@ export default function Atendimento() {
             <Button kind="secondary" icon="plus" label="Marcar a próxima" onPress={() => router.push({ pathname: '/novo-horario', params: { clientId: a.clientId } })} />
           </Section>
         ) : null}
+        </Side>
 
+        <Side>
         {a.status === 'faltou' || a.status === 'desmarcado' ? (
           <Section title={isRescheduled(a) ? 'Remarcado' : 'Não aconteceu'}>
             {a.status === 'faltou' ? <Button kind="secondary" label="Na verdade, ela veio" onPress={adjust} /> : null}
@@ -170,9 +177,12 @@ export default function Atendimento() {
             />
           </Section>
         ) : null}
+        </Side>
 
+        <Side>
         {client ? <Button kind="ghost" label="Ver ficha da cliente" onPress={() => router.push(`/cliente/${client.id}`)} /> : null}
-      </View>
+        </Side>
+      </Columns>
     </Page>
   );
 }

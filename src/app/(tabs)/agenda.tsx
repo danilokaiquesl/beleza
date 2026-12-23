@@ -12,7 +12,9 @@ import { useMimo } from '@/store/useMimo';
 import { byTime, serviceNames, statusOf, timeRange } from '@/ui/appt';
 import type { Appointment, Block } from '@/domain/types';
 import { BlockSheet } from '@/ui/BlockSheet';
-import { Avatar, Button, Card, Empty, IconBox, List, Row, Section, Segmented, TabScreen, Tap } from '@/ui/kit';
+import { Avatar, Button, Card, Empty, IconBox, List, Row, Section, Segmented, Side, TabScreen, Tap } from '@/ui/kit';
+import { isDesktop, useDesktop } from '@/ui/desktop';
+import { MonthGrid } from '@/ui/MonthGrid';
 import { WeekGrid } from '@/ui/WeekGrid';
 import { Text } from '@/ui/Text';
 import { C, F, T } from '@/ui/theme';
@@ -24,7 +26,8 @@ const DAY_GAP = 8;
 export default function Agenda() {
   const { appointments, clients, services, settings, blocks, transactions } = useMimo();
   const [day, setDay] = useState(today());
-  const [view, setView] = useState<'dia' | 'semana'>('dia');
+  const [view, setView] = useState<'dia' | 'semana'>(() => (isDesktop() ? 'semana' : 'dia'));
+  const desktop = useDesktop();
   // undefined = fechada; null = novo bloqueio; Block = editar/liberar
   const [sheet, setSheet] = useState<Block | null | undefined>(undefined);
   // 30 dias para trás, para ver e acertar o que já aconteceu; a fila abre em hoje
@@ -47,12 +50,7 @@ export default function Agenda() {
 
   const week = weekOf(day);
 
-  return (
-    <TabScreen
-      title="Agenda"
-      subtitle={view === 'dia' ? longDay(day) : `${dayMonth(week[0])} a ${dayMonth(week[6])}`}
-      action={<Button small kind="secondary" icon="plus" label="Novo" onPress={() => router.push({ pathname: '/novo-horario', params: day >= today() ? { date: day } : {} })} />}
-    >
+  const picker = (
       <Segmented<'dia' | 'semana'>
         value={view}
         onChange={setView}
@@ -61,11 +59,53 @@ export default function Agenda() {
           { value: 'semana', label: 'Semana' },
         ]}
       />
+  );
+  const tools = (
+    <>
+        {day === today() ? <Button small kind="secondary" icon="tv" label="Abrir painel de atendimento" onPress={() => router.push('/painel')} /> : null}
+        {day <= today() ? (
+          <Button small kind="secondary" icon="check" label="Atendi sem marcar" onPress={() => router.push({ pathname: '/ja-atendi', params: { date: day } })} />
+        ) : null}
+        {hours && day >= today() ? (
+          <>
+          <Button small kind="secondary" icon="ban" label="Bloquear horário" onPress={() => setSheet(null)} />
+          <Card style={{ gap: 8 }}>
+            <Text style={T.label}>
+              Expediente {hhmm(hours.openMin)}–{hhmm(hours.closeMin)}
+              {hours.lunchStartMin != null ? ` · almoço ${hhmm(hours.lunchStartMin)}–${hhmm(hours.lunchEndMin ?? hours.lunchStartMin)}` : ''}
+            </Text>
+            <Text style={T.sub}>
+              {free.length ? `Livre para 30 min: ${free.map(hhmm).join(', ')}` : 'Dia cheio.'}
+            </Text>
+          </Card>
+          </>
+        ) : null}
+    </>
+  );
+  const add = <Button small kind="secondary" icon="plus" label="Novo" onPress={() => router.push({ pathname: '/novo-horario', params: day >= today() ? { date: day } : {} })} />;
+
+  return (
+    <TabScreen
+      title="Agenda"
+      subtitle={view === 'dia' ? longDay(day) : `${dayMonth(week[0])} a ${dayMonth(week[6])}`}
+      action={
+        desktop ? (
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+            <View style={{ width: 220 }}>{picker}</View>
+            {add}
+          </View>
+        ) : (
+          add
+        )
+      }
+    >
+      {desktop ? null : picker}
 
       {view === 'semana' ? (
         <View style={{ gap: 16 }}>
           <View style={{ flexDirection: 'row', gap: 8 }}>
             <Button small kind="ghost" label="Semana anterior" onPress={() => setDay(addDays(day, -7))} />
+            {desktop && !week.includes(today()) ? <Button small kind="ghost" label="Esta semana" onPress={() => setDay(today())} /> : null}
             <Button small kind="ghost" label="Próxima semana" onPress={() => setDay(addDays(day, 7))} />
           </View>
           <WeekGrid
@@ -74,6 +114,7 @@ export default function Agenda() {
             blocks={blocks}
             hours={settings.hours}
             name={name}
+            detail={desktop ? (a) => serviceNames(a, services) : undefined}
             onDay={(d) => {
               setDay(d);
               setView('dia');
@@ -83,7 +124,7 @@ export default function Agenda() {
         </View>
       ) : null}
 
-      {view === 'dia' ? (
+      {view === 'dia' && !desktop ? (
       <ScrollView
         ref={strip}
         horizontal
@@ -156,25 +197,15 @@ export default function Agenda() {
             )}
           </List>
         )}
-        {day === today() ? <Button small kind="secondary" icon="tv" label="Abrir painel de atendimento" onPress={() => router.push('/painel')} /> : null}
-        {day <= today() ? (
-          <Button small kind="secondary" icon="check" label="Atendi sem marcar" onPress={() => router.push({ pathname: '/ja-atendi', params: { date: day } })} />
-        ) : null}
-        {hours && day >= today() ? (
-          <>
-          <Button small kind="secondary" icon="ban" label="Bloquear horário" onPress={() => setSheet(null)} />
-          <Card style={{ gap: 8 }}>
-            <Text style={T.label}>
-              Expediente {hhmm(hours.openMin)}–{hhmm(hours.closeMin)}
-              {hours.lunchStartMin != null ? ` · almoço ${hhmm(hours.lunchStartMin)}–${hhmm(hours.lunchEndMin ?? hours.lunchStartMin)}` : ''}
-            </Text>
-            <Text style={T.sub}>
-              {free.length ? `Livre para 30 min: ${free.map(hhmm).join(', ')}` : 'Dia cheio.'}
-            </Text>
-          </Card>
-          </>
-        ) : null}
+        {desktop ? null : tools}
       </Section>
+      ) : null}
+
+      {view === 'dia' && desktop ? (
+        <Side>
+          <MonthGrid value={day} onChange={setDay} count={(d) => appointments.filter((a) => a.date === d && a.status !== 'desmarcado').length} />
+          <View style={{ gap: 12, marginTop: 20 }}>{tools}</View>
+        </Side>
       ) : null}
 
       {view === 'dia' && off.length ? (

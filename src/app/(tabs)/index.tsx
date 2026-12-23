@@ -14,7 +14,7 @@ import { useSpecials } from '@/lib/special';
 import { useMimo } from '@/store/useMimo';
 import { byTime, DEPOSIT, serviceNames, statusOf } from '@/ui/appt';
 import { FirstSteps } from '@/ui/FirstSteps';
-import { Avatar, Button, Card, Hero, IconBox, List, Row, Section, Status, TabScreen } from '@/ui/kit';
+import { Avatar, Button, Card, Hero, IconBox, List, Row, Section, Side, Status, TabScreen } from '@/ui/kit';
 import { PasskeyInvite } from '@/ui/PasskeyInvite';
 import { Text } from '@/ui/Text';
 import { C, F, HAIR, T } from '@/ui/theme';
@@ -72,7 +72,7 @@ export default function Hoje() {
         <Quiet open={!!settings.hours[weekday(day)]} had={todays.length} free={free} />
       )}
 
-      {invite ? <TourInvite /> : <PasskeyInvite />}
+      <Side>{invite ? <TourInvite /> : <PasskeyInvite />}</Side>
 
       {clients.length && appointments.length ? null : <FirstSteps />}
 
@@ -173,6 +173,7 @@ export default function Hoje() {
         </Section>
       ) : null}
 
+      <Side>
       <Section title="Quem chamar hoje">
         {calls.length === 0 ? (
           <Card style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
@@ -200,6 +201,7 @@ export default function Hoje() {
           ))
         )}
       </Section>
+      </Side>
     </TabScreen>
   );
 }

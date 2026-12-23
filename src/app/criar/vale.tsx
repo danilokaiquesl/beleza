@@ -4,7 +4,7 @@ import { View } from 'react-native';
 import type { Voucher } from '@/domain/types';
 import { useMimo } from '@/store/useMimo';
 import { useStoryPrefs } from '@/store/useStoryPrefs';
-import { Field, Page, Pill, Section, st } from '@/ui/kit';
+import { Columns, Field, Page, Pill, Section, Side, st } from '@/ui/kit';
 import { drawGift } from '@/ui/story/draw';
 import { StoryPreview } from '@/ui/story/StoryPreview';
 import { VOUCHER_COLORS } from '@/ui/VoucherCard';
@@ -23,9 +23,11 @@ export default function StoryVale() {
   const story = { brand: settings.businessName, headline, text, cta, contact: prefs.contact, ...VOUCHER_COLORS[color] };
 
   return (
-    <Page>
-      <View style={{ gap: 24 }}>
+    <Page wide>
+      <Columns gap={24}>
+        <Side sticky>
         <StoryPreview fileName="vale-mimo" deps={[JSON.stringify(story)]} draw={(ctx) => drawGift(ctx, story)} />
+        </Side>
         <Section title="Cor">
           <View style={st.wrap}>
             {(Object.keys(VOUCHER_COLORS) as Voucher['color'][]).map((c) => (
@@ -44,7 +46,7 @@ export default function StoryVale() {
           <Field label="Chamada" value={cta} onChangeText={setCta} maxLength={60} />
           <Field label="Contato" value={prefs.contact} onChangeText={(v) => prefs.set({ contact: v })} placeholder="WhatsApp (11) 90000-0000" />
         </Section>
-      </View>
+      </Columns>
     </Page>
   );
 }

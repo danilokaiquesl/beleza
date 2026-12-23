@@ -8,7 +8,9 @@ import type { ISODate, PayMethod } from '@/domain/types';
 import { useMimo } from '@/store/useMimo';
 
 import { METHODS } from './appt';
-import { Button, Field, Option, Pill, Section, st, TimeField } from './kit';
+import { useDesktop } from './desktop';
+import { Button, Field, Option, OptionGrid, Pill, Section, st, TimeField } from './kit';
+import { MonthGrid } from './MonthGrid';
 import { Text } from './Text';
 import { C, T } from './theme';
 
@@ -43,6 +45,7 @@ export function ServicePicker({ serviceIds, onToggle }: { serviceIds: string[]; 
   const services = useMimo((s) => s.services);
   return (
     <Section title="Serviços">
+      <OptionGrid>
       {services
         .filter((s) => s.active)
         .map((s) => (
@@ -55,12 +58,16 @@ export function ServicePicker({ serviceIds, onToggle }: { serviceIds: string[]; 
             onPress={() => onToggle(s.id)}
           />
         ))}
+      </OptionGrid>
     </Section>
   );
 }
 
 /** Próximos dias em fila, para marcar um horário. */
 export function NextDays({ date, onChange }: { date: ISODate; onChange: (d: ISODate) => void }) {
+  const desktop = useDesktop();
+  const last = addDays(today(), 29);
+  if (desktop) return <MonthGrid value={date} onChange={onChange} canPick={(d) => d >= today() && d <= last} />;
   return (
     <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
       {Array.from({ length: 30 }, (_, i) => addDays(today(), i)).map((d) => (

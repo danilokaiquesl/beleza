@@ -3,9 +3,10 @@ import { useState } from 'react';
 import { View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { confirmAction } from './confirm';
+import { useDesktop } from './desktop';
 import { menuStyles, TabItem } from './TabItem';
 import { parentTab, TABS } from './tabs';
+import { leaveSafely } from './unsaved';
 
 /** O mesmo menu das abas, para as telas internas. `unsaved`: há algo preenchido sem salvar? */
 export function InnerMenu({ unsaved }: { unsaved: () => boolean }) {
@@ -13,14 +14,14 @@ export function InnerMenu({ unsaved }: { unsaved: () => boolean }) {
   // a tela continua montada embaixo da próxima: guarda o endereço dela, não o atual
   const path = usePathname();
   const [current] = useState(() => parentTab(path));
+  const desktop = useDesktop();
 
   const go = (href: Href) => {
     // fecha as telas internas em vez de empilhar outra cópia das abas
-    const leave = () => router.dismissTo(href);
-    if (unsaved()) confirmAction('Sair sem salvar?', 'O que você preencheu nesta tela será perdido.', 'Sair', leave);
-    else leave();
+    leaveSafely(() => router.dismissTo(href), unsaved());
   };
 
+  if (desktop) return null; // no computador o menu fica ao lado
   return (
     <View style={[menuStyles.bar, { paddingBottom: Math.max(insets.bottom, 6) }]}>
       <View style={menuStyles.col}>

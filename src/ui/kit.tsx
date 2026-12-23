@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import type React from 'react';
-import { Children, createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
+import { Children, createContext, isValidElement, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import {
   Animated,
   Modal,
@@ -21,10 +21,12 @@ import { useMimo } from '@/store/useMimo';
 
 import { Icon, Wordmark } from './Icon';
 import { InnerMenu } from './InnerMenu';
+import { useDesktop } from './desktop';
 import { DUR, EASE, NATIVE, STAGGER, usePressScale, useReducedMotion, useToggleAnim } from './motion';
 import type { IconName } from './svgData';
 import { Text } from './Text';
 import { C, F, HAIR, MAX_W, R, T } from './theme';
+import { watchUnsaved } from './unsaved';
 
 const APress = Animated.createAnimatedComponent(Pressable);
 
@@ -100,10 +102,69 @@ function Bell() {
   );
 }
 
+/**
+ * O que vai para a coluna da direita no computador. No celular não muda nada: o
+ * conteúdo fica onde está, na ordem normal. `sticky`: acompanha a rolagem.
+ */
+export function Side({ children }: { children: ReactNode; sticky?: boolean }) {
+  return <>{children}</>;
+}
+
+/** Conteúdo empilhado no celular; no computador, os {@link Side} vão para a direita. */
+export function Columns({ children, gap, sideWidth = 340, even }: { children: ReactNode; gap: number; sideWidth?: number; even?: boolean }) {
+  const desktop = useDesktop();
+  if (!desktop) return <View style={{ gap }}>{children}</View>;
+  const all = Children.toArray(children);
+  const isSide = (c: ReactNode) => isValidElement(c) && c.type === Side;
+  const side = all.filter(isSide);
+  const main = all.filter((c) => !isSide(c));
+  if (!side.length || !main.length) return <View style={{ gap }}>{all}</View>;
+  const sticky = side.some((c) => isValidElement<{ sticky?: boolean }>(c) && c.props.sticky);
+  return (
+    <View style={{ flexDirection: 'row', gap: 32 }}>
+      <View style={{ flex: 1, minWidth: 0, gap }}>{main}</View>
+      <View style={even ? { flex: 1, minWidth: 0 } : { width: sideWidth }}>
+        <View style={[{ gap }, sticky && ({ position: 'sticky', top: 24 } as unknown as ViewStyle)]}>{side}</View>
+      </View>
+    </View>
+  );
+}
+
+/** Opções uma embaixo da outra no celular e em duas colunas no computador. */
+export function OptionGrid({ children }: { children: ReactNode }) {
+  const desktop = useDesktop();
+  if (!desktop) return <>{children}</>;
+  return (
+    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
+      {Children.map(children, (c) => (
+        <View style={{ width: '48%', flexGrow: 1 }}>{c}</View>
+      ))}
+    </View>
+  );
+}
+
 /** Tela de aba: cabeçalho com o logo + nome do espaço, sino e avatar. */
 export function TabScreen({ title, subtitle, children, action, avatarRef }: { title: string; subtitle?: string; children: ReactNode; action?: ReactNode; avatarRef?: React.Ref<React.ComponentRef<typeof View>> }) {
   const name = useMimo((s) => s.settings.businessName);
   const owner = useMimo((s) => s.settings.ownerName);
+  const desktop = useDesktop();
+  if (desktop) {
+    // o logo, os avisos e os ajustes ficam no menu lateral
+    return (
+      <View style={st.root}>
+        <ScrollView contentContainerStyle={st.wide}>
+          <View style={st.titleRow}>
+            <View style={st.titleBox}>
+              <Text accessibilityRole="header" style={T.display}>{title}</Text>
+              {subtitle ? <Text style={[T.sub, st.subtitle]}>{subtitle}</Text> : null}
+            </View>
+            {action}
+          </View>
+          <Columns gap={28}>{children}</Columns>
+        </ScrollView>
+      </View>
+    );
+  }
   return (
     <SafeAreaView edges={['top']} style={st.root}>
       <View style={st.col}>
@@ -136,6 +197,9 @@ export function TabScreen({ title, subtitle, children, action, avatarRef }: { ti
   );
 }
 
+const WIDE = 1080;
+const FORM = 640;
+
 /** Avisa a tela que ela começou a preencher alguma coisa. */
 const Touched = createContext<() => void>(() => {});
 
@@ -143,9 +207,9 @@ const Touched = createContext<() => void>(() => {});
  * Tela interna (com voltar) e o menu das abas embaixo. O título vai no cabeçalho
  * da pilha. `draft`: o que ela preenche só vale depois de salvar, então o menu
  * pergunta antes de sair. `saves`: muda a cada salvar, nas telas que continuam
- * abertas depois disso.
+ * abertas depois disso. `wide`: no computador, usa duas colunas (com Columns).
  */
-export function Page({ children, footer, draft, saves }: { children: ReactNode; footer?: ReactNode; draft?: boolean; saves?: number }) {
+export function Page({ children, footer, draft, saves, wide }: { children: ReactNode; footer?: ReactNode; draft?: boolean; saves?: number; wide?: boolean }) {
   const touched = useRef(false);
   const [touch] = useState(() => () => {
     touched.current = true;
@@ -153,15 +217,18 @@ export function Page({ children, footer, draft, saves }: { children: ReactNode; 
   useEffect(() => {
     touched.current = false;
   }, [saves]);
+  useEffect(() => watchUnsaved(() => !!draft && touched.current), [draft]);
+  const desktop = useDesktop();
+  const col: ViewStyle = desktop ? { ...COL, maxWidth: wide ? WIDE : FORM } : COL;
   return (
     <Touched.Provider value={touch}>
       <View style={st.root}>
-        <ScrollView style={{ flex: 1 }} contentContainerStyle={[st.scroll, { paddingTop: 16 }]} keyboardShouldPersistTaps="handled">
-          <Appear style={st.col}>{children}</Appear>
+        <ScrollView style={{ flex: 1 }} contentContainerStyle={[st.scroll, { paddingTop: 16 }, desktop && { paddingHorizontal: 32 }]} keyboardShouldPersistTaps="handled">
+          <Appear style={col}>{children}</Appear>
         </ScrollView>
         {footer ? (
           <View style={st.footer}>
-            <View style={[st.col, { gap: 8 }]}>{footer}</View>
+            <View style={[col, { gap: 8 }]}>{footer}</View>
           </View>
         ) : null}
         <InnerMenu unsaved={() => !!draft && touched.current} />
@@ -485,6 +552,7 @@ function ToggleTrack({ value }: { value: boolean }) {
 /**
  * Folha que sobe de baixo (ajuste manual, compra...). O fundo escurece com
  * fade e só a folha sobe (ease-out ao entrar, ease-in mais curto ao sair).
+ * No computador, a mesma folha abre como uma janela no meio da tela.
  */
 export function Sheet({ visible, onClose, title, sub, children }: { visible: boolean; onClose: () => void; title: string; sub?: string; children: ReactNode }) {
   const [mounted, setMounted] = useState(visible);
@@ -501,23 +569,29 @@ export function Sheet({ visible, onClose, title, sub, children }: { visible: boo
       });
     }
   }, [visible, v]);
-  const slide = still ? [] : [{ translateY: v.interpolate({ inputRange: [0, 1], outputRange: [420, 0] }) }];
+  const desktop = useDesktop();
+  const slide = still ? [] : [{ translateY: v.interpolate({ inputRange: [0, 1], outputRange: [desktop ? 16 : 420, 0] }) }];
   return (
     <Modal visible={mounted} transparent animationType="none" onRequestClose={onClose} statusBarTranslucent>
-      <View style={{ flex: 1 }}>
+      <View style={[{ flex: 1 }, desktop && { justifyContent: 'center' }]}>
         <Animated.View style={[StyleSheet.absoluteFill, st.scrim, { opacity: v }]} />
-        <Pressable accessibilityLabel="Fechar" accessibilityRole="button" style={{ flex: 1 }} onPress={onClose} />
-        <Animated.View style={[st.sheet, { opacity: still ? v : 1, transform: slide }]}>
+        <Pressable accessibilityLabel="Fechar" accessibilityRole="button" style={desktop ? StyleSheet.absoluteFill : { flex: 1 }} onPress={onClose} />
+        <Animated.View style={[st.sheet, desktop && st.dialog, { opacity: still || desktop ? v : 1, transform: slide }]}>
           <SafeAreaView edges={['bottom']}>
-            <ScrollView contentContainerStyle={[st.col, { gap: 14, padding: 16 }]} keyboardShouldPersistTaps="handled">
-              <View style={st.grab} />
-              <View style={{ gap: 4 }}>
+            <ScrollView contentContainerStyle={[st.col, { gap: 14, padding: desktop ? 24 : 16 }]} keyboardShouldPersistTaps="handled">
+              {desktop ? null : <View style={st.grab} />}
+              <View style={[{ gap: 4 }, desktop && { paddingRight: 44 }]}>
                 <Text style={[T.title, { fontSize: 22, lineHeight: 28 }]}>{title}</Text>
                 {sub ? <Text style={T.sub}>{sub}</Text> : null}
               </View>
               {children}
             </ScrollView>
           </SafeAreaView>
+          {desktop ? (
+            <Pressable accessibilityRole="button" accessibilityLabel="Fechar" onPress={onClose} style={st.close}>
+              <Icon name="x" size={20} color={C.ink2} />
+            </Pressable>
+          ) : null}
         </Animated.View>
       </View>
     </Modal>
@@ -566,9 +640,11 @@ export function SumLine({ label, value, bold }: { label: string; value: string; 
   );
 }
 
+const COL: ViewStyle = { width: '100%', maxWidth: MAX_W, alignSelf: 'center', flex: 1 };
+
 export const st = StyleSheet.create({
   root: { flex: 1, backgroundColor: C.bg },
-  col: { width: '100%', maxWidth: MAX_W, alignSelf: 'center', flex: 1 },
+  col: COL,
   brand: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 20, paddingTop: 10, paddingBottom: 8, gap: 8 },
   brandLeft: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 10 },
   brandSpace: { flex: 1, fontSize: 13, color: C.muted, marginTop: 5 },
@@ -583,6 +659,7 @@ export const st = StyleSheet.create({
   titleBox: { flexGrow: 1, flexShrink: 1, flexBasis: 'auto', maxWidth: '100%' },
   // largura 0 + mínimo de 100%: quem mede a coluna é o título, não o subtítulo
   subtitle: { marginTop: 3, fontSize: 14.5, width: 0, minWidth: '100%' },
+  wide: { width: '100%', maxWidth: 1240, alignSelf: 'center', paddingHorizontal: 32, paddingTop: 30, paddingBottom: 56, gap: 26 },
   footer: { backgroundColor: C.bg, borderTopWidth: HAIR, borderTopColor: C.line, padding: 16 },
   secH: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: 12 },
   link: { fontSize: 14, fontWeight: '600', color: C.lipText },
@@ -624,6 +701,8 @@ export const st = StyleSheet.create({
   swKnob: { position: 'absolute', top: 3, width: 22, height: 22, borderRadius: 11, backgroundColor: '#FFFFFF' },
   scrim: { backgroundColor: C.scrim },
   sheet: { backgroundColor: C.bg, borderTopLeftRadius: 24, borderTopRightRadius: 24, maxHeight: '88%', overflow: 'hidden' },
+  dialog: { width: 520, alignSelf: 'center', borderRadius: 24 },
+  close: { position: 'absolute', top: 16, right: 16, width: 40, height: 40, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: C.bg },
   grab: { alignSelf: 'center', width: 40, height: 4, borderRadius: 2, backgroundColor: C.fill2 },
   timeIn: { flex: 1, minWidth: 0, minHeight: 48, borderRadius: R.input, borderWidth: 1.5, borderColor: C.line, paddingHorizontal: 10, fontFamily: F.semi, fontSize: 16, color: C.ink, backgroundColor: C.surface, textAlign: 'center' },
 });

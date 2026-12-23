@@ -5,7 +5,7 @@ import { View } from 'react-native';
 import { dayMonth } from '@/domain/dates';
 import { useMimo } from '@/store/useMimo';
 import { useStoryPrefs } from '@/store/useStoryPrefs';
-import { Card, Field, Page, Pill, Section, st } from '@/ui/kit';
+import { Card, Columns, Field, Page, Pill, Section, Side, st } from '@/ui/kit';
 import { serviceNames } from '@/ui/appt';
 import { drawBeforeAfter, type Photo } from '@/ui/story/draw';
 import { PhotoField, ToggleRow } from '@/ui/story/PhotoField';
@@ -45,9 +45,11 @@ export default function StoryAntesDepois() {
   const story = { before, after, label, tags, signature: prefs.signature };
 
   return (
-    <Page>
-      <View style={{ gap: 24 }}>
+    <Page wide>
+      <Columns gap={24}>
+        <Side sticky>
         <StoryPreview fileName="antes-e-depois" deps={[before, after, label, tags, prefs.signature]} draw={(ctx) => drawBeforeAfter(ctx, story)} />
+        </Side>
 
         {client && (client.isMinor || client.photoOptIn === false) ? (
           <Card style={{ gap: 4, backgroundColor: C.warn.bg, borderColor: C.warn.bg }}>
@@ -93,7 +95,7 @@ export default function StoryAntesDepois() {
           </Card>
           <Field label="Assinatura no canto" value={prefs.signature} onChangeText={(v) => prefs.set({ signature: v })} placeholder="@seuinstagram" />
         </Section>
-      </View>
+      </Columns>
     </Page>
   );
 }

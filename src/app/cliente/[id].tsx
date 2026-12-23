@@ -8,7 +8,7 @@ import { loyaltyCard, loyaltyMessage } from '@/domain/loyalty';
 import { receivedFor } from '@/domain/outcome';
 import { useMimo } from '@/store/useMimo';
 import { byTime, serviceNames, statusOf } from '@/ui/appt';
-import { Button, Card, Empty, Kpis, List, Row, Section, Status, Page } from '@/ui/kit';
+import { Button, Card, Columns, Empty, Kpis, List, Page, Row, Section, Side, Status } from '@/ui/kit';
 import { StampCard } from '@/ui/StampCard';
 import { Text } from '@/ui/Text';
 import { C, T } from '@/ui/theme';
@@ -24,8 +24,8 @@ export default function ClienteFicha() {
   const hist = appointments.filter((a) => a.clientId === c.id).sort(byTime).reverse();
 
   return (
-    <Page>
-      <View style={{ gap: 24 }}>
+    <Page wide>
+      <Columns gap={24}>
         <View style={{ gap: 6 }}>
           <Text style={T.display}>{c.name}</Text>
           <Text style={T.sub}>
@@ -61,6 +61,7 @@ export default function ClienteFicha() {
           {c.notes ? <Text style={T.sub}>{c.notes}</Text> : null}
         </Card>
 
+        <Side>
         <View style={{ flexDirection: 'row', gap: 8 }}>
           <View style={{ flex: 1 }}>
             <Button kind="secondary" icon="wa" label="WhatsApp" onPress={() => Linking.openURL(whatsappLink(c.phone, `Oi, ${c.name.split(' ')[0]}!`))} />
@@ -69,7 +70,9 @@ export default function ClienteFicha() {
             <Button icon="plus" label="Novo horário" disabled={!c.active} onPress={() => router.push({ pathname: '/novo-horario', params: { clientId: c.id } })} />
           </View>
         </View>
+        </Side>
 
+        <Side>
         {card ? (
           <Section title="Cartão fidelidade">
             <StampCard
@@ -90,6 +93,7 @@ export default function ClienteFicha() {
             </View>
           </Section>
         ) : null}
+        </Side>
 
         <Section title="Histórico">
           {hist.length === 0 ? (
@@ -109,6 +113,7 @@ export default function ClienteFicha() {
           )}
         </Section>
 
+        <Side>
         <View style={{ gap: 8 }}>
           <Button kind="ghost" icon="edit" label="Editar dados" onPress={() => router.push({ pathname: '/cliente/editar', params: { id: c.id } })} />
           {c.active ? (
@@ -118,7 +123,8 @@ export default function ClienteFicha() {
           )}
           <Text style={T.sub}>Clientes nunca são apagadas: inativar esconde da lista e guarda todo o histórico.</Text>
         </View>
-      </View>
+        </Side>
+      </Columns>
     </Page>
   );
 }

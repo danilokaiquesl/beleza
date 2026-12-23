@@ -11,7 +11,7 @@ import { supabaseConfigured } from '@/lib/supabase';
 import { useMimo } from '@/store/useMimo';
 import { usePrefs } from '@/store/usePrefs';
 import { syncNow, useAccount } from '@/sync/engine';
-import { Button, Card, Field, IconBox, List, Pill, Row, Section, Segmented, Page, st } from '@/ui/kit';
+import { Button, Card, Columns, Field, IconBox, List, Page, Pill, Row, Section, Segmented, Side, st } from '@/ui/kit';
 import { QrCode } from '@/ui/QrCode';
 import { Text } from '@/ui/Text';
 import { C, T } from '@/ui/theme';
@@ -206,7 +206,7 @@ export default function MeuLink() {
   const byKm = link.travel_mode === 'km';
 
   return (
-    <Page draft saves={saves}
+    <Page wide draft saves={saves}
       footer={
         <View style={{ gap: 8 }}>
           {msg ? <Text style={[T.sub, msg !== 'Salvo.' && { color: C.bad.fg }]}>{msg}</Text> : null}
@@ -214,7 +214,8 @@ export default function MeuLink() {
         </View>
       }
     >
-      <View style={{ gap: 28 }}>
+      <Columns gap={28}>
+        <Side>
         <Section title="Seu link">
           <Card style={{ gap: 12 }}>
             <Text selectable style={[T.body, { fontWeight: '600' }]}>{url}</Text>
@@ -248,6 +249,7 @@ export default function MeuLink() {
           />
           {!link.enabled ? <Text style={T.sub}>Fechado: quem abrir o link vê que a agenda não está aberta.</Text> : null}
         </Section>
+        </Side>
 
         <Section title="Como aparece">
           <Card style={{ gap: 14 }}>
@@ -449,7 +451,7 @@ export default function MeuLink() {
             </>
           ) : null}
         </Section>
-      </View>
+      </Columns>
     </Page>
   );
 }

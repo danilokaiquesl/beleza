@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 
-import { IconBox, List, Row, Section, TabScreen } from '@/ui/kit';
+import { IconBox, List, Row, Section, Side, TabScreen } from '@/ui/kit';
 
 // Aba Criar: posts de story prontos com os dados do app (agenda, serviços,
 // atendimentos) e a identidade do espaço. Fotos/vídeos por atendimento, vídeo
@@ -16,12 +16,14 @@ export default function Criar() {
           <Row left={<IconBox name="star" />} title="Antes e depois" sub="Duas fotos e o nome do serviço" onPress={() => router.push('/criar/antes-depois')} />
         </List>
       </Section>
+      <Side>
       <Section title="Vem depois">
         <List>
           <Row first left={<IconBox name="send" />} title="Vídeo da semana" sub="Ideias de post com os trabalhos da semana" />
           <Row left={<IconBox name="users" />} title="Publis e permutas" sub="O que entrou e o que foi combinado" />
         </List>
       </Section>
+      </Side>
     </TabScreen>
   );
 }

@@ -4,7 +4,9 @@ import { dayMonth, hhmm, inMinutes, longDay, shortWeekday } from '@/domain/dates
 import { bookableDays, publicSlots, type SlotSource } from '@/domain/publicBooking';
 import type { ISODate } from '@/domain/types';
 
+import { useDesktop } from './desktop';
 import { Card, Pill, st } from './kit';
+import { MonthGrid } from './MonthGrid';
 import { Text } from './Text';
 import { T } from './theme';
 
@@ -20,17 +22,11 @@ export function SlotPicker({ source, durationMin, travelMin, date, onDate, time,
   /** o que falta escolher antes de mostrar as horas */
   hold?: string;
 }) {
+  const desktop = useDesktop();
   const days = bookableDays(source);
   const slots = hold ? [] : publicSlots(source, date, durationMin, travelMin);
   if (!days.length) return <Text style={T.sub}>A agenda ainda não tem dias abertos.</Text>;
-  return (
-    <View style={{ gap: 12 }}>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
-        {days.map((d) => (
-          <Pill key={d} label={`${shortWeekday(d)} ${dayMonth(d)}`} selected={d === date} onPress={() => onDate(d)} />
-        ))}
-      </ScrollView>
-      {hold ? (
+  const times = hold ? (
         <Text style={T.sub}>{hold}</Text>
       ) : slots.length ? (
         <View style={st.wrap}>
@@ -44,7 +40,28 @@ export function SlotPicker({ source, durationMin, travelMin, date, onDate, time,
             {longDay(date)} não tem {inMinutes(durationMin)} livres{travelMin ? ' contando o deslocamento' : ''}. Veja outro dia.
           </Text>
         </Card>
-      )}
+      );
+  if (desktop) {
+    return (
+      <View style={{ flexDirection: 'row', gap: 24, alignItems: 'flex-start' }}>
+        <View style={{ width: 312 }}>
+          <MonthGrid value={date} onChange={onDate} canPick={(d) => days.includes(d)} />
+        </View>
+        <View style={{ flex: 1, gap: 12 }}>
+          <Text style={T.label}>{longDay(date)}</Text>
+          {times}
+        </View>
+      </View>
+    );
+  }
+  return (
+    <View style={{ gap: 12 }}>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
+        {days.map((d) => (
+          <Pill key={d} label={`${shortWeekday(d)} ${dayMonth(d)}`} selected={d === date} onPress={() => onDate(d)} />
+        ))}
+      </ScrollView>
+      {times}
     </View>
   );
 }

@@ -31,3 +31,13 @@ const PARENT: Record<string, TabName> = {
 export function parentTab(pathname: string): TabName | null {
   return PARENT[pathname.split('/')[1] ?? ''] ?? null;
 }
+
+/** Aba acesa no menu lateral, nas próprias abas e nas telas internas. */
+export function currentTab(pathname: string): TabName | null {
+  return TABS.find((t) => t.href === pathname)?.name ?? parentTab(pathname);
+}
+
+/** O painel de TV e as páginas da cliente ocupam a tela toda, sem o menu lateral. */
+export function hasSidebar(pathname: string): boolean {
+  return !/^\/(painel|(agendar|meu-horario|vale)\/.*)$/.test(pathname);
+}
