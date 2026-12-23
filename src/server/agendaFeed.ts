@@ -49,7 +49,7 @@ export async function handleAgendaFeed(req: Request, file: string | undefined, e
     status: 200,
     headers: {
       'Content-Type': 'text/calendar; charset=utf-8',
-      'Content-Disposition': 'inline; filename="mimo.ics"',
+      'Content-Disposition': 'inline; filename="me-mimei.ics"',
       'Cache-Control': 'private, max-age=300',
       'X-Robots-Tag': 'noindex',
       'Referrer-Policy': 'no-referrer',

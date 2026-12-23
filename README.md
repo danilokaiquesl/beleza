@@ -1,4 +1,4 @@
-# Mimo
+# Me Mimei
 
 App de gestão para profissionais de beleza solo e salões pequenos. Primeira
 usuária: Milena (MIHMAKEUPS), maquiagem e sobrancelha, no espaço e a domicílio.
@@ -46,7 +46,7 @@ Expo Router. Banco: Supabase (Postgres) — esquema em `supabase/migrations`.
   algum), tabela de preços (serviços cadastrados, tema Clássico/Natal/Dia das
   Mães/Noite e faixa de promoção) e antes e depois (duas fotos e o nome do
   serviço; o atendimento concluído tem o atalho). A imagem é feita no canvas do
-  navegador, então por enquanto só no Mimo web.
+  navegador, então por enquanto só no Me Mimei web.
 - **Link de agendamento** (`/agendar/<nome>`): a cliente escolhe um ou mais
   serviços, vê valor e tempo somados e só horários livres (almoço, outros
   atendimentos e deslocamento no domicílio), informa nome e WhatsApp e escolhe
@@ -61,7 +61,7 @@ Expo Router. Banco: Supabase (Postgres) — esquema em `supabase/migrations`.
   desmarca, põe na agenda do celular e vê como chegar. O link vai na mensagem de
   confirmação. As regras (prazo do sinal, horário livre) valem no banco.
 - **Avisos**: pedidos, trocas e desmarques no sino, e notificação do navegador
-  enquanto o Mimo está aberto (com ele fechado, não chega).
+  enquanto o Me Mimei está aberto (com ele fechado, não chega).
 - **Cartão fidelidade**, **fotos do trabalho** e **QR code** do link.
 - **Conta**: login com Google, Apple, digital ou rosto (passkey) ou e-mail e senha;
   a tela só mostra o que está ligado no Supabase. Em Ajustes dá para conectar vários
@@ -72,7 +72,7 @@ Expo Router. Banco: Supabase (Postgres) — esquema em `supabase/migrations`.
 
 ## Site de apresentação
 
-`public/conheca/index.html` é a página que apresenta o Mimo para outras
+`public/conheca/index.html` é a página que apresenta o Me Mimei para outras
 profissionais, publicada em `/conheca/`. É um HTML só, sem build; o app continua
 na raiz do endereço.
 
@@ -99,9 +99,9 @@ src/domain/   regras de negócio puras (testadas com Vitest)
 src/store/    estado do app (Zustand, salvo no aparelho)
 src/lib/      cliente do Supabase e login
 src/sync/     sincronização aparelho ↔ Supabase (tradução para as tabelas, envio e busca)
-src/ui/       visual (tokens em theme.ts, componentes em kit.tsx, ícones e logo Piscadinha)
+src/ui/       visual (tokens em theme.ts, componentes em kit.tsx, ícones e logo)
 src/app/      telas (Expo Router): (tabs)/ Hoje, Agenda, Clientes, Financeiro, Criar
 supabase/     esquema do banco com RLS por negócio
 ```
 
-Fonte do visual e do fluxo: o protótipo clicável do Mimo.
+Fonte do visual e do fluxo: o protótipo clicável do Me Mimei.

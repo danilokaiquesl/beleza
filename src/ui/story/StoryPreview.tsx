@@ -85,8 +85,8 @@ export function StoryPreview({ draw, deps, fileName, shareText }: { draw: Draw; 
   if (!storySupported) {
     return (
       <Card style={{ gap: 6 }}>
-        <Text style={T.title}>Abra pelo Mimo na web</Text>
-        <Text style={T.sub}>Por enquanto a imagem do story é gerada no Mimo instalado pelo navegador (mimo-beleza.pages.dev).</Text>
+        <Text style={T.title}>Abra pelo Me Mimei na web</Text>
+        <Text style={T.sub}>Por enquanto a imagem do story é gerada no Me Mimei instalado pelo navegador (mimo-beleza.pages.dev).</Text>
       </Card>
     );
   }

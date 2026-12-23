@@ -35,7 +35,7 @@ describe('arquivo .ics', () => {
     expect(unfolded).toContain('SUMMARY:Maquiagem social + Design de sobrancelha · Ana');
     expect(unfolded).toContain('LOCATION:Rua das Flores\\, 10');
     expect(unfolded).toContain('URL:https://mimo-beleza.pages.dev/atendimento/11111111-1111-4111-8111-111111111111');
-    expect(unfolded).toContain('X-WR-CALNAME:Mimo · Mih Makeups');
+    expect(unfolded).toContain('X-WR-CALNAME:Me Mimei · Mih Makeups');
     expect(unfolded).toContain('STATUS:CONFIRMED');
   });
 

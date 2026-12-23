@@ -40,7 +40,7 @@ export function eventIcs(e: ClientEvent, now = new Date()): string {
   return [
     'BEGIN:VCALENDAR',
     'VERSION:2.0',
-    'PRODID:-//Mimo//Horario//PT-BR',
+    'PRODID:-//Me Mimei//Horario//PT-BR',
     'BEGIN:VEVENT',
     `UID:${e.id}@mimo-cliente`,
     `DTSTAMP:${now.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '')}`,

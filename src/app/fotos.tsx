@@ -97,7 +97,7 @@ export default function Fotos() {
         {err ? <Text role="alert" style={[T.sub, { color: C.bad.fg }]}>{err}</Text> : null}
         {!storySupported ? (
           <Card>
-            <Text style={T.sub}>Para enviar fotos, abra o Mimo pelo navegador.</Text>
+            <Text style={T.sub}>Para enviar fotos, abra o Me Mimei pelo navegador.</Text>
           </Card>
         ) : null}
         {photos.length ? (

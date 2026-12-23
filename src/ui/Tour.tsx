@@ -130,7 +130,7 @@ export function TourHost() {
   );
 }
 
-/** Mostrar o convite no Hoje? Só para quem já usava o Mimo antes do tour ou parou no meio. */
+/** Mostrar o convite no Hoje? Só para quem já usava o Me Mimei antes do tour ou parou no meio. */
 export function useTourInvite(): boolean {
   const seen = usePrefs((s) => s.tourSeen);
   const running = useTour((s) => s.step != null);
@@ -148,7 +148,7 @@ export function TourInvite() {
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
         <IconBox name="spark" />
         <View style={{ flex: 1, gap: 2 }}>
-          <Text style={{ fontSize: 15.5, fontWeight: '600', color: C.ink }}>Conheça o Mimo</Text>
+          <Text style={{ fontSize: 15.5, fontWeight: '600', color: C.ink }}>Conheça o Me Mimei</Text>
           <Text style={T.sub}>Um tour rápido, em {TOUR.length} paradas, por tudo o que ele faz.</Text>
         </View>
       </View>

@@ -9,7 +9,7 @@ import { Text } from './Text';
 import { C, F, MAX_W, T } from './theme';
 
 // Moldura das páginas que a cliente abre sem login: o link, o horário dela e o
-// presente. O nome do espaço vem primeiro; o Mimo só assina embaixo.
+// presente. O nome do espaço vem primeiro; o Me Mimei só assina embaixo.
 
 export function PublicHero({ name, about, address, left }: { name: string; about?: string | null; address?: string | null; left?: ReactNode }) {
   return (
@@ -53,7 +53,7 @@ function Signature() {
   return (
     <View style={{ alignItems: 'center', gap: 2, paddingTop: 8 }}>
       <Text style={{ fontSize: 12.5, color: C.muted }}>Agenda feita com</Text>
-      <Wordmark width={24} />
+      <Wordmark width={96} />
     </View>
   );
 }

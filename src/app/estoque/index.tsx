@@ -233,7 +233,7 @@ export default function Estoque() {
                 })}
               </List>
             ) : (
-              <Empty icon="box" text="Nenhum material ainda. Cadastre o que você usa nos serviços para o Mimo dar baixa sozinho." />
+              <Empty icon="box" text="Nenhum material ainda. Cadastre o que você usa nos serviços para o Me Mimei dar baixa sozinho." />
             )}
             <Button kind="ghost" icon="plus" label="Novo material" onPress={() => router.push({ pathname: '/estoque/[id]', params: { id: 'novo' } })} />
             <Card style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>

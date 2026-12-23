@@ -14,7 +14,7 @@ interface ContactsManager {
   select: (props: string[], options?: { multiple?: boolean }) => Promise<PickedContact[]>;
 }
 
-/** Por enquanto só na web, que é onde o Mimo está no ar. */
+/** Por enquanto só na web, que é onde o Me Mimei está no ar. */
 export const canImport = Platform.OS === 'web';
 
 const nav = (): (Navigator & { contacts?: ContactsManager; brave?: unknown }) | undefined => (canImport && typeof navigator !== 'undefined' ? navigator : undefined);

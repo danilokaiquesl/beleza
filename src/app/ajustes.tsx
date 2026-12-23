@@ -191,7 +191,7 @@ export default function Ajustes() {
             <Row left={<IconBox name="cal" />} title="Ver no Google Agenda" sub="Seus atendimentos aparecem também lá" onPress={() => router.push('/google-agenda')} />
             <Row
               left={<IconBox name="spark" />}
-              title="Tour pelo Mimo"
+              title="Tour pelo Me Mimei"
               sub="Reveja onde fica cada coisa"
               onPress={() => {
                 router.dismissTo('/');

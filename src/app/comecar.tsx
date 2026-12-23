@@ -15,7 +15,7 @@ import { supabaseConfigured } from '@/lib/supabase';
 import { uid, useMimo } from '@/store/useMimo';
 import { usePrefs, useTour, useWelcome } from '@/store/usePrefs';
 import { signOutAndClear, syncNow, useAccount } from '@/sync/engine';
-import { EyeLogo, Icon, Wordmark } from '@/ui/Icon';
+import { Icon, Wordmark } from '@/ui/Icon';
 import { Appear, Button, Field, Pill, st, Toggle } from '@/ui/kit';
 import { LabeledTime } from '@/ui/pickers';
 import { Text } from '@/ui/Text';
@@ -133,7 +133,7 @@ export default function Comecar() {
               <Icon name="back" size={24} />
             </Pressable>
           ) : (
-            <Wordmark width={30} />
+            <Wordmark />
           )}
           <Text style={T.sub}>Passo {step} de {STEPS}</Text>
         </View>
@@ -253,9 +253,9 @@ export default function Comecar() {
               <Text style={st.link}>Faço depois</Text>
             </Pressable>
           ) : supabaseConfigured && step === 1 ? (
-            // quem já usava o Mimo com outro login cairia aqui, numa conta vazia: mostra qual é e deixa voltar
+            // quem já usava o Me Mimei com outro login cairia aqui, numa conta vazia: mostra qual é e deixa voltar
             <View style={{ alignItems: 'center', paddingTop: 8 }}>
-              <Text style={[T.sub, { textAlign: 'center' }]}>Conta nova, criada com {accountLabel(email)}. Já usava o Mimo?</Text>
+              <Text style={[T.sub, { textAlign: 'center' }]}>Conta nova, criada com {accountLabel(email)}. Já usava o Me Mimei?</Text>
               <Pressable accessibilityRole="button" onPress={() => signOutAndClear()} style={s.skip}>
                 <Text style={st.link}>Entrar com outra conta</Text>
               </Pressable>
@@ -312,8 +312,7 @@ function Ready({ onDone }: { onDone: () => void }) {
     <SafeAreaView style={[s.root, { backgroundColor: C.wine }]}>
       <ScrollView contentContainerStyle={[s.col, s.ready]}>
         <View style={{ flex: 1, justifyContent: 'center', gap: 18 }}>
-          <EyeLogo width={96} color={C.blush} />
-          <Text style={{ fontFamily: F.brand, fontSize: 24, letterSpacing: -1, color: C.blush }}>Meu mimo</Text>
+          <Wordmark width={190} color={C.blush} blink />
           <Text style={s.readyT}>{url === null ? `${first}, seu espaço está pronto` : `${first}, sua página está no ar`}</Text>
           {url === undefined ? (
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>

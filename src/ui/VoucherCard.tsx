@@ -4,7 +4,7 @@ import { formatDateBR } from '@/domain/dates';
 import { brl } from '@/domain/money';
 import type { Voucher } from '@/domain/types';
 
-import { Eye } from './Icon';
+import { Mark } from './Icon';
 import { Text } from './Text';
 import { F } from './theme';
 
@@ -44,7 +44,7 @@ export function VoucherCard({
   return (
     <View style={[s.card, { backgroundColor: c.bg }]}>
       <View style={s.mark} pointerEvents="none">
-        <Eye width={210} color={c.soft} />
+        <Mark width={190} color={c.soft} />
       </View>
       <View style={{ gap: 2 }}>
         <Text style={{ fontSize: 13.5, fontWeight: '600', color: c.soft }}>Vale-mimo de {business}</Text>
@@ -68,7 +68,7 @@ export function VoucherCard({
 
 const s = StyleSheet.create({
   card: { borderRadius: 22, padding: 20, minHeight: 208, justifyContent: 'space-between', gap: 16, overflow: 'hidden' },
-  mark: { position: 'absolute', right: -44, top: -30, opacity: 0.14 },
+  mark: { position: 'absolute', right: -12, top: 22, opacity: 0.14 },
   title: { fontFamily: F.title, fontSize: 25, lineHeight: 30, letterSpacing: -0.6, maxWidth: '86%' },
   value: { fontFamily: F.title2, fontSize: 18, lineHeight: 24 },
   foot: { flexDirection: 'row', alignItems: 'flex-end', gap: 12 },

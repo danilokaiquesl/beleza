@@ -1,7 +1,7 @@
 import { Platform } from 'react-native';
 
 // Notificação do celular pelo navegador (ou pelo app na Tela de Início). Funciona
-// com o Mimo aberto, na frente ou atrás de outro app. Com ele fechado seria
+// com o Me Mimei aberto, na frente ou atrás de outro app. Com ele fechado seria
 // preciso um serviço de push, que ainda não existe.
 
 export const notifySupported =

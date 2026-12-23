@@ -1,10 +1,10 @@
 import { StyleSheet, View } from 'react-native';
 
-import { Eye } from './Icon';
+import { Mark } from './Icon';
 import { Text } from './Text';
 import { C, F, R } from './theme';
 
-/** Cartão fidelidade: cada visita é uma piscadinha. */
+/** Cartão fidelidade: cada visita ganha um "m" de cílios. */
 export function StampCard({ stamps, goal, title, text }: { stamps: number; goal: number; title: string; text: string }) {
   return (
     <View style={s.card} accessible accessibilityLabel={`Cartão fidelidade: ${stamps} de ${goal} selos. ${text}`}>
@@ -15,7 +15,7 @@ export function StampCard({ stamps, goal, title, text }: { stamps: number; goal:
       <View style={s.grid}>
         {Array.from({ length: goal }, (_, i) => (
           <View key={i} style={[s.stamp, i < stamps ? { backgroundColor: C.lip } : { borderWidth: 1.5, borderColor: C.faint, borderStyle: 'dashed' }]}>
-            {i < stamps ? <Eye width={24} color="#FFFFFF" /> : null}
+            {i < stamps ? <Mark width={26} color="#FFFFFF" /> : null}
           </View>
         ))}
       </View>
