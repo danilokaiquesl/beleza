@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { placeCard, TOUR } from './tour';
+import { placeCard, placeCardBeside, TOUR } from './tour';
 
 const phone = { width: 390, height: 844 };
 
@@ -26,5 +26,16 @@ describe('tour do primeiro acesso', () => {
     const wide = { width: 1200, height: 800 };
     expect(placeCard({ x: 550, y: 740, width: 100, height: 52 }, wide).left).toBe(400);
     expect(placeCard({ x: 1150, y: 740, width: 40, height: 40 }, wide).left).toBe(784);
+  });
+});
+
+describe('cartão do tour no computador', () => {
+  const screen = { width: 1366, height: 680 };
+  it('fica à direita do menu lateral, sem sair da tela', () => {
+    const top = placeCardBeside({ x: 9, y: 150, width: 214, height: 54 }, screen);
+    expect(top).toMatchObject({ left: 237, top: 150 });
+    const low = placeCardBeside({ x: 9, y: 610, width: 214, height: 54 }, screen);
+    expect(low).toMatchObject({ left: 237, bottom: 16 });
+    expect(low.maxHeight).toBeLessThanOrEqual(screen.height);
   });
 });

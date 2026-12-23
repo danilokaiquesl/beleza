@@ -34,7 +34,9 @@ import { fetchBookingPage, fetchBookingPhotos, fetchMyBooking, fetchSpecialOpen,
 import { drivingKm, geocodeAddress } from '@/lib/geo';
 import { AddressForm } from '@/ui/AddressForm';
 import { Icon } from '@/ui/Icon';
-import { Button, Card, Field, Option, Pill, Section, Segmented, st } from '@/ui/kit';
+import { useDesktop } from '@/ui/desktop';
+import { Button, Card, Field, Option, OptionGrid, Pill, Section, Segmented, st, SumLine } from '@/ui/kit';
+import { MonthGrid } from '@/ui/MonthGrid';
 import { PublicHero, PublicScreen, PublicState } from '@/ui/public';
 import { SlotPicker } from '@/ui/SlotPicker';
 import { Text } from '@/ui/Text';
@@ -45,6 +47,7 @@ import { C, T } from '@/ui/theme';
 // novo no banco.
 
 export default function AgendarCliente() {
+  const desktop = useDesktop();
   const { slug = '', vale, servico } = useLocalSearchParams<{ slug: string; vale?: string; servico?: string }>();
   // veio da página do presente: o serviço já vem marcado e o código vai no pedido
   const gift = vale ? normalizeCode(String(vale)) : '';
@@ -335,11 +338,27 @@ export default function AgendarCliente() {
     <PublicScreen
       title={`Agendar com ${page.name}`}
       header={header}
+      aside={
+        <View style={{ gap: 10 }}>
+          <Text style={T.title}>Seu horário</Text>
+          {chosen.length ? (
+            chosen.map((x) => <SumLine key={x.id} label={x.name} value={brl(x.price_cents)} />)
+          ) : (
+            <Text style={T.sub}>Escolha um serviço para começar.</Text>
+          )}
+          {!special && fee ? <SumLine label="Deslocamento" value={brl(fee)} /> : null}
+          {special ? (
+            sDay && sTime != null ? <Text style={T.label}>Sugestão: {longDay(sDay)}, às {hhmm(sTime)}</Text> : null
+          ) : time != null ? (
+            <Text style={T.label}>{longDay(date)}, às {hhmm(time)}</Text>
+          ) : null}
+        </View>
+      }
       footer={
         <>
           {err ? <Text role="alert" style={{ color: C.bad.fg, fontSize: 14 }}>{err}</Text> : null}
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-            <View style={{ flex: 1 }}>
+          <View style={desktop ? { gap: 14 } : { flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+            <View style={desktop ? undefined : { flex: 1 }}>
               <Text style={T.sub}>{special ? 'Valor de tabela' : fee ? 'Total com deslocamento' : 'Total'}{min ? `, ${inMinutes(min)}` : ''}</Text>
               <Text style={[T.title, { fontSize: 21 }]}>{brl(special ? price : total)}</Text>
             </View>
@@ -355,7 +374,7 @@ export default function AgendarCliente() {
             </Card>
           ) : null}
           {gallery.length ? (
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10 }} style={{ marginHorizontal: -20, paddingHorizontal: 20 }}>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={desktop ? { gap: 12, flexWrap: 'wrap', width: '100%' } : { gap: 10 }} style={desktop ? undefined : { marginHorizontal: -20, paddingHorizontal: 20 }}>
               {gallery.map((u, i) => (
                 <Image key={u} source={{ uri: u }} accessibilityLabel={`Trabalho ${i + 1} de ${page.name}`} style={{ width: 150, height: 188, borderRadius: 18, backgroundColor: C.soft }} />
               ))}
@@ -368,6 +387,7 @@ export default function AgendarCliente() {
             </View>
             <Text style={T.sub}>Pode marcar mais de um. O tempo e o valor somam sozinhos.</Text>
             {page.services.length === 0 ? <Text style={T.sub}>Nenhum serviço aberto no link agora.</Text> : null}
+            <OptionGrid>
             {page.services.map((v) => (
               <Option
                 key={v.id}
@@ -378,6 +398,7 @@ export default function AgendarCliente() {
                 onPress={() => toggle(v.id)}
               />
             ))}
+            </OptionGrid>
           </View>
 
           {home ? (
@@ -458,11 +479,21 @@ export default function AgendarCliente() {
           {special ? (
             <Section title="Sua sugestão" link="Ver horários livres" onLink={() => { setSpecial(false); setErr(''); }}>
               <Text style={T.sub}>Pode ser cedo, à noite ou em um dia fechado. {first} vê o pedido e combina com você pelo WhatsApp.</Text>
+              {desktop ? (
+                <View style={{ width: 312 }}>
+                  <MonthGrid
+                    value={sDay ?? page.today}
+                    onChange={(d) => { setDayText(formatDateBR(d)); setErr(''); }}
+                    canPick={(d) => d >= page.today && d <= addDays(page.today, 29)}
+                  />
+                </View>
+              ) : (
               <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
                 {Array.from({ length: 30 }, (_, i) => addDays(page.today, i)).map((d) => (
                   <Pill key={d} label={`${shortWeekday(d)} ${dayMonth(d)}`} selected={d === sDay} onPress={() => { setDayText(formatDateBR(d)); setErr(''); }} />
                 ))}
               </ScrollView>
+              )}
               <View style={{ flexDirection: 'row', gap: 12 }}>
                 <View style={{ flex: 1 }}>
                   <Field label="Dia" value={dayText} onChangeText={setDayText} placeholder="dd/mm" keyboardType="numbers-and-punctuation" />

@@ -7,7 +7,7 @@ import { fixedCostsTotal, monthSummary, unpaidFixedCosts } from '@/domain/financ
 import { vouchersToServe } from '@/domain/vouchers';
 import { brl } from '@/domain/money';
 import { useMimo } from '@/store/useMimo';
-import { Button, Card, Empty, Hero, IconBox, List, Row, Section, SumLine, TabScreen } from '@/ui/kit';
+import { Button, Card, Empty, Hero, IconBox, List, Row, Section, Side, SumLine, TabScreen } from '@/ui/kit';
 import { Text } from '@/ui/Text';
 import { C, F, T } from '@/ui/theme';
 
@@ -52,6 +52,7 @@ export default function Financeiro() {
         </View>
       </Hero>
 
+      <Side>
       <List>
         <Row first left={<IconBox name="chart" />} title="Relatório do mês" sub="Quem voltou, quem faltou e quem marcou sozinha" onPress={() => router.push('/relatorio')} />
         <Row
@@ -62,8 +63,10 @@ export default function Financeiro() {
           onPress={() => router.push('/vales')}
         />
       </List>
+      </Side>
 
       {unpaid.length > 0 ? (
+        <Side>
         <Section title="Contas do mês" link="Custos fixos" onLink={() => router.push('/custos')}>
           <List>
             {unpaid.map((c, i) => (
@@ -89,8 +92,10 @@ export default function Financeiro() {
             ))}
           </List>
         </Section>
+        </Side>
       ) : null}
 
+      <Side>
       <Section title="Fechamento">
         <Card style={{ gap: 8 }}>
           {sum.byCategory.length === 0 ? <Text style={T.sub}>Sem lançamentos neste mês.</Text> : null}
@@ -101,6 +106,7 @@ export default function Financeiro() {
           <Text style={T.sub}>Custos fixos cadastrados: {brl(fixedCostsTotal(fixedCosts))}/mês</Text>
         </Card>
       </Section>
+      </Side>
 
       <Section title="Lançamentos">
         {list.length === 0 ? (

@@ -7,11 +7,12 @@ import { clearReturnError, lastReturnError, sendPasswordReset, signInWithEmail, 
 import { signInWithPasskey } from '@/lib/passkey';
 import { useFreshLoginOptions } from '@/store/useLoginOptions';
 import { usePrefs } from '@/store/usePrefs';
-import { Brand, Icon, Wordmark } from '@/ui/Icon';
+import { Brand, Icon, Mark, Wordmark } from '@/ui/Icon';
 import { Button, Collapse, Field, Segmented, Tap } from '@/ui/kit';
+import { useDesktop } from '@/ui/desktop';
 import { useToggleAnim } from '@/ui/motion';
 import { Text } from '@/ui/Text';
-import { C, MAX_W, R, T } from '@/ui/theme';
+import { C, F, MAX_W, R, T } from '@/ui/theme';
 
 type Mode = 'entrar' | 'criar';
 
@@ -77,6 +78,7 @@ export default function Entrar() {
       }
     });
 
+  const desktop = useDesktop();
   const passkeyButton = (
     <Button
       kind={passkeyHere ? 'primary' : 'secondary'}
@@ -94,7 +96,16 @@ export default function Entrar() {
     ) : null;
 
   return (
-    <SafeAreaView style={s.root}>
+    <SafeAreaView style={[s.root, desktop && { flexDirection: 'row' }]}>
+      {desktop ? (
+        <View style={s.cover}>
+          <View style={s.coverMark}>
+            <Mark width={620} color={C.wine2} />
+          </View>
+          <Text style={s.coverT}>Seu espaço inteiro numa tela só.</Text>
+          <Text style={s.coverP}>Agenda, clientes e dinheiro. O que você marca no celular aparece aqui, e o que marca aqui aparece no celular.</Text>
+        </View>
+      ) : null}
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
         <ScrollView contentContainerStyle={s.scroll} keyboardShouldPersistTaps="handled">
           <View style={s.col}>
@@ -204,6 +215,10 @@ const s = StyleSheet.create({
   root: { flex: 1, backgroundColor: C.bg },
   scroll: { flexGrow: 1, justifyContent: 'center', padding: 24 },
   col: { width: '100%', maxWidth: MAX_W - 160, alignSelf: 'center', gap: 24 },
+  cover: { flex: 1, backgroundColor: C.wine, justifyContent: 'flex-end', gap: 14, padding: 56, overflow: 'hidden' },
+  coverMark: { position: 'absolute', left: -60, top: -40 },
+  coverT: { fontFamily: F.title, fontSize: 46, lineHeight: 50, letterSpacing: -1.4, color: C.onWine, maxWidth: 460 },
+  coverP: { fontSize: 17, lineHeight: 26, color: C.onWine2, maxWidth: 440 },
   brand: { alignItems: 'center', gap: 14, marginBottom: 8 },
   brandB: { minHeight: 50, paddingHorizontal: 18, borderRadius: R.btn, borderWidth: 1, borderColor: '#747775', backgroundColor: '#FFFFFF', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10 },
   brandT: { fontSize: 15.5, fontWeight: '600', color: '#1F1F1F' },

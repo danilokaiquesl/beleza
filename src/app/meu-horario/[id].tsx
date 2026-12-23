@@ -9,7 +9,7 @@ import { brl } from '@/domain/money';
 import { bookableDays, bookingError, publicSlots, type MyBooking } from '@/domain/publicBooking';
 import { cancelMyBooking, confirmMyBooking, fetchMyBooking, moveMyBooking, publicLinkUrl } from '@/lib/booking';
 import { confirmAction } from '@/ui/confirm';
-import { Button, Card, IconBox, List, Row, Section, Status, SumLine } from '@/ui/kit';
+import { Button, Card, IconBox, List, Row, Section, Side, Status, SumLine } from '@/ui/kit';
 import { PublicHero, PublicScreen, PublicState } from '@/ui/public';
 import { SlotPicker } from '@/ui/SlotPicker';
 import { Text } from '@/ui/Text';
@@ -222,6 +222,7 @@ export default function MeuHorario() {
         </List>
       ) : null}
 
+      <Side>
       {b.can_change && !moving ? (
         <View style={{ gap: 8 }}>
           {canMove ? (
@@ -247,6 +248,7 @@ export default function MeuHorario() {
           </Pressable>
         </View>
       ) : null}
+      </Side>
 
       {(off || over) && b.slug ? <Button label="Marcar outro horário" onPress={() => Linking.openURL(publicLinkUrl(b.slug!))} /> : null}
       {off && talk ? <Button kind="secondary" icon="wa" label={`Falar com ${first}`} onPress={talk} /> : null}

@@ -69,6 +69,11 @@ Expo Router. Banco: Supabase (Postgres) — esquema em `supabase/migrations`.
 - **Avisos**: pedidos, trocas e desmarques no sino, e notificação do navegador
   enquanto o Me Mimei está aberto (com ele fechado, não chega).
 - **Cartão fidelidade**, **fotos do trabalho** e **QR code** do link.
+- **Versão para computador**: em janela a partir de 1000 px e com mouse ou touchpad, o
+  app troca sozinho para menu lateral, telas em colunas, agenda da semana aberta e
+  clientes em tabela; a página da cliente ganha calendário e resumo ao lado. Celular
+  e tablet não mudam. A regra está em `src/ui/desktop.ts`; `Columns` e `Side`
+  (`src/ui/kit.tsx`) dizem o que vai para a coluna da direita.
 - **Conta**: login com Google, Apple, digital ou rosto (passkey) ou e-mail e senha;
   a tela só mostra o que está ligado no Supabase. Em Ajustes dá para conectar vários
   jeitos de entrar à mesma conta. Os dados ficam no

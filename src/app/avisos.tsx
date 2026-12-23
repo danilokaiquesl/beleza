@@ -7,6 +7,7 @@ import { noticeText, noticeTitle, useNotices, type Notice } from '@/lib/notices'
 import { enableNotify, notifySupported } from '@/lib/webNotify';
 import { usePrefs } from '@/store/usePrefs';
 import { useAccount } from '@/sync/engine';
+import { isDesktop } from '@/ui/desktop';
 import { Card, Empty, IconBox, List, Page, Row, Section, Toggle } from '@/ui/kit';
 import type { IconName } from '@/ui/svgData';
 import { Text } from '@/ui/Text';
@@ -34,14 +35,15 @@ export default function Avisos() {
     set({ notify: ok });
   };
 
+  const device = isDesktop() ? 'computador' : 'celular';
   return (
     <Page>
       <View style={{ gap: 24 }}>
         {notifySupported ? (
           <Card style={{ gap: 6 }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-              <Text style={[T.body, { flex: 1, fontWeight: '600' }]}>Avisar neste celular</Text>
-              <Toggle value={notify} onChange={toggle} label="Avisar neste celular" />
+              <Text style={[T.body, { flex: 1, fontWeight: '600' }]}>Avisar neste {device}</Text>
+              <Toggle value={notify} onChange={toggle} label={`Avisar neste ${device}`} />
             </View>
             <Text style={T.sub}>Funciona enquanto o Me Mimei está aberto, mesmo atrás de outro app. Com ele fechado, os avisos esperam aqui.</Text>
             {denied ? <Text style={[T.sub, { color: C.bad.fg }]}>As notificações estão bloqueadas para este site. Libere nas configurações do navegador.</Text> : null}

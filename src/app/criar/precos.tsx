@@ -5,7 +5,7 @@ import { today } from '@/domain/dates';
 import { defaultSubtitle, priceLines, seasonalTheme, THEME_HEADLINES, type StoryTheme } from '@/domain/stories';
 import { useMimo } from '@/store/useMimo';
 import { useStoryPrefs } from '@/store/useStoryPrefs';
-import { Card, Field, Option, Page, Pill, Section, st } from '@/ui/kit';
+import { Card, Columns, Field, Option, Page, Pill, Section, Side, st } from '@/ui/kit';
 import { drawPrices, THEME_LABEL } from '@/ui/story/draw';
 import { ToggleRow } from '@/ui/story/PhotoField';
 import { StoryPreview } from '@/ui/story/StoryPreview';
@@ -64,9 +64,11 @@ export default function StoryPrecos() {
   };
 
   return (
-    <Page>
-      <View style={{ gap: 24 }}>
+    <Page wide>
+      <Columns gap={24}>
+        <Side sticky>
         <StoryPreview fileName={`precos-${theme}`} deps={[JSON.stringify(story)]} draw={(ctx) => drawPrices(ctx, story)} />
+        </Side>
 
         <Section title="Tema">
           <View style={st.wrap}>
@@ -111,7 +113,7 @@ export default function StoryPrecos() {
           <Field label="Contato" value={prefs.contact} onChangeText={(v) => prefs.set({ contact: v })} placeholder="WhatsApp (11) 90000-0000" />
           <Field label="Onde atende" value={prefs.address} onChangeText={(v) => prefs.set({ address: v })} placeholder="Atendimento no salão · bairro" hint="Contato e endereço ficam guardados para o próximo post." />
         </Section>
-      </View>
+      </Columns>
     </Page>
   );
 }

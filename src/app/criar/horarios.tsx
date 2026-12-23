@@ -8,7 +8,7 @@ import { supabaseConfigured } from '@/lib/supabase';
 import { useMimo } from '@/store/useMimo';
 import { useStoryPrefs } from '@/store/useStoryPrefs';
 import { useAccount } from '@/sync/engine';
-import { Button, Card, Field, Page, Pill, Section, Segmented, st } from '@/ui/kit';
+import { Button, Card, Columns, Field, Page, Pill, Section, Segmented, Side, st } from '@/ui/kit';
 import { drawHours, type Photo } from '@/ui/story/draw';
 import { PhotoField, ToggleRow } from '@/ui/story/PhotoField';
 import { StoryPreview } from '@/ui/story/StoryPreview';
@@ -59,20 +59,24 @@ export default function StoryHorarios() {
   };
 
   return (
-    <Page>
-      <View style={{ gap: 24 }}>
+    <Page wide>
+      <Columns gap={24}>
+        <Side sticky>
         <StoryPreview
           fileName={`horarios-${from}`}
           deps={[title, JSON.stringify(days), showDates, prefs.hoursFooter, settings.businessName, photo]}
           draw={(ctx) => drawHours(ctx, { title, days, showDates, footer: prefs.hoursFooter, brand: settings.businessName, photo })}
         />
 
+        </Side>
+        <Side>
         {supabaseConfigured && session ? (
           <View style={{ gap: 6 }}>
             <Button kind="ghost" icon="send" label="Copiar link de agendamento" onPress={copyLink} />
             {copied ? <Text style={T.sub}>{copied}</Text> : null}
           </View>
         ) : null}
+        </Side>
 
         <Section title="Quais horários">
           <Segmented
@@ -122,7 +126,7 @@ export default function StoryHorarios() {
           <Field label="Rodapé" value={prefs.hoursFooter} onChangeText={(v) => prefs.set({ hoursFooter: v })} placeholder="Agende pelo link na bio" />
           <PhotoField label="Foto de fundo" sub="Opcional. Ela fica clarinha atrás dos horários." photo={photo} onChange={setPhoto} />
         </Section>
-      </View>
+      </Columns>
     </Page>
   );
 }

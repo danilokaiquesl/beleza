@@ -11,7 +11,8 @@ import { supabase, supabaseConfigured } from '@/lib/supabase';
 import { useMimo } from '@/store/useMimo';
 import { useTour } from '@/store/usePrefs';
 import { signOutAndClear, syncNow, useAccount, type SyncStatus } from '@/sync/engine';
-import { Button, Card, Field, IconBox, List, Page, Row, Section, Segmented, Status } from '@/ui/kit';
+import { Button, Card, Columns, Field, IconBox, List, Page, Row, Section, Segmented, Side, Status } from '@/ui/kit';
+import { isDesktop } from '@/ui/desktop';
 import { LoginWays } from '@/ui/LoginWays';
 import { Text } from '@/ui/Text';
 import { canChooseTheme, chooseTheme, T, themeChoice, type ThemeChoice } from '@/ui/theme';
@@ -109,8 +110,8 @@ export default function Ajustes() {
   const open = WEEK_ORDER.filter((d) => settings.hours[d]).map((d) => DAY_NAMES[d].slice(0, 3));
 
   return (
-    <Page>
-      <View style={{ gap: 28 }}>
+    <Page wide>
+      <Columns gap={28} even>
         <Section title="Seu espaço">
           <Card style={{ gap: 14 }}>
             <Field label="Nome do espaço" value={settings.businessName} onChangeText={(businessName) => updateSettings({ businessName })} maxLength={60} />
@@ -128,6 +129,7 @@ export default function Ajustes() {
           </Card>
         </Section>
 
+        <Side>
         <Section title="Negócio">
           <List>
             <Row first left={<IconBox name="tag" />} title="Serviços" sub="Preço, tempo, material e cuidados pós" onPress={() => router.push('/servicos')} />
@@ -143,7 +145,9 @@ export default function Ajustes() {
             <Row left={<IconBox name="chart" />} title="Relatório do mês" sub="Quem voltou, quem faltou e quem marcou sozinha" onPress={() => router.push('/relatorio')} />
           </List>
         </Section>
+        </Side>
 
+        <Side>
         <Section title="Faça suas clientes voltarem">
           <List>
             <Row first left={<IconBox name="send" />} title="Meu link de agendamento" sub="A cliente marca sozinha, só nos horários livres" onPress={() => router.push('/link')} />
@@ -163,6 +167,7 @@ export default function Ajustes() {
             />
           </List>
         </Section>
+        </Side>
 
         <Section title="Sinal e cancelamento">
           <Card style={{ gap: 6 }}>
@@ -171,6 +176,7 @@ export default function Ajustes() {
           </Card>
         </Section>
 
+        <Side>
         <Section title="Aplicativo">
           {canChooseTheme ? (
             <Card style={{ gap: 10 }}>
@@ -181,7 +187,7 @@ export default function Ajustes() {
                 options={[
                   { value: 'claro', label: 'Clara' },
                   { value: 'escuro', label: 'Escura' },
-                  { value: 'celular', label: 'Do celular' },
+                  { value: 'celular', label: isDesktop() ? 'Do computador' : 'Do celular' },
                 ]}
               />
             </Card>
@@ -200,11 +206,12 @@ export default function Ajustes() {
             />
           </List>
         </Section>
+        </Side>
 
         <Conta />
 
         {!supabaseConfigured ? <Button kind="ghost" label="Apagar dados de teste deste aparelho" onPress={resetDemo} /> : null}
-      </View>
+      </Columns>
     </Page>
   );
 }

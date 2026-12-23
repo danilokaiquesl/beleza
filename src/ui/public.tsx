@@ -4,17 +4,22 @@ import { ActivityIndicator, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Icon, Wordmark } from './Icon';
-import { Button } from './kit';
+import { useDesktop } from './desktop';
+import { Button, Card, Columns, Side } from './kit';
 import { Text } from './Text';
 import { C, F, MAX_W, T } from './theme';
+
+// No computador a página usa a largura: o conteúdo à esquerda e, à direita, o
+// resumo com o botão, que acompanha a rolagem (no celular ele fica embaixo).
 
 // Moldura das páginas que a cliente abre sem login: o link, o horário dela e o
 // presente. O nome do espaço vem primeiro; o Me Mimei só assina embaixo.
 
 export function PublicHero({ name, about, address, left }: { name: string; about?: string | null; address?: string | null; left?: ReactNode }) {
+  const desktop = useDesktop();
   return (
     <View style={s.hero}>
-      <View style={[s.col, { gap: 6 }]}>
+      <View style={[s.col, desktop && s.wide, { gap: 6 }]}>
         {left}
         <Text style={s.name}>{name}</Text>
         {about ? <Text style={s.about}>{about}</Text> : null}
@@ -29,7 +34,36 @@ export function PublicHero({ name, about, address, left }: { name: string; about
   );
 }
 
-export function PublicScreen({ title, header, children, footer }: { title: string; header?: ReactNode; children: ReactNode; footer?: ReactNode }) {
+export function PublicScreen({ title, header, children, footer, aside }: { title: string; header?: ReactNode; children: ReactNode; footer?: ReactNode; aside?: ReactNode }) {
+  const desktop = useDesktop();
+  if (desktop) {
+    return (
+      <View style={s.root}>
+        <Stack.Screen options={{ title }} />
+        <ScrollView keyboardShouldPersistTaps="handled">
+          {header}
+          <View style={[s.col, s.wide, s.wideBody]}>
+            <Columns gap={28}>
+              {footer ? (
+                <Side sticky>
+                  {aside ? (
+                    <Card style={{ padding: 20, gap: 16 }}>
+                      {aside}
+                      {footer}
+                    </Card>
+                  ) : (
+                    footer
+                  )}
+                </Side>
+              ) : null}
+              {children}
+            </Columns>
+            <Signature />
+          </View>
+        </ScrollView>
+      </View>
+    );
+  }
   return (
     <SafeAreaView edges={['bottom']} style={s.root}>
       <Stack.Screen options={{ title }} />
@@ -78,6 +112,9 @@ export function PublicState({ title, text, onRetry }: { title?: string; text?: s
 const s = StyleSheet.create({
   root: { flex: 1, backgroundColor: C.bg },
   col: { width: '100%', maxWidth: MAX_W, alignSelf: 'center' },
+  // 32 de margem fora: alinha o nome do espaço com o conteúdo
+  wide: { maxWidth: 1040 },
+  wideBody: { padding: 32, paddingTop: 36, paddingBottom: 40, gap: 48, maxWidth: 1104 },
   hero: { backgroundColor: C.wine, paddingHorizontal: 20, paddingTop: 30, paddingBottom: 24 },
   name: { fontFamily: F.title, fontSize: 31, lineHeight: 36, letterSpacing: -0.9, color: C.onWine },
   about: { fontSize: 14.5, lineHeight: 20, color: C.onWine2 },

@@ -1,12 +1,12 @@
 import type { BottomTabBarProps } from 'expo-router/js-tabs';
-import { router, type Href } from 'expo-router';
 import { useState } from 'react';
 import { Animated, Pressable, StyleSheet, View } from 'react-native';
 
 import type { TourTarget } from '@/domain/tour';
 
+import { AddSheet } from './AddSheet';
+import { useDesktop } from './desktop';
 import { Icon } from './Icon';
-import { IconBox, List, Row, Sheet } from './kit';
 import { usePressScale } from './motion';
 import type { IconName } from './svgData';
 import { menuStyles, TabItem } from './TabItem';
@@ -15,18 +15,12 @@ import { spot } from './tourSpots';
 
 const APress = Animated.createAnimatedComponent(Pressable);
 
-const ADD: { icon: IconName; title: string; sub: string; href: Href }[] = [
-  { icon: 'cal', title: 'Novo horário', sub: 'Marcar uma cliente na agenda', href: '/novo-horario' },
-  { icon: 'check', title: 'Atendi sem marcar', sub: 'Registrar um atendimento que já aconteceu', href: '/ja-atendi' },
-  { icon: 'wallet', title: 'Lançamento', sub: 'Algo que você pagou ou recebeu', href: '/lancamento' },
-  { icon: 'gift', title: 'Vale-mimo', sub: 'Vender um presente para alguém usar aqui', href: '/vales/novo' },
-  { icon: 'spark', title: 'Story', sub: 'Horários livres prontos para postar', href: '/criar/horarios' },
-];
-
 /** Menu fixo com as cinco abas à vista e o botão "+" com o que ela mais registra. */
 export function TabBar({ state, descriptors, emitter, navigateToTab, insets, icons }: BottomTabBarProps & { icons: Record<string, IconName> }) {
   const [adding, setAdding] = useState(false);
   const press = usePressScale(0.92);
+  const desktop = useDesktop();
+  if (desktop) return null; // no computador o menu fica ao lado
   return (
     <View style={[menuStyles.bar, { paddingBottom: Math.max(insets.bottom, 6) }]}>
       <View style={menuStyles.col}>
@@ -61,23 +55,7 @@ export function TabBar({ state, descriptors, emitter, navigateToTab, insets, ico
           );
         })}
       </View>
-      <Sheet visible={adding} onClose={() => setAdding(false)} title="Adicionar">
-        <List>
-          {ADD.map((x, i) => (
-            <Row
-              key={x.title}
-              first={i === 0}
-              left={<IconBox name={x.icon} />}
-              title={x.title}
-              sub={x.sub}
-              onPress={() => {
-                setAdding(false);
-                router.push(x.href);
-              }}
-            />
-          ))}
-        </List>
-      </Sheet>
+      <AddSheet visible={adding} onClose={() => setAdding(false)} />
     </View>
   );
 }
