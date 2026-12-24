@@ -13,10 +13,12 @@ import type { PayMethod } from '@/domain/types';
 import { useMimo } from '@/store/useMimo';
 import { confirmAction } from '@/ui/confirm';
 import { DEPOSIT, METHODS, statusOf, timeRange } from '@/ui/appt';
-import { Button, Card, Columns, Empty, Field, Page, Pill, Section, Side, Status, SumLine, st } from '@/ui/kit';
+import { ClientSnapshot } from '@/ui/desk/ClientSnapshot';
+import { useDense } from '@/ui/desktop';
+import { BigTitle, Button, Card, Columns, Empty, Field, Page, Pill, Section, Side, Status, SumLine, st } from '@/ui/kit';
 import { Text } from '@/ui/Text';
 import { toast } from '@/ui/Toast';
-import { T } from '@/ui/theme';
+import { C, T } from '@/ui/theme';
 import { useClientLink } from '@/ui/useClientLink';
 
 export default function Atendimento() {
@@ -24,6 +26,7 @@ export default function Atendimento() {
   const s = useMimo();
   const a = s.appointments.find((x) => x.id === id);
   const clientLink = useClientLink();
+  const dense = useDense();
   const [method, setMethod] = useState<PayMethod>('pix');
   if (!a) return <Page><Empty text="Atendimento não encontrado." /></Page>;
 
@@ -54,24 +57,39 @@ export default function Atendimento() {
   // Se o texto depende dos cuidados e nenhum serviço tem cuidados, não há o que mandar.
   const canAftercare = !!aftercareTips(a, s.services) || !usesVar(messageTemplate(s.settings, 'aftercare'), 'cuidados');
 
-  return (
-    <Page wide>
-      <Columns gap={24}>
-        <View style={{ gap: 8 }}>
-          <Text style={T.display}>{client?.name ?? 'Cliente'}</Text>
-          <Text style={T.sub}>
-            {longDay(a.date)} · {timeRange(a)}
-            {a.place === 'domicilio' ? ` · domicílio${a.address ? ` (${a.address})` : ''}` : ''}
-          </Text>
+  const chips = (
           <View style={st.wrap}>
             <Status label={status.label} tone={status.tone} />
             {a.source === 'link' ? <Status label="Pedido pelo link" tone="info" /> : null}
             {a.depositCents > 0 ? <Status label={`${DEPOSIT[a.depositStatus]} ${brl(a.depositCents)}`} tone={a.depositStatus === 'pago' ? 'ok' : 'warn'} /> : null}
             {late > 0 ? <Status label={`Chegou ${late} min atrasada`} tone="warn" /> : null}
           </View>
-        </View>
+  );
 
-        <Card style={{ gap: 8 }}>
+  return (
+    <Page wide title={client?.name}>
+      <Columns gap={dense ? 20 : 24}>
+        {dense ? null : (
+        <View style={{ gap: 8 }}>
+          <Text style={T.display}>{client?.name ?? 'Cliente'}</Text>
+          <Text style={T.sub}>
+            {longDay(a.date)} · {timeRange(a)}
+            {a.place === 'domicilio' ? ` · domicílio${a.address ? ` (${a.address})` : ''}` : ''}
+          </Text>
+          {chips}
+        </View>
+        )}
+
+        <Card style={dense ? { gap: 8, padding: 20 } : { gap: 8 }}>
+          {dense ? (
+            <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 16, paddingBottom: 14, marginBottom: 6, borderBottomWidth: 1, borderBottomColor: C.lineSoft }}>
+              <View style={{ flex: 1, gap: 2 }}>
+                <BigTitle>{longDay(a.date).replace(/^./, (l) => l.toUpperCase())}, {timeRange(a)}</BigTitle>
+                <Text style={T.sub}>{a.place === 'domicilio' ? `Na casa dela${a.address ? `, ${a.address}` : ''}` : 'No seu espaço'}</Text>
+              </View>
+              {chips}
+            </View>
+          ) : null}
           {chosen.map((x) => (
             <SumLine key={x.id} label={x.name} value={brl(x.priceCents)} />
           ))}
@@ -97,8 +115,10 @@ export default function Atendimento() {
           </Card>
         ) : null}
 
+        {dense && client ? <ClientSnapshot client={client} except={a.id} /> : null}
+
         <Side>
-        {open ? <PayWithVoucher id={a.id} suggested={codeInNotes(a.notes)} /> : null}
+        {open && !dense ? <PayWithVoucher id={a.id} suggested={codeInNotes(a.notes)} /> : null}
         </Side>
 
         <Side>
@@ -180,7 +200,8 @@ export default function Atendimento() {
         </Side>
 
         <Side>
-        {client ? <Button kind="ghost" label="Ver ficha da cliente" onPress={() => router.push(`/cliente/${client.id}`)} /> : null}
+        {open && dense ? <PayWithVoucher id={a.id} suggested={codeInNotes(a.notes)} /> : null}
+        {client && !dense ? <Button kind="ghost" label="Ver ficha da cliente" onPress={() => router.push(`/cliente/${client.id}`)} /> : null}
         </Side>
       </Columns>
     </Page>

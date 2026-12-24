@@ -16,7 +16,7 @@ import {
 } from '@/domain/stock';
 import type { StockItem, StockMove } from '@/domain/types';
 import { useMimo } from '@/store/useMimo';
-import { Button, Card, Empty, Field, IconBox, Kpis, List, Page, Pill, Row, Segmented, Sheet, st, Status, SumLine, Toggle } from '@/ui/kit';
+import { Button, Card, Empty, Field, IconBox, Kpis, List, Page, Pill, Row, Segmented, Share, Sheet, st, Status, SumLine, Toggle } from '@/ui/kit';
 import { Text } from '@/ui/Text';
 import { C, F, T } from '@/ui/theme';
 
@@ -174,16 +174,16 @@ export default function Estoque() {
   const buysMonth = buys.filter((m) => monthKey(m.date) === month).reduce((s, m) => s + (m.cents ?? 0), 0);
 
   return (
-    <Page
+    <Page headAction
       footer={
         items.length ? (
           <View style={{ flexDirection: 'row', gap: 8 }}>
-            <View style={{ flex: 1 }}>
+            <Share>
               <Button kind="secondary" label="Ajuste manual" onPress={() => setSheet({ kind: 'adjust', id: (low[0] ?? items[0]).id })} />
-            </View>
-            <View style={{ flex: 1.4 }}>
+            </Share>
+            <Share flex={1.4}>
               <Button icon="plus" label="Registrar compra" onPress={() => setSheet({ kind: 'buy', id: (low[0] ?? items[0]).id })} />
-            </View>
+            </Share>
           </View>
         ) : undefined
       }

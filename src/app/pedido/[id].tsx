@@ -9,7 +9,7 @@ import { brl } from '@/domain/money';
 import { declineMessage, isPast, requestServices, slotWarnings, talkMessage, type SpecialRequest } from '@/domain/special';
 import { useSpecials } from '@/lib/special';
 import { useMimo } from '@/store/useMimo';
-import { Button, Card, Empty, Page, Section, Status } from '@/ui/kit';
+import { BigTitle, Button, Card, Empty, Page, Section, Share, Status } from '@/ui/kit';
 import { Text } from '@/ui/Text';
 import { toast } from '@/ui/Toast';
 import { C, T } from '@/ui/theme';
@@ -59,18 +59,18 @@ export default function Pedido() {
   };
 
   return (
-    <Page
+    <Page headAction
       footer={
         r.status === 'aberto' ? (
           <>
             <Button icon="wa" label="Combinar no WhatsApp" onPress={() => wa(talkMessage(r, services, settings))} />
             <View style={{ flexDirection: 'row', gap: 8 }}>
-              <View style={{ flex: 1 }}>
+              <Share>
                 <Button kind="secondary" label="Não vai dar" onPress={() => change('recusado', 'Pedido encerrado')} />
-              </View>
-              <View style={{ flex: 1 }}>
+              </Share>
+              <Share>
                 <Button kind="secondary" label="Marcar horário" onPress={() => router.push({ pathname: '/novo-horario', params: { pedido: r.id } })} />
-              </View>
+              </Share>
             </View>
           </>
         ) : r.status === 'recusado' ? (
@@ -85,7 +85,7 @@ export default function Pedido() {
         <View style={{ gap: 10 }}>
           <Status label={STATUS[r.status].label} tone={STATUS[r.status].tone} />
           <View style={{ gap: 2 }}>
-            <Text style={T.display}>{r.client_name}</Text>
+            <BigTitle>{r.client_name}</BigTitle>
             <Text selectable style={T.sub}>{r.phone}</Text>
           </View>
         </View>

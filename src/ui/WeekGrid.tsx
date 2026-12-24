@@ -8,23 +8,19 @@ import { weekSpan } from '@/domain/week';
 import { Text } from './Text';
 import { C, F } from './theme';
 
-const HOUR = 52;
-const HOUR_ROOMY = 68;
+const HOUR_H = 52;
 const RAIL = 34;
 
 /** Sete dias lado a lado: cada bloco é um horário, na altura da hora em que acontece. */
-export function WeekGrid({ days, appointments, blocks, hours, name, detail, onDay, onAppt }: {
+export function WeekGrid({ days, appointments, blocks, hours, name, onDay, onAppt }: {
   days: ISODate[];
   appointments: Appointment[];
   blocks: Block[];
   hours: Settings['hours'];
   name: (clientId: string) => string;
-  /** segunda linha de cada horário; com ela a grade fica maior (computador) */
-  detail?: (a: Appointment) => string;
   onDay: (d: ISODate) => void;
   onAppt: (id: string) => void;
 }) {
-  const HOUR_H = detail ? HOUR_ROOMY : HOUR;
   const list = appointments.filter((a) => days.includes(a.date) && a.status !== 'desmarcado');
   const mine = blocks.filter((b) => days.includes(b.date));
   const { from, to } = weekSpan(days, hours, list, mine);
@@ -87,18 +83,13 @@ export function WeekGrid({ days, appointments, blocks, hours, name, detail, onDa
                         onPress={() => onAppt(a.id)}
                         style={[
                           s.item,
-                          detail ? s.big : null,
-                          detail && a.durationMin < 30 ? { paddingTop: 2 } : null,
                           { top: y(a.startMin), height: Math.max(22, (a.durationMin / 60) * HOUR_H - 2) },
                           solid ? { backgroundColor: C.wine } : past ? { backgroundColor: C.fill2 } : { backgroundColor: C.blush },
                         ]}
                       >
-                        <Text style={[s.itemT, detail && s.bigT, { color: solid ? C.onWine : past ? C.ink2 : C.onBlush }]} numberOfLines={detail ? 1 : a.durationMin >= 45 ? 2 : 1}>
-                          {detail ? `${hhmm(a.startMin)} ${name(a.clientId).split(' ')[0]}` : name(a.clientId).split(' ')[0]}
+                        <Text style={[s.itemT, { color: solid ? C.onWine : past ? C.ink2 : C.onBlush }]} numberOfLines={a.durationMin >= 45 ? 2 : 1}>
+                          {name(a.clientId).split(' ')[0]}
                         </Text>
-                        {detail && a.durationMin >= 45 ? (
-                          <Text style={[s.itemT, s.bigSub, { color: solid ? C.onWine2 : past ? C.muted : C.onBlush }]} numberOfLines={a.durationMin >= 60 ? 2 : 1}>{detail(a)}</Text>
-                        ) : null}
                       </Pressable>
                     );
                   })}
@@ -136,9 +127,6 @@ const s = StyleSheet.create({
   col: { flex: 1, borderRadius: 6 },
   item: { position: 'absolute', left: 0, right: 0, borderRadius: 6, paddingHorizontal: 3, paddingTop: 2, overflow: 'hidden' },
   itemT: { fontSize: 11, lineHeight: 13, fontWeight: '600' },
-  big: { left: 2, right: 2, borderRadius: 10, paddingHorizontal: 9, paddingTop: 6 },
-  bigT: { fontSize: 13.5, lineHeight: 17, fontWeight: '700' },
-  bigSub: { fontSize: 12.5, lineHeight: 16, fontWeight: '400' },
   now: { position: 'absolute', left: 0, right: 0, height: 2, backgroundColor: C.lip },
   legend: { flexDirection: 'row', flexWrap: 'wrap', gap: 14, paddingTop: 14, paddingLeft: 6 },
 });

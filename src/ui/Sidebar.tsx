@@ -9,7 +9,7 @@ import { useMimo } from '@/store/useMimo';
 import { AddSheet } from './AddSheet';
 import { useDesktop } from './desktop';
 import { Icon, Wordmark } from './Icon';
-import { Button } from './kit';
+import { Button, Wide } from './kit';
 import type { IconName } from './svgData';
 import { currentTab, hasSidebar, TABS } from './tabs';
 import { Text } from './Text';
@@ -39,12 +39,12 @@ export function Sidebar() {
   return (
     <View role="navigation" aria-label="Menu" style={s.side}>
       <Pressable accessibilityRole="link" accessibilityLabel={`Me Mimei, início. ${name}`} onPress={() => go('/')} style={s.brand}>
-        <Wordmark width={132} />
+        <Wordmark width={124} color={C.blush} />
         <Text style={s.space} numberOfLines={1}>{name}</Text>
       </Pressable>
 
       <View ref={spot('add')} style={s.add}>
-        <Button icon="plus" label="Adicionar" onPress={() => setAdding(true)} />
+        <Wide><Button icon="plus" label="Adicionar" onPress={() => setAdding(true)} /></Wide>
       </View>
 
       <View style={s.items}>
@@ -85,7 +85,7 @@ function Item({ ref, icon, label, selected, badge, onPress }: { ref?: Ref<Compon
       style={[s.item, selected && s.on]}
     >
       <View style={s.ic}>
-        <Icon name={icon} size={21} color={selected ? C.lipText : C.muted} stroke={selected ? 2.2 : 1.7} />
+        <Icon name={icon} size={19} color={selected ? C.onWine : C.onWine2} stroke={selected ? 2.1 : 1.7} />
       </View>
       <Text style={[s.label, selected && s.labelOn]}>{label}</Text>
       {badge ? (
@@ -98,19 +98,19 @@ function Item({ ref, icon, label, selected, badge, onPress }: { ref?: Ref<Compon
 }
 
 const s = StyleSheet.create({
-  side: { width: 232, backgroundColor: C.bg, borderRightWidth: HAIR, borderRightColor: C.line, paddingHorizontal: 14, paddingTop: 22, paddingBottom: 14 },
-  brand: { paddingHorizontal: 10, gap: 6, borderRadius: 12 },
-  space: { fontSize: 13, color: C.muted },
-  add: { marginTop: 22, marginBottom: 18 },
+  side: { width: 224, backgroundColor: C.side, paddingHorizontal: 12, paddingTop: 22, paddingBottom: 12 },
+  brand: { paddingHorizontal: 10, gap: 5, borderRadius: 10 },
+  space: { fontSize: 12.5, color: C.onWine2 },
+  add: { marginTop: 20, marginBottom: 16 },
   items: { gap: 2, flex: 1 },
-  foot: { gap: 2, borderTopWidth: HAIR, borderTopColor: C.lineSoft, paddingTop: 10 },
-  item: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 44, paddingHorizontal: 10, borderRadius: 12, backgroundColor: C.bg },
-  on: { backgroundColor: C.soft },
-  ic: { width: 28, alignItems: 'center' },
-  label: { flex: 1, fontSize: 15, fontWeight: '500', color: C.ink2 },
-  labelOn: { fontWeight: '700', color: C.lipText },
-  avatar: { width: 28, height: 28, borderRadius: 14, backgroundColor: C.blush, alignItems: 'center', justifyContent: 'center' },
-  avatarT: { fontFamily: F.title, fontSize: 13, color: C.onBlush },
+  foot: { gap: 2, borderTopWidth: HAIR, borderTopColor: 'rgba(255,255,255,0.14)', paddingTop: 10 },
+  item: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 40, paddingHorizontal: 10, borderRadius: 10, backgroundColor: C.side },
+  on: { backgroundColor: C.sideOn },
+  ic: { width: 24, alignItems: 'center' },
+  label: { flex: 1, fontSize: 14.5, fontWeight: '500', color: C.onWine2 },
+  labelOn: { fontWeight: '600', color: C.onWine },
+  avatar: { width: 24, height: 24, borderRadius: 12, backgroundColor: C.blush, alignItems: 'center', justifyContent: 'center' },
+  avatarT: { fontFamily: F.title, fontSize: 12, color: C.onBlush },
   badge: { minWidth: 20, height: 20, paddingHorizontal: 5, borderRadius: 10, backgroundColor: C.lip, alignItems: 'center', justifyContent: 'center' },
   badgeT: { fontSize: 11, lineHeight: 13, fontWeight: '700', color: C.onLip },
 });

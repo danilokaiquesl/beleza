@@ -72,8 +72,9 @@ Expo Router. Banco: Supabase (Postgres) — esquema em `supabase/migrations`.
 - **Versão para computador**: em janela a partir de 1000 px e com mouse ou touchpad, o
   app troca sozinho para menu lateral, telas em colunas, agenda da semana aberta e
   clientes em tabela; a página da cliente ganha calendário e resumo ao lado. Celular
-  e tablet não mudam. A regra está em `src/ui/desktop.ts`; `Columns` e `Side`
-  (`src/ui/kit.tsx`) dizem o que vai para a coluna da direita.
+  e tablet não mudam. A regra está em `src/ui/desktop.ts`. As cinco abas têm tela
+  própria de computador em `src/ui/desk/`; nas telas internas, `Columns` e `Side`
+  dizem o que vai para a direita e `useDense` troca os tamanhos (`dk`, no `kit.tsx`).
 - **Conta**: login com Google, Apple, digital ou rosto (passkey) ou e-mail e senha;
   a tela só mostra o que está ligado no Supabase. Em Ajustes dá para conectar vários
   jeitos de entrar à mesma conta. Os dados ficam no

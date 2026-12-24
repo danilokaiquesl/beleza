@@ -38,7 +38,7 @@ export function PublicScreen({ title, header, children, footer, aside }: { title
   const desktop = useDesktop();
   if (desktop) {
     return (
-      <View style={s.root}>
+      <View style={[s.root, { backgroundColor: C.ground }]}>
         <Stack.Screen options={{ title }} />
         <ScrollView keyboardShouldPersistTaps="handled">
           {header}
@@ -46,14 +46,10 @@ export function PublicScreen({ title, header, children, footer, aside }: { title
             <Columns gap={28}>
               {footer ? (
                 <Side sticky>
-                  {aside ? (
-                    <Card style={{ padding: 20, gap: 16 }}>
-                      {aside}
-                      {footer}
-                    </Card>
-                  ) : (
-                    footer
-                  )}
+                  <Card style={{ padding: 20, gap: aside ? 16 : 10 }}>
+                    {aside}
+                    {footer}
+                  </Card>
                 </Side>
               ) : null}
               {children}

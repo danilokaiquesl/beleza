@@ -20,7 +20,7 @@ export default function Servicos() {
   };
 
   return (
-    <Page footer={<Button icon="plus" label="Novo serviço" onPress={() => router.push('/servicos/novo')} />}>
+    <Page headAction footer={<Button icon="plus" label="Novo serviço" onPress={() => router.push('/servicos/novo')} />}>
       <View style={{ gap: 12 }}>
         <Text style={T.sub}>Preço, tempo e material de cada serviço. O tempo é usado para achar horários livres.</Text>
         <List>

@@ -1,11 +1,17 @@
 import { router } from 'expo-router';
 
+import { CriarDesk } from '@/ui/desk/Criar';
+import { useDesktop } from '@/ui/desktop';
 import { IconBox, List, Row, Section, Side, TabScreen } from '@/ui/kit';
 
 // Aba Criar: posts de story prontos com os dados do app (agenda, serviços,
 // atendimentos) e a identidade do espaço. Fotos/vídeos por atendimento, vídeo
 // da semana e publis vêm depois.
 export default function Criar() {
+  return useDesktop() ? <CriarDesk /> : <CriarMobile />;
+}
+
+function CriarMobile() {
   return (
     <TabScreen title="Criar" subtitle="Stories prontos com a sua agenda e os seus preços">
       <Section title="Stories">

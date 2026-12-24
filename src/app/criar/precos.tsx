@@ -5,7 +5,7 @@ import { today } from '@/domain/dates';
 import { defaultSubtitle, priceLines, seasonalTheme, THEME_HEADLINES, type StoryTheme } from '@/domain/stories';
 import { useMimo } from '@/store/useMimo';
 import { useStoryPrefs } from '@/store/useStoryPrefs';
-import { Card, Columns, Field, Option, Page, Pill, Section, Side, st } from '@/ui/kit';
+import { Card, Columns, Field, Option, OptionGrid, Page, Pill, Section, Side, st } from '@/ui/kit';
 import { drawPrices, THEME_LABEL } from '@/ui/story/draw';
 import { ToggleRow } from '@/ui/story/PhotoField';
 import { StoryPreview } from '@/ui/story/StoryPreview';
@@ -94,9 +94,11 @@ export default function StoryPrecos() {
         </Section>
 
         <Section title="Serviços na tabela">
-          {active.map((s) => (
-            <Option key={s.id} multi label={s.name} sub={lines.find((l) => l.name === s.name)?.price} selected={chosen.has(s.id)} onPress={() => toggle(s.id)} />
-          ))}
+          <OptionGrid>
+            {active.map((s) => (
+              <Option key={s.id} multi label={s.name} sub={lines.find((l) => l.name === s.name)?.price} selected={chosen.has(s.id)} onPress={() => toggle(s.id)} />
+            ))}
+          </OptionGrid>
           <Text style={T.sub}>Os preços vêm de Ajustes &gt; Serviços.</Text>
         </Section>
 

@@ -8,7 +8,7 @@ import { brl, parseBRL } from '@/domain/money';
 import { dueNow, pastProblem } from '@/domain/outcome';
 import type { Appointment, PayMethod } from '@/domain/types';
 import { useMimo } from '@/store/useMimo';
-import { Button, Empty, Field, Page, Section } from '@/ui/kit';
+import { BigTitle, Button, Empty, Field, Page, Section } from '@/ui/kit';
 import { LabeledTime, MethodPills, moneyText, PastDayField, readPastDay } from '@/ui/pickers';
 import { toast } from '@/ui/Toast';
 import { Text } from '@/ui/Text';
@@ -77,7 +77,7 @@ function Form({ a }: { a: Appointment }) {
       }
     >
       <View style={{ gap: 28 }}>
-        <Text style={T.display}>{clients.find((c) => c.id === a.clientId)?.name ?? 'Cliente'}</Text>
+        <BigTitle>{clients.find((c) => c.id === a.clientId)?.name ?? 'Cliente'}</BigTitle>
 
         <Section title="Horários de verdade">
           <PastDayField text={dayText} onChange={setDayText} />

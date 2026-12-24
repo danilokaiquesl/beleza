@@ -8,8 +8,8 @@ import type { ISODate, PayMethod } from '@/domain/types';
 import { useMimo } from '@/store/useMimo';
 
 import { METHODS } from './appt';
-import { useDesktop } from './desktop';
-import { Button, Field, Option, OptionGrid, Pill, Section, st, TimeField } from './kit';
+import { useDense, useDesktop } from './desktop';
+import { Button, dk, Field, Option, OptionGrid, Pill, Section, st, TimeField } from './kit';
 import { MonthGrid } from './MonthGrid';
 import { Text } from './Text';
 import { C, T } from './theme';
@@ -19,6 +19,7 @@ import { C, T } from './theme';
 export function ClientPicker({ clientId, onChange }: { clientId: string; onChange: (id: string) => void }) {
   const clients = useMimo((s) => s.clients);
   const [q, setQ] = useState('');
+  const dense = useDense();
   const client = clients.find((c) => c.id === clientId);
   const found = clients
     .filter((c) => c.active)
@@ -30,10 +31,12 @@ export function ClientPicker({ clientId, onChange }: { clientId: string; onChang
         <Option label={client.name} sub={client.phone} selected onPress={() => onChange('')} />
       ) : (
         <>
-          <TextInput value={q} onChangeText={setQ} placeholder="Buscar cliente" placeholderTextColor={C.faint} style={st.input} />
-          {found.map((c) => (
-            <Option key={c.id} label={c.name} sub={c.phone} selected={false} onPress={() => onChange(c.id)} />
-          ))}
+          <TextInput value={q} onChangeText={setQ} placeholder="Buscar cliente" placeholderTextColor={C.faint} style={[st.input, dense && dk.input]} />
+          <OptionGrid>
+            {found.map((c) => (
+              <Option key={c.id} label={c.name} sub={c.phone} selected={false} onPress={() => onChange(c.id)} />
+            ))}
+          </OptionGrid>
           <Button kind="secondary" small icon="plus" label="Cadastrar nova cliente" onPress={() => router.push('/cliente/editar')} />
         </>
       )}

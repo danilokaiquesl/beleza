@@ -10,7 +10,7 @@ import { freeSlots } from '@/domain/slots';
 import type { Appointment, PayMethod } from '@/domain/types';
 import { useMimo } from '@/store/useMimo';
 import { timeRange } from '@/ui/appt';
-import { Button, Empty, Field, Option, Page, Section, Segmented } from '@/ui/kit';
+import { BigTitle, Button, Empty, Field, Option, Page, Section, Segmented } from '@/ui/kit';
 import { MethodPills, moneyText, NextDays, PastDayField, readPastDay, SlotPills } from '@/ui/pickers';
 import { toast } from '@/ui/Toast';
 import { Text } from '@/ui/Text';
@@ -106,7 +106,7 @@ function Form({ a }: { a: Appointment }) {
     <Page draft footer={<Button label={label} onPress={save} disabled={!ready} />}>
       <View style={{ gap: 28 }}>
         <View style={{ gap: 8 }}>
-          <Text style={T.display}>{first}</Text>
+          <BigTitle>{first}</BigTitle>
           <Text style={T.sub}>
             {longDay(a.date)} · {timeRange(a)}
           </Text>

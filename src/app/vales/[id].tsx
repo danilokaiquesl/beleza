@@ -48,7 +48,7 @@ export default function Vale() {
   };
 
   return (
-    <Page footer={state === 'ativo' ? <Button icon="wa" label="Enviar pelo WhatsApp" onPress={send} /> : undefined}>
+    <Page headAction footer={state === 'ativo' ? <Button icon="wa" label="Enviar pelo WhatsApp" onPress={send} /> : undefined}>
       <View style={{ gap: 24 }}>
         <VoucherCard
           color={v.color}

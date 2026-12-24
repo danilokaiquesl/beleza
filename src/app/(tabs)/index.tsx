@@ -13,6 +13,8 @@ import type { Appointment } from '@/domain/types';
 import { useSpecials } from '@/lib/special';
 import { useMimo } from '@/store/useMimo';
 import { byTime, DEPOSIT, serviceNames, statusOf } from '@/ui/appt';
+import { HojeDesk } from '@/ui/desk/Hoje';
+import { useDesktop } from '@/ui/desktop';
 import { FirstSteps } from '@/ui/FirstSteps';
 import { Avatar, Button, Card, Hero, IconBox, List, Row, Section, Side, Status, TabScreen } from '@/ui/kit';
 import { PasskeyInvite } from '@/ui/PasskeyInvite';
@@ -23,6 +25,10 @@ import { spot } from '@/ui/tourSpots';
 import { useClientLink } from '@/ui/useClientLink';
 
 export default function Hoje() {
+  return useDesktop() ? <HojeDesk /> : <HojeMobile />;
+}
+
+function HojeMobile() {
   const s = useMimo();
   const { appointments, clients, services, transactions, voucherUses, settings, blocks } = s;
   const clientLink = useClientLink();

@@ -89,7 +89,7 @@ export default function Fotos() {
   const full = photos.length >= MAX_PHOTOS;
 
   return (
-    <Page footer={storySupported ? <Button icon="plus" label={busy ? 'Enviando…' : full ? `Limite de ${MAX_PHOTOS} fotos` : 'Adicionar foto'} onPress={add} disabled={busy || full} /> : undefined}>
+    <Page headAction footer={storySupported ? <Button icon="plus" label={busy ? 'Enviando…' : full ? `Limite de ${MAX_PHOTOS} fotos` : 'Adicionar foto'} onPress={add} disabled={busy || full} /> : undefined}>
       <View style={{ gap: 20 }}>
         <Text style={T.sub}>
           Mostre seus melhores trabalhos na página em que a cliente marca. Use só fotos de quem autorizou.
