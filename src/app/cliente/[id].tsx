@@ -11,6 +11,7 @@ import { byTime, serviceNames, statusOf } from '@/ui/appt';
 import { useDense } from '@/ui/desktop';
 import { Button, Card, Columns, Empty, Kpis, List, Page, Row, Section, Side, Status } from '@/ui/kit';
 import { StampCard } from '@/ui/StampCard';
+import { ClientTags } from '@/ui/tags';
 import { Text } from '@/ui/Text';
 import { C, T } from '@/ui/theme';
 
@@ -34,6 +35,7 @@ export default function ClienteFicha() {
             {c.phone}
             {c.instagram ? ` · @${c.instagram.replace(/^@/, '')}` : ''}
           </Text>
+          <ClientTags client={c} />
           {!c.active ? <Status label={`Inativa desde ${dayMonth(c.inactivatedAt ?? today())}`} tone="bad" /> : null}
           {c.consentAt ? (
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>

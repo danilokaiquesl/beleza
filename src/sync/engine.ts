@@ -69,6 +69,10 @@ let again = false;
 
 const set = useAccount.setState;
 
+/** As tabelas da 0008. Faltar uma mais nova não desliga a página da cliente. */
+const PAGE_TABLES = ['business_extras', 'gift_vouchers', 'voucher_uses', 'loyalty_rewards'];
+const hasExtras = (missing: Iterable<string>) => ![...missing].some((t) => PAGE_TABLES.includes(t));
+
 function currentData(): AppData {
   const s = useMimo.getState();
   return {
@@ -129,7 +133,7 @@ async function applyRemote(m: Meta, raw: Record<string, Row[]>) {
   const missing = TABLES.filter((t) => t.optional && !raw[t.table]).map((t) => t.table);
   await saveMeta({ ...m, snapshot: withoutTables(toSnapshot(data, m.businessId, m.userId), missing) });
   useMimo.setState(data);
-  set({ extras: missing.length === 0 });
+  set({ extras: hasExtras(missing) });
 }
 
 // ------------------------------------------------------------ ciclo
@@ -250,7 +254,7 @@ async function onSignedIn(session: Session) {
           const next = toSnapshot(currentData(), meta!.businessId, userId);
           const missing = await pushChanges({}, next);
           await saveMeta({ ...meta!, snapshot: withoutTables(next, missing) });
-          set({ extras: missing.size === 0 });
+          set({ extras: hasExtras(missing) });
         }
       }
       set({ status: 'idle', lastSyncAt: Date.now(), known: true });

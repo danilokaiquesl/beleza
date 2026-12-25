@@ -249,3 +249,15 @@ elas, as duas opções só não aparecem.
 - **Tolerância**: em **Dias e horários**, quantos minutos o último atendimento pode
   passar do fechamento (`businesses.overtime_min`). Vale no app e no link; não
   invade almoço, bloqueio nem outro atendimento, e ninguém começa depois de fechar.
+
+## Etiquetas de clientes
+
+Precisa da migração `0016_etiquetas_clientes.sql`. Pode rodar antes ou depois de
+publicar a versão nova do app: sem ela, as etiquetas ficam só no aparelho e sobem
+sozinhas quando a tabela existir.
+
+- Cada linha de `client_tags` é uma etiqueta em uma cliente. Não há lista à parte:
+  uma etiqueta existe enquanto alguma cliente tiver ela.
+- Só a dona vê e muda. Nenhuma função pública lê essa tabela.
+- **Sumidas** não é etiqueta gravada: o app calcula na hora, com a mesma regra do
+  "Quem chamar hoje" (passou do ritmo de volta e não tem horário marcado).
