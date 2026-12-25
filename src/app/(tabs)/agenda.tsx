@@ -8,12 +8,14 @@ import { brl } from '@/domain/money';
 import { receivedFor } from '@/domain/outcome';
 import { weekOf } from '@/domain/week';
 import { freeSlots } from '@/domain/slots';
+import { useInstallInvite } from '@/lib/install';
 import { useMimo } from '@/store/useMimo';
 import { byTime, serviceNames, statusOf, timeRange } from '@/ui/appt';
 import type { Appointment, Block } from '@/domain/types';
 import { BlockSheet } from '@/ui/BlockSheet';
 import { Avatar, Button, Card, Empty, IconBox, List, Row, Section, Segmented, TabScreen, Tap } from '@/ui/kit';
 import { AgendaDesk } from '@/ui/desk/Agenda';
+import { InstallInvite } from '@/ui/InstallInvite';
 import { useDesktop } from '@/ui/desktop';
 import { WeekGrid } from '@/ui/WeekGrid';
 import { Text } from '@/ui/Text';
@@ -29,6 +31,7 @@ export default function Agenda() {
 
 function AgendaMobile() {
   const { appointments, clients, services, settings, blocks, transactions } = useMimo();
+  const install = useInstallInvite();
   const [day, setDay] = useState(today());
   const [view, setView] = useState<'dia' | 'semana'>('dia');
   // undefined = fechada; null = novo bloqueio; Block = editar/liberar
@@ -93,6 +96,8 @@ function AgendaMobile() {
       subtitle={view === 'dia' ? longDay(day) : `${dayMonth(week[0])} a ${dayMonth(week[6])}`}
       action={add}
     >
+      {install ? <InstallInvite /> : null}
+
       {picker}
 
       {view === 'semana' ? (

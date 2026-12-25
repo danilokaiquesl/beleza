@@ -52,6 +52,11 @@ Expo Router. Banco: Supabase (Postgres) — esquema em `supabase/migrations`.
   atendimentos e deslocamento no domicílio), informa nome e WhatsApp e escolhe
   o que autoriza (tudo desligado por padrão). O pedido cai na agenda e aparece em
   **Hoje > Pedidos pelo link**. Ajustes em **Ajustes > Meu link de agendamento**.
+- **Minha página** (Ajustes ou Meu link): o link vira o site da profissional, com
+  capa, foto, cor, letra, texto sobre ela, fotos dos trabalhos, redes sociais e onde
+  fica. A cliente marca os serviços ali mesmo e segue para o horário. Quem não montou
+  a página continua com o link abrindo direto no agendamento. No WhatsApp, o link
+  mostra o nome, a frase e a capa (`src/domain/site.ts`, `src/ui/site.tsx`).
 - **Horário especial**: se a dona ligar em Meu link, a cliente sugere um dia e uma
   hora fora da agenda. O pedido não ocupa horário: aparece no Hoje, as duas
   combinam pelo WhatsApp e a dona marca. No Novo horário, **Outro horário** aceita

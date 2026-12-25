@@ -24,6 +24,7 @@ import { InnerMenu } from './InnerMenu';
 import { setHeadAction } from './deskHead';
 import { useDense, useDesktop } from './desktop';
 import { DUR, EASE, NATIVE, STAGGER, usePressScale, useReducedMotion, useToggleAnim } from './motion';
+import { usePaint } from './paint';
 import type { IconName } from './svgData';
 import { Text } from './Text';
 import { C, F, HAIR, MAX_W, R, T } from './theme';
@@ -224,6 +225,8 @@ export const FORM = 640;
 
 /** Avisa a tela que ela começou a preencher alguma coisa. */
 const Touched = createContext<() => void>(() => {});
+/** Para controles próprios de uma tela: chame ao mudar algo que precisa ser salvo. */
+export const useTouch = () => useContext(Touched);
 
 /**
  * Tela interna (com voltar) e o menu das abas embaixo. O título vai no cabeçalho
@@ -274,6 +277,7 @@ export function Page({ children, footer, draft, saves, wide, headAction, panel =
 
 export function Section({ title, link, onLink, children }: { title?: string; link?: string; onLink?: () => void; children: ReactNode }) {
   const dense = useDense();
+  const P = usePaint();
   return (
     <View style={{ gap: dense ? 10 : 12 }}>
       {title ? (
@@ -281,7 +285,7 @@ export function Section({ title, link, onLink, children }: { title?: string; lin
           <Text accessibilityRole={dense ? 'header' : undefined} style={dense ? dk.section : T.title}>{title}</Text>
           {link ? (
             <Pressable onPress={onLink} hitSlop={12} style={({ pressed }) => pressed && { opacity: 0.5 }}>
-              <Text style={[st.link, dense && { fontSize: 13.5 }]}>{link}</Text>
+              <Text style={[st.link, { color: P.lipText }, dense && { fontSize: 13.5 }]}>{link}</Text>
             </Pressable>
           ) : null}
         </View>
@@ -353,9 +357,10 @@ export function Avatar({ name }: { name: string }) {
 
 export function IconBox({ name }: { name: IconName }) {
   const dense = useDense();
+  const P = usePaint();
   return (
-    <View style={[st.ic, dense && dk.ic]}>
-      <Icon name={name} size={dense ? 17 : 20} color={C.lipText} stroke={1.7} />
+    <View style={[st.ic, { backgroundColor: P.soft }, dense && dk.ic]}>
+      <Icon name={name} size={dense ? 17 : 20} color={P.lipText} stroke={1.7} />
     </View>
   );
 }
@@ -386,10 +391,11 @@ export function Button({
   disabled?: boolean;
 }) {
   const dense = useDense();
+  const P = usePaint();
   // no fundo rosado do computador, o botão claro precisa da borda para aparecer
   const kind = dense && asked === 'ghost' ? 'secondary' : asked;
-  const bg = { primary: C.lip, secondary: C.surface, ghost: C.soft, danger: C.bad.bg }[kind];
-  const fg = { primary: C.onLip, secondary: C.ink, ghost: C.ink, danger: C.bad.fg }[kind];
+  const bg = { primary: P.lip, secondary: C.surface, ghost: P.soft, danger: C.bad.bg }[kind];
+  const fg = { primary: P.onLip, secondary: C.ink, ghost: C.ink, danger: C.bad.fg }[kind];
   const press = usePressScale(0.96);
   const fill = useContext(Fill);
   const bar = useContext(Bar);
@@ -406,7 +412,7 @@ export function Button({
         small && st.btnSm,
         dense && [dk.btn, small && dk.btnSm, !fill && dk.hug, bar && kind === 'danger' && APART],
         { backgroundColor: bg, opacity: disabled ? 0.4 : 1 },
-        kind === 'secondary' && { borderWidth: dense ? 1 : 1.5, borderColor: dense ? C.fill2 : C.line },
+        kind === 'secondary' && { borderWidth: dense ? 1 : 1.5, borderColor: dense ? C.fill2 : P.line },
         press.style,
       ]}
     >
@@ -420,6 +426,7 @@ export function Pill({ label, selected, onPress }: { label: string; selected?: b
   const touch = useContext(Touched);
   const press = usePressScale(0.95);
   const dense = useDense();
+  const P = usePaint();
   return (
     <APress
       accessibilityRole="button"
@@ -430,9 +437,9 @@ export function Pill({ label, selected, onPress }: { label: string; selected?: b
       }}
       onPressIn={press.onPressIn}
       onPressOut={press.onPressOut}
-      style={[st.pill, dense && dk.pill, selected && st.pillSel, press.style]}
+      style={[st.pill, dense && dk.pill, { borderColor: P.line }, selected && { backgroundColor: P.wine, borderColor: P.wine }, press.style]}
     >
-      <Text style={{ fontSize: dense ? 13.5 : 14, fontWeight: dense ? '500' : '600', color: selected ? C.onWine : C.ink }}>{label}</Text>
+      <Text style={{ fontSize: dense ? 13.5 : 14, fontWeight: dense ? '500' : '600', color: selected ? P.onWine : C.ink }}>{label}</Text>
     </APress>
   );
 }
@@ -441,6 +448,7 @@ export function Option({ label, sub, selected, onPress, multi }: { label: string
   const touch = useContext(Touched);
   const press = usePressScale(0.98);
   const dense = useDense();
+  const P = usePaint();
   // marcar dá um "pop" no check (1 → 1,15 → 1): feedback sem atrapalhar a lista
   const pop = useToggleAnim(selected, DUR.base);
   const popScale = pop.interpolate({ inputRange: [0, 0.6, 1], outputRange: [1, 1.15, 1] });
@@ -454,10 +462,10 @@ export function Option({ label, sub, selected, onPress, multi }: { label: string
       }}
       onPressIn={press.onPressIn}
       onPressOut={press.onPressOut}
-      style={[st.opt, dense && dk.opt, selected && st.optSel, press.style]}
+      style={[st.opt, dense && dk.opt, { borderColor: P.line }, selected && { borderColor: P.lipText, backgroundColor: P.soft }, press.style]}
     >
-      <Animated.View style={[multi ? st.ck : st.rd, selected && (multi ? st.ckSel : st.rdSel), { transform: [{ scale: popScale }] }]}>
-        {multi && selected ? <Icon name="check" size={13} color={C.onWine} stroke={2.4} /> : null}
+      <Animated.View style={[multi ? st.ck : st.rd, selected && [multi ? { backgroundColor: P.wine2 } : st.rdSel, { borderColor: P.wine2 }], { transform: [{ scale: popScale }] }]}>
+        {multi && selected ? <Icon name="check" size={13} color={P.onWine} stroke={2.4} /> : null}
       </Animated.View>
       <View style={{ flex: 1 }}>
         <Text style={{ fontSize: dense ? 14 : 15, fontWeight: '600', color: C.ink }}>{label}</Text>
@@ -471,6 +479,7 @@ export function Option({ label, sub, selected, onPress, multi }: { label: string
 export function Segmented<T extends string>({ value, options, onChange }: { value: T; options: { value: T; label: string }[]; onChange: (v: T) => void }) {
   const touch = useContext(Touched);
   const dense = useDense();
+  const P = usePaint();
   const idx = Math.max(0, options.findIndex((o) => o.value === value));
   const [w, setW] = useState(0);
   const segW = w ? (w - 6 - 3 * (options.length - 1)) / options.length : 0;
@@ -488,8 +497,8 @@ export function Segmented<T extends string>({ value, options, onChange }: { valu
     Animated.timing(x, { toValue: to, duration: DUR.base, easing: EASE.inOut, useNativeDriver: NATIVE }).start();
   }, [idx, segW, still, x]);
   return (
-    <View style={[st.seg, dense && [dk.seg, { width: options.length * Math.max(96, Math.max(...options.map((o) => o.label.length)) * 7.5 + 28) }]]} accessibilityRole="tablist" onLayout={(e) => setW(e.nativeEvent.layout.width)}>
-      {segW ? <Animated.View pointerEvents="none" style={[st.segInd, dense && dk.segInd, { width: segW, transform: [{ translateX: x }] }]} /> : null}
+    <View style={[st.seg, { backgroundColor: P.soft }, dense && [dk.seg, { width: options.length * Math.max(96, Math.max(...options.map((o) => o.label.length)) * 7.5 + 28) }]]} accessibilityRole="tablist" onLayout={(e) => setW(e.nativeEvent.layout.width)}>
+      {segW ? <Animated.View pointerEvents="none" style={[st.segInd, { backgroundColor: P.wine }, dense && dk.segInd, { width: segW, transform: [{ translateX: x }] }]} /> : null}
       {options.map((o) => (
         <Pressable
           key={o.value}
@@ -499,9 +508,9 @@ export function Segmented<T extends string>({ value, options, onChange }: { valu
             touch();
             onChange(o.value);
           }}
-          style={[st.segB, dense && dk.segB, !segW && value === o.value && (dense ? dk.segSel : st.segSel)]}
+          style={[st.segB, dense && dk.segB, !segW && value === o.value && (dense ? dk.segSel : { backgroundColor: P.wine })]}
         >
-          <Text style={{ fontSize: dense ? 13.5 : 14, fontWeight: '600', textAlign: 'center', color: value === o.value ? (dense ? C.ink : C.onWine) : C.muted }}>{o.label}</Text>
+          <Text style={{ fontSize: dense ? 13.5 : 14, fontWeight: '600', textAlign: 'center', color: value === o.value ? (dense ? C.ink : P.onWine) : C.muted }}>{o.label}</Text>
         </Pressable>
       ))}
     </View>
@@ -516,6 +525,7 @@ export function Field({ label, hint, error, onFocus, onBlur, onChangeText, ...pr
   const touch = useContext(Touched);
   const [focus, setFocus] = useState(false);
   const dense = useDense();
+  const P = usePaint();
   return (
     <View style={{ gap: 6 }}>
       <Text style={[T.label, error ? { color: C.bad.fg } : null]}>{label}</Text>
@@ -537,9 +547,9 @@ export function Field({ label, hint, error, onFocus, onBlur, onChangeText, ...pr
         }}
         style={[
           st.input,
-          dense && dk.input,
+          { borderColor: P.line }, dense && dk.input,
           props.multiline && { minHeight: 88, paddingTop: 12, textAlignVertical: 'top' },
-          focus && st.inputFocus,
+          focus && [st.inputFocus, { borderColor: P.lipText, outlineColor: P.lipText }],
           error ? st.inputBad : null,
         ]}
       />
@@ -730,17 +740,13 @@ export const st = StyleSheet.create({
   btn: { minHeight: 50, paddingHorizontal: 18, paddingVertical: 8, borderRadius: R.btn, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
   btnSm: { minHeight: 44, paddingHorizontal: 14, borderRadius: 12 },
   pill: { minHeight: 46, paddingHorizontal: 15, borderRadius: R.pill, borderWidth: 1.5, borderColor: C.line, backgroundColor: C.surface, alignItems: 'center', justifyContent: 'center' },
-  pillSel: { backgroundColor: C.wine, borderColor: C.wine },
   opt: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 60, paddingVertical: 12, paddingHorizontal: 14, borderRadius: R.input, borderWidth: 1.5, borderColor: C.line, backgroundColor: C.surface },
-  optSel: { borderColor: C.lipText, backgroundColor: C.soft },
   rd: { width: 20, height: 20, borderRadius: 10, borderWidth: 1.5, borderColor: C.faint },
-  rdSel: { borderWidth: 6, borderColor: C.wine2 },
+  rdSel: { borderWidth: 6 },
   ck: { width: 22, height: 22, borderRadius: 7, borderWidth: 1.5, borderColor: C.faint, alignItems: 'center', justifyContent: 'center' },
-  ckSel: { backgroundColor: C.wine2, borderColor: C.wine2 },
   seg: { flexDirection: 'row', backgroundColor: C.soft, borderRadius: R.pill, padding: 3, gap: 3 },
   segB: { flex: 1, minHeight: 42, borderRadius: 11, paddingHorizontal: 4, alignItems: 'center', justifyContent: 'center' },
   segInd: { position: 'absolute', top: 3, bottom: 3, left: 3, borderRadius: 11, backgroundColor: C.wine },
-  segSel: { backgroundColor: C.wine },
   input: { minHeight: 50, borderRadius: R.input, borderWidth: 1.5, borderColor: C.line, paddingHorizontal: 14, fontFamily: F.text, fontSize: 16, color: C.ink, backgroundColor: C.surface },
   inputFocus: { borderColor: C.lipText, outlineWidth: 1, outlineStyle: 'solid', outlineColor: C.lipText },
   inputBad: { borderColor: C.bad.fg },

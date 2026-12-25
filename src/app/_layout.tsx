@@ -128,6 +128,7 @@ export default function RootLayout() {
               <Stack.Screen name="excluir-conta" options={{ title: 'Excluir minha conta' }} />
               <Stack.Screen name="mensagens" options={{ title: 'Mensagens' }} />
               <Stack.Screen name="link" options={{ title: 'Meu link de agendamento' }} />
+              <Stack.Screen name="pagina" options={{ title: 'Minha página' }} />
               <Stack.Screen name="google-agenda" options={{ title: 'Ver no Google Agenda' }} />
               <Stack.Screen name="criar/horarios" options={{ title: 'Horários da semana' }} />
               <Stack.Screen name="criar/precos" options={{ title: 'Tabela de preços' }} />

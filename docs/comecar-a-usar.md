@@ -7,7 +7,13 @@ no Google, US$ 99 por ano na Apple).
 
 ## 1. Pôr o Me Mimei na tela do celular
 
-Abra o endereço no navegador do celular e:
+Depois de entrar, o app mostra um aviso no Hoje e na Agenda com o botão
+**Instalar**. Quem dispensar acha o mesmo em **Ajustes > Instalar na tela inicial**.
+No Android o aviso pode levar uns 30 segundos de uso para aparecer (regra do
+Chrome); no iPhone o app mostra o passo a passo, porque a Apple não deixa
+instalar por botão.
+
+Para fazer à mão, abra o endereço no navegador do celular e:
 
 - **iPhone (Safari)**: botão Compartilhar (quadrado com seta) > **Adicionar à
   Tela de Início** > Adicionar.

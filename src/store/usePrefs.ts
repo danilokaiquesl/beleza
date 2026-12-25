@@ -1,4 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { useEffect, useState } from 'react';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 
@@ -26,6 +27,8 @@ interface Prefs {
   passkeyHere: boolean;
   /** dispensou o convite para ativar a digital ou o rosto */
   passkeyInviteSeen: boolean;
+  /** dispensou o convite para instalar na tela inicial */
+  installSeen: boolean;
   /** painel de atendimento: botões de começar e finalizar (desligado = só exibição, para TV) */
   panelButtons: boolean;
   /** painel de atendimento: mostra o nome do serviço */
@@ -34,8 +37,15 @@ interface Prefs {
 }
 
 export const usePrefs = create<Prefs>()(
-  persist((set) => ({ linkShared: false, notify: false, tourSeen: false, passkeyHere: false, passkeyInviteSeen: false, panelButtons: true, panelServices: true, set: (patch) => set(patch) }), {
+  persist((set) => ({ linkShared: false, notify: false, tourSeen: false, passkeyHere: false, passkeyInviteSeen: false, installSeen: false, panelButtons: true, panelServices: true, set: (patch) => set(patch) }), {
     name: 'mimo-prefs',
     storage: createJSONStorage(() => AsyncStorage),
   }),
 );
+
+/** As preferências já foram lidas do aparelho? Antes disso, "não viu" ainda não quer dizer nada. */
+export function usePrefsRead(): boolean {
+  const [read, setRead] = useState(() => usePrefs.persist.hasHydrated());
+  useEffect(() => usePrefs.persist.onFinishHydration(() => setRead(true)), []);
+  return read;
+}
