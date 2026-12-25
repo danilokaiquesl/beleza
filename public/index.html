@@ -14,6 +14,17 @@
     <meta name="apple-mobile-web-app-title" content="Me Mimei" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <meta name="theme-color" content="#FFFFFF" />
+    <!-- instalar na tela inicial: guarda a oferta do navegador até ela tocar em Instalar
+         (src/lib/install.ts). Nas páginas da cliente, o navegador segue como sempre. -->
+    <script>
+      if (!/^\/(agendar|meu-horario|vale)\//.test(location.pathname)) {
+        addEventListener('beforeinstallprompt', function (e) {
+          e.preventDefault();
+          window.mimoInstall = e;
+          dispatchEvent(new Event('mimo-install'));
+        });
+      }
+    </script>
     <!-- tema escuro: pinta o fundo antes de o app carregar, para não piscar branco.
          Mesma regra de src/ui/theme.ts (as páginas da cliente são sempre claras). -->
     <script>
