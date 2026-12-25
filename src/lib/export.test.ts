@@ -39,6 +39,16 @@ describe('exportar', () => {
     expect(exportSheets(blankData(), NO_CLOUD, undefined, '2026-12-25').map((s) => s.name)).toEqual(['Clientes', 'Atendimentos', 'Financeiro', 'Meu espaço']);
   });
 
+  it('leva os cupons e quem usou cada um', () => {
+    const coupon = { id: 'k', code: 'VOLTA10', kind: 'percentual' as const, percent: 10, oncePerClient: true, firstVisit: false, winBack: false, active: true, createdAt: '2026-12-01' };
+    const use = { id: 'u', couponId: 'k', appointmentId: 'a1', date: '2026-12-15', amountCents: 450 };
+    const sheets = exportSheets({ ...blankData(), clients: [client({})], appointments: [appt({})], coupons: [coupon], couponUses: [use] }, NO_CLOUD, undefined, '2026-12-25');
+    const by = (name: string) => sheets.find((s) => s.name === name)!;
+    expect(by('Cupons').rows).toEqual([['VOLTA10', 10, null, null, undefined, 'Uma vez por cliente', 'Não', 'Valendo', { date: '2026-12-01' }]]);
+    expect(by('Uso dos cupons').rows).toEqual([[{ date: '2026-12-15' }, 'VOLTA10', { cents: 450 }, 'Ana', { date: '2026-12-16' }, 'Concluído']]);
+    for (const x of ['Cupons', 'Uso dos cupons']) expect(by(x).head).toHaveLength(by(x).rows[0].length);
+  });
+
   it('liga atendimento à cliente e ao serviço, e soma o que ela gastou', () => {
     let n = 0;
     const d = demoData(() => `id${n++}`);
