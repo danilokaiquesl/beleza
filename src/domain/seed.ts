@@ -69,6 +69,8 @@ export const blankData = (): Data => ({
   vouchers: [],
   voucherUses: [],
   loyaltyRewards: [],
+  coupons: [],
+  couponUses: [],
 });
 
 /** Dados da Milena com ids novos (testes e demonstração). */

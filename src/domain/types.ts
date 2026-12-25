@@ -221,3 +221,33 @@ export interface LoyaltyReward {
   stamps: number;
   reward: string;
 }
+
+/** Cupom de desconto que a cliente usa no link ou fala na hora de marcar. */
+export interface Coupon {
+  id: ID;
+  /** letras maiúsculas e números, ex.: VOLTA10 */
+  code: string;
+  kind: 'percentual' | 'valor';
+  percent?: number; // 1..100
+  amountCents?: Cents;
+  /** último dia para marcar com ele; sem isso, não vence */
+  expiresAt?: ISODate;
+  /** quantos horários ao todo; sem isso, não tem limite */
+  maxUses?: number;
+  oncePerClient: boolean;
+  firstVisit: boolean;
+  /** vai na mensagem de "quem chamar hoje" (um cupom por vez) */
+  winBack: boolean;
+  /** cupom nunca é apagado, só pausado: o histórico aponta para ele */
+  active: boolean;
+  createdAt: ISODate;
+}
+
+/** O desconto de um atendimento que veio de um cupom. */
+export interface CouponUse {
+  id: ID;
+  couponId: ID;
+  appointmentId: ID;
+  date: ISODate;
+  amountCents: Cents;
+}

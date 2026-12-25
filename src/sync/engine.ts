@@ -46,6 +46,8 @@ interface AccountState {
   known: boolean;
   /** o banco tem as tabelas da migração 0008 (vale, fidelidade, página da cliente) */
   extras: boolean;
+  /** o banco tem os cupons (migração 0015): o código já vale no link */
+  coupons: boolean;
 }
 
 export const useAccount = create<AccountState>()(() => ({
@@ -55,6 +57,7 @@ export const useAccount = create<AccountState>()(() => ({
   firstSync: false,
   known: false,
   extras: false,
+  coupons: false,
 }));
 
 interface Meta {
@@ -94,6 +97,8 @@ export function currentData(): AppData {
     vouchers: s.vouchers,
     voucherUses: s.voucherUses,
     loyaltyRewards: s.loyaltyRewards,
+    coupons: s.coupons,
+    couponUses: s.couponUses,
   };
 }
 
@@ -132,6 +137,12 @@ function fail(e: unknown) {
   set({ status: isNetworkError(e) ? 'offline' : 'error', error: msg });
 }
 
+/** O que dá para oferecer, conforme as tabelas que o banco ainda não tem. */
+const features = (missing: string[]) => ({
+  extras: hasExtras(missing),
+  coupons: !missing.includes('coupons'),
+});
+
 /** Troca os dados do aparelho pelos do banco, sem disparar um novo envio. */
 async function applyRemote(m: Meta, raw: Record<string, Row[]>) {
   const local = useMimo.getState();
@@ -139,7 +150,7 @@ async function applyRemote(m: Meta, raw: Record<string, Row[]>) {
   const missing = TABLES.filter((t) => t.optional && !raw[t.table]).map((t) => t.table);
   await saveMeta({ ...m, snapshot: withoutTables(toSnapshot(data, m.businessId, m.userId), missing) });
   useMimo.setState(data);
-  set({ extras: hasExtras(missing) });
+  set(features(missing));
 }
 
 // ------------------------------------------------------------ ciclo
@@ -262,7 +273,7 @@ async function onSignedIn(session: Session) {
           const next = toSnapshot(currentData(), meta!.businessId, userId);
           const missing = await pushChanges({}, next);
           await saveMeta({ ...meta!, snapshot: withoutTables(next, missing) });
-          set({ extras: hasExtras(missing) });
+          set(features([...missing]));
         }
       }
       set({ status: 'idle', lastSyncAt: Date.now(), known: true });
@@ -286,7 +297,7 @@ function onSignedOut() {
   unsubStore?.();
   unsubStore = null;
   if (timer) clearTimeout(timer);
-  set({ status: 'off', lastSyncAt: undefined, error: undefined, known: false, extras: false });
+  set({ status: 'off', lastSyncAt: undefined, error: undefined, known: false, extras: false, coupons: false });
   useNotices.getState().clear();
   useSpecials.getState().clear();
   useFeedback.getState().clear();

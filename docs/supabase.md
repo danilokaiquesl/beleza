@@ -264,6 +264,21 @@ elas, as duas opções só não aparecem.
   passar do fechamento (`businesses.overtime_min`). Vale no app e no link; não
   invade almoço, bloqueio nem outro atendimento, e ninguém começa depois de fechar.
 
+## Cupom de desconto
+
+Precisa da migração `0015_cupons.sql`. Ela só cria coisas novas, então pode rodar
+antes ou depois de publicar a versão nova do app. Sem ela, os cupons ficam só no
+aparelho (dá para aplicar ao marcar e no atendimento) e o link não mostra o campo.
+
+- O desconto vale para os serviços, nunca para o deslocamento, e o sinal é
+  calculado sobre o valor já com desconto.
+- `coupon_open`, `coupon_check` e `request_booking_coupon` são públicas. A última
+  chama a `request_booking` e põe o desconto em cima, na mesma transação: se o
+  cupom não valer, o pedido não é gravado.
+- "Uma vez por cliente" e "primeira visita" olham o telefone. Horário desmarcado
+  ou falta não conta como uso.
+- O link de divulgação é `/agendar/<nome>?cupom=CODIGO`.
+
 ## Feedback das profissionais
 
 Precisa da migração `0013_feedback.sql`. Pode rodar antes ou depois de publicar a

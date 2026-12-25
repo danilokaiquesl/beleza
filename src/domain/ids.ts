@@ -2,6 +2,8 @@ import type {
   Appointment,
   Block,
   Client,
+  Coupon,
+  CouponUse,
   FixedCost,
   LoyaltyReward,
   Service,
@@ -35,6 +37,8 @@ export interface Collections {
   vouchers: Voucher[];
   voucherUses: VoucherUse[];
   loyaltyRewards: LoyaltyReward[];
+  coupons: Coupon[];
+  couponUses: CouponUse[];
 }
 
 export function remapIds<T extends Partial<Collections>>(data: T, newId: () => string): T {

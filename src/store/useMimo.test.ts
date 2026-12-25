@@ -238,3 +238,46 @@ describe('importar dos contatos', () => {
     expect(new Set(clients.map((c) => c.id)).size).toBe(3);
   });
 });
+
+describe('cupom no atendimento', () => {
+  beforeEach(loadDemo);
+  const get = (id: string) => useMimo.getState().appointments.find((a) => a.id === id)!;
+  const cupom = (p = {}) => {
+    const c = { id: crypto.randomUUID(), code: 'VOLTA10', kind: 'percentual' as const, percent: 10, oncePerClient: true, firstVisit: false, winBack: false, active: true, createdAt: '2026-12-01', ...p };
+    useMimo.getState().saveCoupon(c);
+    return c;
+  };
+
+  it('o desconto entra no valor e só o que foi pago vai para o caixa', () => {
+    const a = bookHenna();
+    expect(useMimo.getState().applyCoupon(cupom().id, a.id)).toBe(450);
+    useMimo.getState().finish(a.id, 'pix');
+    expect(get(a.id)).toMatchObject({ status: 'concluido', discountCents: 450 });
+    expect(useMimo.getState().transactions).toEqual([expect.objectContaining({ category: 'atendimento', amountCents: 4050 })]);
+  });
+
+  it('trocar o cupom não soma dois descontos, e tirar devolve o valor', () => {
+    const a = bookHenna();
+    useMimo.getState().applyCoupon(cupom().id, a.id);
+    useMimo.getState().applyCoupon(cupom({ code: 'MIH20', percent: 20 }).id, a.id);
+    expect(get(a.id).discountCents).toBe(900);
+    expect(useMimo.getState().couponUses).toHaveLength(1);
+    useMimo.getState().removeCoupon(a.id);
+    expect(get(a.id).discountCents).toBe(0);
+    expect(useMimo.getState().couponUses).toEqual([]);
+  });
+
+  it('remarcar leva o cupom e o desconto para o novo horário', () => {
+    const a = bookHenna();
+    useMimo.getState().applyCoupon(cupom().id, a.id);
+    const b = useMimo.getState().notAttended(a.id, { outcome: 'remarcou', next: { date: '2026-12-28', startMin: 600 }, moneyUse: 'dia' })!;
+    expect(b.discountCents).toBe(450);
+    expect(useMimo.getState().couponUses.map((u) => u.appointmentId)).toEqual([b.id]);
+  });
+
+  it('só um cupom por vez vai na mensagem de reconquista', () => {
+    cupom({ winBack: true });
+    cupom({ code: 'MIH20', winBack: true });
+    expect(useMimo.getState().coupons.map((c) => c.winBack)).toEqual([false, true]);
+  });
+});

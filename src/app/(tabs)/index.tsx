@@ -24,6 +24,7 @@ import { Text } from '@/ui/Text';
 import { C, F, HAIR, T } from '@/ui/theme';
 import { TourInvite, useTourInvite } from '@/ui/Tour';
 import { spot } from '@/ui/tourSpots';
+import { useWinBackOffer } from '@/ui/coupons';
 import { useClientLink } from '@/ui/useClientLink';
 
 export default function Hoje() {
@@ -33,6 +34,7 @@ export default function Hoje() {
 function HojeMobile() {
   const s = useMimo();
   const { appointments, clients, services, transactions, voucherUses, settings, blocks } = s;
+  const offer = useWinBackOffer();
   const clientLink = useClientLink();
   const invite = useTourInvite();
   const install = useInstallInvite();
@@ -204,7 +206,7 @@ function HojeMobile() {
                 small
                 icon="wa"
                 label="Chamar no WhatsApp"
-                onPress={() => Linking.openURL(whatsappLink(c.client.phone, winBackMessage(c.client, settings.businessName)))}
+                onPress={() => Linking.openURL(whatsappLink(c.client.phone, winBackMessage(c.client, settings.businessName, offer(c.client.id))))}
               />
             </Card>
           ))

@@ -1,5 +1,6 @@
 import { totalCents } from '@/domain/booking';
 import { clientStats } from '@/domain/clients';
+import { couponState } from '@/domain/coupons';
 import { hhmm } from '@/domain/dates';
 import { DAY_NAMES, describeDay, WEEK_ORDER } from '@/domain/hours';
 import type { SpecialRequest } from '@/domain/special';
@@ -78,6 +79,7 @@ export function exportSheets(data: AppData, cloud: CloudData, email: string | un
   const services = new Map(data.services.map((s) => [s.id, s.name]));
   const items = new Map(data.stock.map((i) => [i.id, i]));
   const vouchers = new Map(data.vouchers.map((v) => [v.id, v.code]));
+  const coupons = new Map(data.coupons.map((c) => [c.id, c.code]));
   const appts = new Map(data.appointments.map((a) => [a.id, a]));
   const names = (ids: string[]) => ids.map((id) => services.get(id) ?? 'Serviço').join(' + ');
   /** "Ana Souza, 16/12/2026" não cabe numa célula de data: vai em duas */
@@ -155,6 +157,19 @@ export function exportSheets(data: AppData, cloud: CloudData, email: string | un
       name: 'Prêmios de fidelidade',
       head: ['Data', 'Cliente', 'Prêmio', 'Selos usados'],
       rows: data.loyaltyRewards.map((r) => [day(r.date), clients.get(r.clientId), r.reward, r.stamps]),
+    },
+    coupons: {
+      name: 'Cupons',
+      head: ['Código', 'Desconto (%)', 'Desconto (R$)', 'Vale até', 'Limite de usos', 'Quem pode usar', 'Vai para quem sumiu', 'Situação', 'Criado em'],
+      rows: data.coupons.map((c) => [c.code, c.percent, money(c.amountCents), day(c.expiresAt), c.maxUses, c.firstVisit ? 'Só na primeira visita' : c.oncePerClient ? 'Uma vez por cliente' : 'Sempre que quiser', yes(c.winBack), { ativo: 'Valendo', pausado: 'Pausado', vencido: 'Vencido', esgotado: 'Chegou no limite' }[couponState(c, data.couponUses, data.appointments, today)], day(c.createdAt)]),
+    },
+    couponUses: {
+      name: 'Uso dos cupons',
+      head: ['Data', 'Cupom', 'Desconto (R$)', 'Cliente', 'Data do atendimento', 'Situação do atendimento'],
+      rows: data.couponUses.map((x) => {
+        const a = appts.get(x.appointmentId);
+        return [day(x.date), coupons.get(x.couponId), money(x.amountCents), ...visit(x.appointmentId), a && STATUS[a.status].label];
+      }),
     },
   };
 

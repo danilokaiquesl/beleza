@@ -68,6 +68,10 @@ Expo Router. Banco: Supabase (Postgres) — esquema em `supabase/migrations`.
   página para quem recebe (`/vale/<id>`). O dinheiro entra no caixa na venda; o
   uso abate do atendimento e não entra de novo. Vale vendido e ainda não usado
   aparece separado, em Financeiro.
+- **Cupom de desconto**: a dona cria o código (porcentagem ou valor, validade, limite de
+  usos, uma vez por cliente ou só na primeira visita). A cliente usa no link, ou a dona
+  aplica ao marcar e no atendimento. O desconto entra no valor do horário e no sinal, e
+  o Financeiro recebe só o que foi pago (`src/domain/coupons.ts`).
 - **Página do horário** (`/meu-horario/<id>`): a cliente confirma, troca,
   desmarca, põe na agenda do celular e vê como chegar. O link vai na mensagem de
   confirmação. As regras (prazo do sinal, horário livre) valem no banco.

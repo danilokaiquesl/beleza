@@ -65,10 +65,23 @@ export interface BookingResult {
   start_min: number;
   duration_min: number;
   total_cents: Cents;
+  /** só quando pediu com cupom */
+  discount_cents?: Cents;
   deposit_cents: Cents;
   pix_key: string | null;
   refund_notice_hours: number;
   owner_name: string;
+}
+
+/** O cupom como a cliente vê (coupon_check, migração 0015). */
+export interface PublicCoupon {
+  code: string;
+  kind: 'percentual' | 'valor';
+  percent: number | null;
+  amount_cents: Cents | null;
+  expires_at: ISODate | null;
+  once_per_client: boolean;
+  first_visit: boolean;
 }
 
 /** O horário já marcado, como a cliente vê (my_booking, migração 0008). */
@@ -253,5 +266,10 @@ const ERRORS: Record<string, string> = {
   especial_fechado: 'Os pedidos de horário especial não estão abertos agora.',
   sugestao_invalida: 'Escolha um dia e uma hora que ainda vão chegar, em até um ano.',
   muitas_trocas: 'Você já trocou esse horário várias vezes hoje. Fale com ela pelo WhatsApp.',
+  cupom_invalido: 'Não achamos esse cupom. Confira o código.',
+  cupom_vencido: 'A validade desse cupom já passou.',
+  cupom_esgotado: 'Esse cupom já acabou.',
+  cupom_ja_usado: 'Você já usou esse cupom. Tiramos o desconto, e dá para pedir o horário sem ele.',
+  cupom_primeira_visita: 'Esse cupom é só para a primeira visita. Tiramos o desconto, e dá para pedir o horário sem ele.',
   muitos_pedidos: 'Você já tem pedidos em aberto. Fale com ela pelo WhatsApp.',
 };

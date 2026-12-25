@@ -138,6 +138,8 @@ export default function RootLayout() {
               <Stack.Screen name="vales/index" options={{ title: 'Vale-mimo' }} />
               <Stack.Screen name="vales/novo" options={{ title: 'Novo Vale-mimo', presentation: 'modal' }} />
               <Stack.Screen name="vales/[id]" options={{ title: 'Vale-mimo' }} />
+              <Stack.Screen name="cupons/index" options={{ title: 'Cupons de desconto' }} />
+              <Stack.Screen name="cupons/[id]" options={{ title: 'Cupom' }} />
               <Stack.Screen name="fidelidade" options={{ title: 'Cartão fidelidade' }} />
               <Stack.Screen name="relatorio" options={{ title: 'Relatório do mês' }} />
               <Stack.Screen name="fotos" options={{ title: 'Fotos do seu trabalho' }} />

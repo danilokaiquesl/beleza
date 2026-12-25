@@ -4,6 +4,7 @@ import { View } from 'react-native';
 
 import { suggestedDeposit, sumServices } from '@/domain/booking';
 import { plural } from '@/domain/clients';
+import { couponDiscount, couponLabel, couponProblem, couponState } from '@/domain/coupons';
 import { addDays, dayMonth, formatDateBR, hhmm, inMinutes, nowMin, today } from '@/domain/dates';
 import { brl, parseBRL } from '@/domain/money';
 import { freeSlots } from '@/domain/slots';
@@ -23,7 +24,7 @@ const FEES = [0, 1000, 2000, 3000];
 
 export default function NovoHorario() {
   const params = useLocalSearchParams<{ date?: string; clientId?: string; pedido?: string; start?: string }>();
-  const { clients, services, appointments, blocks, settings, book, saveClient } = useMimo();
+  const { clients, services, appointments, blocks, settings, book, saveClient, coupons, couponUses, applyCoupon } = useMimo();
   // veio de um pedido de horário especial: tudo já preenchido, e ela muda o que combinou
   const [req] = useState(() => useSpecials.getState().items.find((r) => r.id === params.pedido && r.status === 'aberto'));
 
@@ -48,14 +49,20 @@ export default function NovoHorario() {
   const [custom, setCustom] = useState(!!req);
   const [dayText, setDayText] = useState(formatDateBR(date));
   const [timeText, setTimeText] = useState(req ? hhmm(req.start_min) : '');
+  const [couponId, setCouponId] = useState('');
   const [withDeposit, setWithDeposit] = useState(false);
   const [notes, setNotes] = useState(req?.notes ?? '');
 
   const chosen = services.filter((s) => serviceIds.includes(s.id));
   const { priceCents, durationMin } = sumServices(chosen);
   const fee = place === 'domicilio' ? (feeOther ? parseBRL(feeOther) ?? 0 : feeCents) : 0;
-  const total = priceCents + fee;
+  const coupon = coupons.find((c) => c.id === couponId);
+  const off = coupon ? couponDiscount(coupon, priceCents) : 0;
+  const total = priceCents + fee - off;
   const deposit = withDeposit ? suggestedDeposit(total, settings) : 0;
+
+  const offers = coupons.filter((c) => couponState(c, couponUses, appointments, today()) === 'ativo');
+  const warn = coupon && clientId ? couponProblem(coupon, clientId, couponUses, appointments, today()) : null;
 
   const slots = useMemo(
     () =>
@@ -136,6 +143,7 @@ export default function NovoHorario() {
       depositStatus: deposit > 0 ? 'aguardando' : 'sem_sinal',
       notes: notes || undefined,
     });
+    if (coupon) applyCoupon(coupon.id, a.id);
     router.replace(`/atendimento/${a.id}`);
     toast('Horário marcado');
     if (req && !(await useSpecials.getState().setStatus(req.id, 'marcado'))) {
@@ -148,6 +156,7 @@ export default function NovoHorario() {
       footer={
         <>
           <SumLine label={chosen.length ? `${plural(chosen.length, 'serviço', 'serviços')} · ${inMinutes(durationMin)}` : 'Nenhum serviço'} value={brl(total)} bold />
+          {coupon && off > 0 ? <Text style={T.sub}>Já com {brl(off)} de desconto do cupom {coupon.code}</Text> : null}
           {deposit > 0 ? <Text style={T.sub}>Sinal de {settings.depositPercent}%: {brl(deposit)}, descontado no final</Text> : null}
           <Button label={ready ? `Marcar ${dayMonth(custom ? customDay! : date)} às ${hhmm(start!)}` : 'Escolha cliente, serviço e horário'} onPress={save} disabled={!ready} />
         </>
@@ -227,6 +236,18 @@ export default function NovoHorario() {
             <SlotPills slots={slots} value={startMin} onChange={(m) => { setStartMin(m); setWish(null); }} durationMin={durationMin} />
           )}
         </Section>
+
+        {offers.length ? (
+          <Section title="Cupom">
+            <View style={st.wrap}>
+              <Pill label="Sem cupom" selected={!coupon} onPress={() => setCouponId('')} />
+              {offers.map((c) => (
+                <Pill key={c.id} label={`${c.code}, ${couponLabel(c)}`} selected={c.id === couponId} onPress={() => setCouponId(c.id)} />
+              ))}
+            </View>
+            {warn ? <Text style={T.sub}>{warn} Dá para usar mesmo assim.</Text> : null}
+          </Section>
+        ) : null}
 
         <Section title="Sinal">
           <Segmented<'nao' | 'sim'>
