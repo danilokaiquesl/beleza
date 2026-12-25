@@ -188,10 +188,14 @@ const SITE_COLS = 'color, font, bio, cover_path, avatar_path, instagram, tiktok,
 
 /** O site que ela edita; null = o banco ainda não tem a migração 0014. */
 export async function loadSite(): Promise<SiteFields | null> {
-  const { data, error } = await db().from('link_sites').select(SITE_COLS).limit(1);
+  let res: { data: unknown[] | null; error: { code?: string; message: string } | null } = await db().from('link_sites').select(`${SITE_COLS}, whatsapp_text`).limit(1);
+  // sem a 0017 a leitura da mensagem falha: lê o resto e a tela não mostra o campo
+  const noText = !!res.error && /whatsapp_text/.test(res.error.message);
+  if (noText) res = await db().from('link_sites').select(SITE_COLS).limit(1);
+  const { data, error } = res;
   if (error && isMissing(error)) return null;
   if (error) throw new Error(errorText(error));
-  return { ...EMPTY_SITE, ...(data?.[0] as Partial<SiteFields> | undefined) };
+  return { ...EMPTY_SITE, ...(noText ? {} : { whatsapp_text: null }), ...(data?.[0] as Partial<SiteFields> | undefined) };
 }
 
 /** Envia a capa ou a foto de perfil e devolve o caminho dela. */

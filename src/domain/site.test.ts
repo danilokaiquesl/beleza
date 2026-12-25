@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { brandColors, contrast, readColor } from './color';
-import { EMPTY_SITE, hasHome, hoursLines, readSocial, SITE_COLORS, socialLabel, socialUrl, type PublicSite } from './site';
+import { defaultWhatsappText, EMPTY_SITE, hasHome, hoursLines, readSocial, SITE_COLORS, socialLabel, socialUrl, whatsappTextToSave, type PublicSite } from './site';
 
 describe('cores da página', () => {
   it('lê a cor digitada', () => {
@@ -74,5 +74,19 @@ describe('página de apresentação', () => {
       { days: 'Domingo', time: '09:00 às 18:00' },
     ]);
     expect(hoursLines([h(5), h(6)])[0].days).toBe('Sexta e sábado');
+  });
+});
+
+describe('mensagem do botão de WhatsApp', () => {
+  it('a padrão usa o primeiro nome, ou nenhum', () => {
+    expect(defaultWhatsappText(' Lia Souza')).toBe('Oi, Lia! Vi sua página e queria tirar uma dúvida.');
+    expect(defaultWhatsappText('')).toBe('Oi! Vi sua página e queria tirar uma dúvida.');
+  });
+
+  it('só guarda o que ela mudou', () => {
+    expect(whatsappTextToSave('  Oi! Quero um orçamento.\n', 'Lia')).toBe('Oi! Quero um orçamento.');
+    expect(whatsappTextToSave('   ', 'Lia')).toBeNull();
+    expect(whatsappTextToSave(null, 'Lia')).toBeNull();
+    expect(whatsappTextToSave(defaultWhatsappText('Lia'), 'Lia')).toBeNull();
   });
 });

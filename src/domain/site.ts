@@ -16,6 +16,8 @@ export interface SiteFields extends Record<Social, string | null> {
   cover_path: string | null;
   avatar_path: string | null;
   show_whatsapp: boolean;
+  /** mensagem do botão de WhatsApp; null = a padrão, sem o campo = banco sem a migração 0017 */
+  whatsapp_text?: string | null;
   show_hours: boolean;
 }
 
@@ -57,6 +59,21 @@ export const SITE_COLORS: { name: string; color: string | null }[] = [
  */
 export function hasHome(site: PublicSite | null): site is PublicSite {
   return !!site && !!(site.cover_path || site.avatar_path || site.bio || SOCIALS.some((k) => site[k]));
+}
+
+export const WHATSAPP_TEXT_MAX = 300;
+
+/** A mensagem que já vem escrita quando ela não escolheu outra. */
+export function defaultWhatsappText(owner?: string | null): string {
+  // sem o nome dela, só "Oi!": a primeira palavra do espaço pode ser "Espaço"
+  const first = owner?.trim().split(/\s+/)[0];
+  return `Oi${first ? `, ${first}` : ''}! Vi sua página e queria tirar uma dúvida.`;
+}
+
+/** O que vai para o banco: vazia ou igual à padrão, fica null e acompanha o nome dela. */
+export function whatsappTextToSave(text: string | null | undefined, owner?: string | null): string | null {
+  const t = text?.trim();
+  return t && t !== defaultWhatsappText(owner) ? t : null;
 }
 
 const HOSTS: Partial<Record<Social, RegExp>> = {

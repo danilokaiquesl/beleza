@@ -6,7 +6,7 @@ import { Image, Linking, Modal, Pressable, ScrollView, StyleSheet, useWindowDime
 import { directionsUrl } from '@/domain/calendarEvent';
 import { whatsappLink } from '@/domain/clients';
 import type { PublicPage } from '@/domain/publicBooking';
-import { hoursLines, socialLabel, socialName, SOCIALS, socialUrl, type PublicSite, type Social } from '@/domain/site';
+import { defaultWhatsappText, hoursLines, socialLabel, socialName, SOCIALS, socialUrl, type PublicSite, type Social } from '@/domain/site';
 import { fetchBookingSite, photoUrl } from '@/lib/booking';
 
 import { useDesktop } from './desktop';
@@ -45,7 +45,7 @@ export function SiteTitle({ font, children }: { font: PublicSite['font']; childr
   return <Text accessibilityRole="header" style={[SITE_FONTS[font].title, { color: C.ink }]}>{children}</Text>;
 }
 
-type HeroSite = Pick<PublicSite, 'font' | 'whatsapp' | Social>;
+type HeroSite = Pick<PublicSite, 'font' | 'whatsapp' | 'whatsapp_text' | Social>;
 
 export function SiteHero({ name, owner, about, site, cover, avatar, onBack, preview }: {
   name: string;
@@ -65,8 +65,6 @@ export function SiteHero({ name, owner, about, site, cover, avatar, onBack, prev
   const font = SITE_FONTS[site.font].name;
   const size = Math.round((desktop ? 42 : 32) * font.size);
   const face = desktop ? 136 : 104;
-  // sem o nome dela, só "Oi!": a primeira palavra do espaço pode ser "Espaço"
-  const first = owner?.trim().split(' ')[0];
   return (
     <View style={{ backgroundColor: C.bg }}>
       <View style={[{ backgroundColor: P.wine, height: cover ? (desktop ? 340 : 210) : desktop ? 150 : 112 }, desktop && s.coverWide]}>
@@ -93,7 +91,7 @@ export function SiteHero({ name, owner, about, site, cover, avatar, onBack, prev
               const v = site[k];
               return v ? <Chip key={k} icon={ICON[k]} label={socialLabel(k, v)} hint={`${socialName(k)} de ${name}`} onPress={preview ? undefined : () => Linking.openURL(socialUrl(k, v))} /> : null;
             })}
-            {site.whatsapp ? <Chip icon="wa" label="WhatsApp" hint={`Falar com ${name} no WhatsApp`} onPress={preview ? undefined : () => Linking.openURL(whatsappLink(site.whatsapp!, `Oi${first ? `, ${first}` : ''}! Vi sua página e queria tirar uma dúvida.`))} /> : null}
+            {site.whatsapp ? <Chip icon="wa" label="WhatsApp" hint={`Falar com ${name} no WhatsApp`} onPress={preview ? undefined : () => Linking.openURL(whatsappLink(site.whatsapp!, site.whatsapp_text || defaultWhatsappText(owner)))} /> : null}
           </View>
         ) : null}
       </View>
