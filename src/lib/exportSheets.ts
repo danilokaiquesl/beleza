@@ -58,6 +58,7 @@ const LINK_LABELS: Record<string, string> = {
   youtube: 'YouTube',
   website: 'Site',
   show_whatsapp: 'Mostra o WhatsApp',
+  whatsapp_text: 'Mensagem do WhatsApp',
   show_hours: 'Mostra os horários',
 };
 const INTERNAL = new Set(['business_id', 'id', 'created_at', 'updated_at', 'base_lat', 'base_lng', 'cover_path', 'avatar_path']);
