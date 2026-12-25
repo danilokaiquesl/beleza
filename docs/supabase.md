@@ -264,3 +264,18 @@ aparelho (dá para aplicar ao marcar e no atendimento) e o link não mostra o ca
 - "Uma vez por cliente" e "primeira visita" olham o telefone. Horário desmarcado
   ou falta não conta como uso.
 - O link de divulgação é `/agendar/<nome>?cupom=CODIGO`.
+
+## Minha página (mini site)
+
+Precisa da migração `0014_mini_site.sql` (e da `0009`, das fotos). Só cria coisas
+novas, então pode rodar antes ou depois de publicar. Sem ela, o link abre como antes
+e a tela Minha página avisa que falta a migração.
+
+- `link_sites`: uma linha por negócio. Só a dona lê e grava; a cliente recebe pela
+  função pública `booking_site(slug)`, e o WhatsApp só sai se a dona ligar.
+- Das redes fica só o nome do perfil; quem monta o endereço é o app.
+- Capa e foto de perfil vão no bucket `link-fotos`, na pasta do negócio. Ao trocar, a
+  imagem antiga é apagada.
+- A prévia do link no WhatsApp é a função `functions/agendar/[slug].ts`, do
+  Cloudflare. Conta no mesmo limite grátis de 100 mil acessos por dia do link da
+  agenda. Se o banco não responder em 1,5 s, a página abre sem a prévia.

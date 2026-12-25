@@ -9,8 +9,9 @@ import { checkCoupon, fetchCouponOpen } from '@/lib/booking';
 
 import { Icon } from './Icon';
 import { Button, Card, Field } from './kit';
+import { usePaint } from './paint';
 import { Text } from './Text';
-import { C, T } from './theme';
+import { T } from './theme';
 
 // Cupom na página da cliente. O campo só aparece quando a dona tem algum cupom
 // valendo, ou quando a cliente chegou por um link de cupom.
@@ -80,13 +81,14 @@ export function useCoupon(slug: string, fromLink: string) {
 
 export function CouponField({ coupon, off }: { coupon: ReturnType<typeof useCoupon>; off: number }) {
   const { open, applied, text, err, busy } = coupon;
+  const paint = usePaint();
   if (!open) return null;
   return (
     <View style={{ gap: 12 }}>
       <Text style={T.title}>Cupom de desconto</Text>
       {applied ? (
         <Card style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-          <Icon name="tag" size={22} color={C.lipText} />
+          <Icon name="tag" size={22} color={paint.lipText} />
           <View style={{ flex: 1, gap: 2 }}>
             <Text style={[T.body, { fontWeight: '600' }]}>{applied.code}, {couponLabel(asCoupon(applied))}</Text>
             <Text style={T.sub}>{off ? `Você economiza ${brl(off)}. ` : 'Entra no total quando você escolher o serviço. '}{couponRules(asCoupon(applied))}.</Text>

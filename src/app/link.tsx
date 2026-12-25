@@ -5,7 +5,7 @@ import { ActivityIndicator, Platform, Share, View } from 'react-native';
 import { brl, parseBRL } from '@/domain/money';
 import { isValidSlug, slugify } from '@/domain/publicBooking';
 import { formatKm, kmFeeCents, kmTravelMin } from '@/domain/travel';
-import { kmAvailable, loadLink, publicLinkUrl, saveLink, type LinkSettings, type Zone } from '@/lib/booking';
+import { kmAvailable, loadLink, loadSite, publicLinkUrl, saveLink, type LinkSettings, type Zone } from '@/lib/booking';
 import { geocodeText } from '@/lib/geo';
 import { supabaseConfigured } from '@/lib/supabase';
 import { useMimo } from '@/store/useMimo';
@@ -54,13 +54,17 @@ export default function MeuLink() {
   const [minOther, setMinOther] = useState('');
   const [locating, setLocating] = useState(false);
 
+  // com a migração 0014, a frase embaixo do nome é editada em Minha página
+  const [hasSite, setHasSite] = useState(false);
+
   const [reload, setReload] = useState(0);
   useEffect(() => {
     if (!session) return;
     let alive = true;
-    loadLink()
-      .then((r) => {
+    Promise.all([loadLink(), loadSite().then((s) => !!s)])
+      .then(([r, site]) => {
         if (!alive) return;
+        setHasSite(site);
         if (!r) return setState('missing');
         setLink(r.link);
         setZones(r.zones);
@@ -152,7 +156,9 @@ export default function MeuLink() {
     setSaving(true);
     setMsg(null);
     try {
-      await saveLink(link, zones);
+      // sem a frase: ela pode ter mudado em Minha página com esta tela aberta
+      const { about, ...rest } = link;
+      await saveLink(hasSite ? rest : { ...rest, about }, zones);
       const r = await loadLink();
       if (r) {
         setLink(r.link);
@@ -237,7 +243,7 @@ export default function MeuLink() {
             <QrCode url={url} fileName={`qr-${link.slug}`} />
           </Card>
           <List>
-            <Row first left={<IconBox name="photo" />} title="Fotos do seu trabalho" sub="Aparecem no topo da página da cliente" onPress={() => router.push('/fotos')} />
+            <Row first left={<IconBox name="globe" />} title="Minha página" sub="Capa, foto, cor, trabalhos e redes sociais" onPress={() => router.push('/pagina')} />
           </List>
           <Segmented<'on' | 'off'>
             value={link.enabled ? 'on' : 'off'}
@@ -260,7 +266,7 @@ export default function MeuLink() {
               autoCapitalize="none"
               hint="Só letras minúsculas, números e hífen. Se trocar, o link antigo para de funcionar."
             />
-            <Field label="Frase embaixo do nome" value={link.about ?? ''} onChangeText={(t) => set({ about: t || null })} placeholder="Maquiagem e sobrancelhas · espaço e domicílio" maxLength={120} />
+            {hasSite ? null : <Field label="Frase embaixo do nome" value={link.about ?? ''} onChangeText={(t) => set({ about: t || null })} placeholder="Maquiagem e sobrancelhas · espaço e domicílio" maxLength={120} />}
             <Field label="Endereço do espaço" value={link.address ?? ''} onChangeText={(t) => set({ address: t || null })} placeholder="Rua, número · bairro" maxLength={160} />
           </Card>
         </Section>

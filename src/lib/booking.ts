@@ -3,6 +3,7 @@ import { Platform } from 'react-native';
 import { normalizeCoupon } from '@/domain/coupons';
 import type { BookingResult, GiftPage, MyBooking, PublicCoupon, PublicPage } from '@/domain/publicBooking';
 import { isMissing } from '@/sync/remote';
+import { EMPTY_SITE, type PublicSite, type SiteFields } from '@/domain/site';
 import type { Cents, ISODate } from '@/domain/types';
 
 import { supabase } from './supabase';
@@ -153,7 +154,7 @@ export async function fetchGift(id: string): Promise<GiftPage | null> {
 const BUCKET = 'link-fotos';
 export const MAX_PHOTOS = 12;
 
-function photoUrl(path: string): string {
+export function photoUrl(path: string): string {
   return db().storage.from(BUCKET).getPublicUrl(path).data.publicUrl;
 }
 
@@ -193,6 +194,46 @@ export async function removePhoto(p: LinkPhoto) {
   const { error } = await db().from('link_photos').delete().eq('id', p.id);
   if (error) throw new Error(errorText(error));
   await db().storage.from(BUCKET).remove([p.path]);
+}
+
+// ------------------------------------------------------- mini site (0014)
+
+/** O site dela para a página da cliente. null = sem site (ou banco sem a migração). */
+export async function fetchBookingSite(slug: string): Promise<PublicSite | null> {
+  const { data, error } = await db().rpc('booking_site', { p_slug: slug });
+  if (error) return null;
+  return (data as PublicSite | null) ?? null;
+}
+
+const SITE_COLS = 'color, font, bio, cover_path, avatar_path, instagram, tiktok, facebook, youtube, website, show_whatsapp, show_hours';
+
+/** O site que ela edita; null = o banco ainda não tem a migração 0014. */
+export async function loadSite(): Promise<SiteFields | null> {
+  const { data, error } = await db().from('link_sites').select(SITE_COLS).limit(1);
+  if (error && isMissing(error)) return null;
+  if (error) throw new Error(errorText(error));
+  return { ...EMPTY_SITE, ...(data?.[0] as Partial<SiteFields> | undefined) };
+}
+
+/** Envia a capa ou a foto de perfil e devolve o caminho dela. */
+export async function uploadSiteImage(businessId: string, name: string, jpeg: Blob): Promise<string> {
+  const path = `${businessId}/${name}.jpg`;
+  const { error } = await db().storage.from(BUCKET).upload(path, jpeg, { contentType: 'image/jpeg', cacheControl: '31536000' });
+  if (error) throw new Error(error.message);
+  return path;
+}
+
+export async function removeSiteImages(paths: string[]) {
+  if (paths.length) await db().storage.from(BUCKET).remove(paths);
+}
+
+/** Salva o site e a frase embaixo do nome (que mora no link). */
+export async function saveSite(businessId: string, site: SiteFields, about: string | null) {
+  const updated_at = new Date().toISOString();
+  const { error } = await db().from('link_sites').upsert({ ...site, business_id: businessId, updated_at });
+  if (error) throw new Error(errorText(error));
+  const l = await db().from('booking_links').update({ about, updated_at }).eq('business_id', businessId);
+  if (l.error) throw new Error(errorText(l.error));
 }
 
 // ------------------------------------------------------------ dona
@@ -278,8 +319,8 @@ export async function loadLink(): Promise<{ link: LinkSettings; zones: Zone[] } 
   return { link, zones: (z.data ?? []) as Zone[] };
 }
 
-/** Salva o link e troca a lista de regiões pela nova. */
-export async function saveLink(link: LinkSettings, zones: Zone[]) {
+/** Salva o link e troca a lista de regiões pela nova. Sem `about`, a frase fica como está. */
+export async function saveLink(link: Omit<LinkSettings, 'about'> & { about?: string | null }, zones: Zone[]) {
   const { business_id, ...all } = link;
   const rest: Partial<LinkSettings> = { ...all };
   if (rest.accept_special === null) delete rest.accept_special;

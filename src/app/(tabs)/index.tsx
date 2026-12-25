@@ -10,6 +10,7 @@ import { dueNow, needsOutcome } from '@/domain/outcome';
 import { freeSlots } from '@/domain/slots';
 import { requestServices } from '@/domain/special';
 import type { Appointment } from '@/domain/types';
+import { useInstallInvite } from '@/lib/install';
 import { useSpecials } from '@/lib/special';
 import { useMimo } from '@/store/useMimo';
 import { byTime, DEPOSIT, serviceNames, statusOf } from '@/ui/appt';
@@ -17,6 +18,7 @@ import { HojeDesk } from '@/ui/desk/Hoje';
 import { useDesktop } from '@/ui/desktop';
 import { FirstSteps } from '@/ui/FirstSteps';
 import { Avatar, Button, Card, Hero, IconBox, List, Row, Section, Side, Status, TabScreen } from '@/ui/kit';
+import { InstallInvite } from '@/ui/InstallInvite';
 import { PasskeyInvite } from '@/ui/PasskeyInvite';
 import { Text } from '@/ui/Text';
 import { C, F, HAIR, T } from '@/ui/theme';
@@ -35,6 +37,7 @@ function HojeMobile() {
   const offer = useWinBackOffer();
   const clientLink = useClientLink();
   const invite = useTourInvite();
+  const install = useInstallInvite();
   const day = today();
   const now = nowMin();
   const todays = appointments.filter((a) => a.date === day && a.status !== 'desmarcado').sort(byTime);
@@ -80,7 +83,7 @@ function HojeMobile() {
         <Quiet open={!!settings.hours[weekday(day)]} had={todays.length} free={free} />
       )}
 
-      <Side>{invite ? <TourInvite /> : <PasskeyInvite />}</Side>
+      <Side>{invite ? <TourInvite /> : install ? <InstallInvite /> : <PasskeyInvite />}</Side>
 
       {clients.length && appointments.length ? null : <FirstSteps />}
 

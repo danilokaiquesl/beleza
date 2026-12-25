@@ -1,11 +1,12 @@
 import { Stack } from 'expo-router';
 import type { ReactNode } from 'react';
-import { ActivityIndicator, ScrollView, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Image, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Icon, Wordmark } from './Icon';
 import { useDesktop } from './desktop';
 import { Button, Card, Columns, Side } from './kit';
+import { usePaint } from './paint';
 import { Text } from './Text';
 import { C, F, MAX_W, T } from './theme';
 
@@ -15,18 +16,22 @@ import { C, F, MAX_W, T } from './theme';
 // Moldura das páginas que a cliente abre sem login: o link, o horário dela e o
 // presente. O nome do espaço vem primeiro; o Me Mimei só assina embaixo.
 
-export function PublicHero({ name, about, address, left }: { name: string; about?: string | null; address?: string | null; left?: ReactNode }) {
+export function PublicHero({ name, about, address, left, avatar }: { name: string; about?: string | null; address?: string | null; left?: ReactNode; avatar?: string | null }) {
   const desktop = useDesktop();
+  const P = usePaint();
   return (
-    <View style={s.hero}>
+    <View style={[s.hero, { backgroundColor: P.wine }]}>
       <View style={[s.col, desktop && s.wide, { gap: 6 }]}>
         {left}
-        <Text style={s.name}>{name}</Text>
-        {about ? <Text style={s.about}>{about}</Text> : null}
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+          {avatar ? <Image source={{ uri: avatar }} accessibilityLabel={`Foto de ${name}`} style={{ width: 52, height: 52, borderRadius: 26, backgroundColor: P.wine2 }} /> : null}
+          <Text style={[s.name, { color: P.onWine, flexShrink: 1 }]}>{name}</Text>
+        </View>
+        {about ? <Text style={[s.about, { color: P.onWine2 }]}>{about}</Text> : null}
         {address ? (
           <View style={{ flexDirection: 'row', gap: 6, alignItems: 'center' }}>
-            <Icon name="pin" size={15} color={C.onWine2} />
-            <Text style={[s.about, { flex: 1 }]}>{address}</Text>
+            <Icon name="pin" size={15} color={P.onWine2} />
+            <Text style={[s.about, { flex: 1, color: P.onWine2 }]}>{address}</Text>
           </View>
         ) : null}
       </View>
@@ -111,9 +116,9 @@ const s = StyleSheet.create({
   // 32 de margem fora: alinha o nome do espaço com o conteúdo
   wide: { maxWidth: 1040 },
   wideBody: { padding: 32, paddingTop: 36, paddingBottom: 40, gap: 48, maxWidth: 1104 },
-  hero: { backgroundColor: C.wine, paddingHorizontal: 20, paddingTop: 30, paddingBottom: 24 },
-  name: { fontFamily: F.title, fontSize: 31, lineHeight: 36, letterSpacing: -0.9, color: C.onWine },
-  about: { fontSize: 14.5, lineHeight: 20, color: C.onWine2 },
+  hero: { paddingHorizontal: 20, paddingTop: 30, paddingBottom: 24 },
+  name: { fontFamily: F.title, fontSize: 31, lineHeight: 36, letterSpacing: -0.9 },
+  about: { fontSize: 14.5, lineHeight: 20 },
   body: { padding: 20, paddingTop: 24, paddingBottom: 32, gap: 28 },
   bar: { backgroundColor: C.bg, borderTopWidth: 1, borderTopColor: C.line, padding: 16 },
 });
