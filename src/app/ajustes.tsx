@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Alert, Platform, View } from 'react-native';
 
 import { plural } from '@/domain/clients';
@@ -7,6 +7,7 @@ import { DAY_NAMES, WEEK_ORDER } from '@/domain/hours';
 import { isCustom } from '@/domain/messages';
 import { formatPhone, isValidPhone } from '@/domain/publicBooking';
 import { isLow } from '@/domain/stock';
+import { useFeedback } from '@/lib/feedback';
 import { useInstallWay } from '@/lib/install';
 import { supabase, supabaseConfigured } from '@/lib/supabase';
 import { useMimo } from '@/store/useMimo';
@@ -118,6 +119,12 @@ function Conta() {
 export default function Ajustes() {
   const { settings, updateSettings, resetDemo, stock } = useMimo();
   const [theme] = useState(themeChoice);
+  const feedback = useFeedback();
+  const loadFeedback = feedback.load;
+  useEffect(() => {
+    loadFeedback();
+  }, [loadFeedback]);
+  const toRead = feedback.items?.filter((f) => !f.resolved).length ?? 0;
   const way = useInstallWay();
   const [installing, setInstalling] = useState(false);
   const items = stock.filter((i) => i.active !== false);
@@ -220,6 +227,17 @@ export default function Ajustes() {
                 useTour.getState().go(0);
               }}
             />
+            {feedback.available ? (
+              <Row left={<IconBox name="mail" />} title="Enviar feedback" sub="Uma ideia, um problema ou um elogio" onPress={() => router.push('/feedback')} />
+            ) : null}
+            {feedback.items ? (
+              <Row
+                left={<IconBox name="users" />}
+                title="Feedbacks recebidos"
+                sub={toRead ? `${toRead} para ver` : 'Nada novo para ver'}
+                onPress={() => router.push('/feedbacks')}
+              />
+            ) : null}
             {way ? <Row left={<IconBox name="download" />} title="Instalar na tela inicial" sub="Abra o Me Mimei pelo ícone, como um app" onPress={() => setInstalling(true)} /> : null}
           </List>
           <InstallSheet visible={installing} onClose={() => setInstalling(false)} />

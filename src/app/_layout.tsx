@@ -141,6 +141,8 @@ export default function RootLayout() {
               <Stack.Screen name="fidelidade" options={{ title: 'Cartão fidelidade' }} />
               <Stack.Screen name="relatorio" options={{ title: 'Relatório do mês' }} />
               <Stack.Screen name="fotos" options={{ title: 'Fotos do seu trabalho' }} />
+              <Stack.Screen name="feedback" options={{ title: 'Enviar feedback' }} />
+              <Stack.Screen name="feedbacks" options={{ title: 'Feedbacks recebidos' }} />
             </Stack.Protected>
             {/* páginas da cliente: abrem com ou sem login */}
             <Stack.Screen name="agendar/[slug]" options={{ headerShown: false, title: 'Agendar' }} />
