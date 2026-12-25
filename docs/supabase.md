@@ -279,6 +279,30 @@ aparelho (dá para aplicar ao marcar e no atendimento) e o link não mostra o ca
   ou falta não conta como uso.
 - O link de divulgação é `/agendar/<nome>?cupom=CODIGO`.
 
+## Feedback das profissionais
+
+Precisa da migração `0013_feedback.sql`. Pode rodar antes ou depois de publicar a
+versão nova do app: sem ela, **Enviar feedback** só não aparece em Ajustes.
+
+Para uma conta poder **ler** o que chega, rode uma vez no **SQL Editor**, com o
+e-mail que ela usa para entrar no Me Mimei:
+
+```sql
+insert into public.app_admins (user_id)
+select id from auth.users where email = lower('SEU-EMAIL-AQUI')
+on conflict do nothing
+returning 'pronto' as resultado;
+```
+
+Deve voltar uma linha com "pronto". Se voltar vazio, o e-mail não é o da conta (ou
+ela já estava liberada). Depois, **Ajustes > Feedbacks recebidos** aparece nela.
+
+- As tabelas `feedback` e `app_admins` são fechadas: o app só usa as funções
+  `send_feedback`, `feedback_inbox` e `resolve_feedback`.
+- Vão junto o nome dela, o nome do espaço e o tipo do aparelho ("iPhone · Safari").
+  O WhatsApp só vai se ela pedir resposta. O e-mail dela não é mostrado.
+- No máximo 20 envios por conta por dia. Excluir a conta apaga o que ela enviou.
+
 ## Minha página (mini site)
 
 Precisa da migração `0014_mini_site.sql` (e da `0009`, das fotos). Só cria coisas

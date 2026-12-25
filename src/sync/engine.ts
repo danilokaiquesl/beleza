@@ -10,6 +10,7 @@ import { isUntouchedSeed } from '@/domain/seed';
 import type { ISODate } from '@/domain/types';
 import { finishOAuth } from '@/lib/auth';
 import { deleteCloudAccount } from '@/lib/deleteAccount';
+import { useFeedback } from '@/lib/feedback';
 import { useNotices } from '@/lib/notices';
 import { useSpecials } from '@/lib/special';
 import { supabase } from '@/lib/supabase';
@@ -299,6 +300,7 @@ function onSignedOut() {
   set({ status: 'off', lastSyncAt: undefined, error: undefined, known: false, extras: false, coupons: false });
   useNotices.getState().clear();
   useSpecials.getState().clear();
+  useFeedback.getState().clear();
 }
 
 /** Sair: envia o que falta, apaga os dados deste aparelho e desloga. */

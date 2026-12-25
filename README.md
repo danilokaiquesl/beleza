@@ -78,6 +78,9 @@ Expo Router. Banco: Supabase (Postgres) — esquema em `supabase/migrations`.
 - **Avisos**: pedidos, trocas e desmarques no sino, e notificação do navegador
   enquanto o Me Mimei está aberto (com ele fechado, não chega).
 - **Cartão fidelidade**, **fotos do trabalho** e **QR code** do link.
+- **Enviar feedback**: em Ajustes, a profissional manda uma ideia, um problema ou um
+  elogio e diz se quer resposta no WhatsApp. Quem cuida do Me Mimei lê tudo em
+  **Ajustes > Feedbacks recebidos**, que não aparece para as outras contas.
 - **Versão para computador**: em janela a partir de 1000 px e com mouse ou touchpad, o
   app troca sozinho para menu lateral, telas em colunas, agenda da semana aberta e
   clientes em tabela; a página da cliente ganha calendário e resumo ao lado. Celular
