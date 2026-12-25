@@ -148,9 +148,23 @@ Funciona no navegador; os apps de loja vão precisar de um módulo nativo.
 - "Sair da conta" envia o que falta e apaga os dados deste aparelho (eles
   continuam na nuvem).
 - Cada conta só enxerga o próprio negócio (RLS no banco), e clientes nunca são
-  apagadas, nem pelo banco.
+  apagadas, nem pelo banco. A exceção é excluir a conta inteira (abaixo).
 - Com o app aberto, ele confere a nuvem a cada minuto, para os pedidos do link
   de agendamento aparecerem sozinhos.
+
+## Excluir a conta
+
+Precisa da migração `0012_excluir_conta.sql`. Em **Ajustes > Conta > Excluir minha
+conta**, a profissional escreve EXCLUIR e tudo some na hora: as fotos no Storage,
+os dados do negócio e o login. Não dá para recuperar. Sem a migração, a tela avisa
+e nada é apagado.
+
+- O app apaga primeiro os arquivos da pasta do negócio, em qualquer bucket, e o
+  banco só exclui a conta se não sobrou nenhum.
+- Outro aparelho ligado à mesma conta se limpa ao sincronizar, na primeira hora. Depois
+  disso, só volta para a tela de entrar.
+- **Tabela nova**: `business_id` com `on delete cascade`, e também `cascade` ou `set
+  null` se apontar para clientes, serviços ou atendimentos. Senão a exclusão falha.
 
 ## Link de agendamento da cliente
 

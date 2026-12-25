@@ -9,10 +9,13 @@ import { needsOnboarding } from '@/domain/onboarding';
 import { isUntouchedSeed } from '@/domain/seed';
 import type { ISODate } from '@/domain/types';
 import { finishOAuth } from '@/lib/auth';
+import { deleteCloudAccount } from '@/lib/deleteAccount';
 import { useNotices } from '@/lib/notices';
 import { useSpecials } from '@/lib/special';
 import { supabase } from '@/lib/supabase';
 import { freshData, useMimo } from '@/store/useMimo';
+import { usePrefs } from '@/store/usePrefs';
+import { useStoryPrefs } from '@/store/useStoryPrefs';
 
 import { fetchAll as fetchRemote, pushChanges as pushRemote } from './remote';
 import { fromRows, TABLES, toSnapshot, withoutTables, type AppData, type Row, type Snapshot } from './rows';
@@ -66,10 +69,12 @@ let unsubStore: (() => void) | null = null;
 let timer: ReturnType<typeof setTimeout> | null = null;
 let running: Promise<void> | null = null;
 let again = false;
+/** excluindo a conta: nada mais sobe nem desce */
+let deleting = false;
 
 const set = useAccount.setState;
 
-function currentData(): AppData {
+export function currentData(): AppData {
   const s = useMimo.getState();
   return {
     settings: s.settings,
@@ -137,7 +142,7 @@ async function applyRemote(m: Meta, raw: Record<string, Row[]>) {
 /** Envia o que mudou no aparelho e depois traz o que mudou no banco. */
 async function cycle(pull: boolean) {
   const m = meta;
-  if (!m || !supabase) return;
+  if (!m || !supabase || deleting) return;
   // conta nova: nada vai para a nuvem antes de ela terminar os primeiros passos
   if (needsOnboarding(useMimo.getState().settings)) return;
   set({ status: 'syncing', error: undefined });
@@ -149,6 +154,7 @@ async function cycle(pull: boolean) {
     if (pull) {
       const before = useMimo.getState();
       const raw = await fetchAll();
+      if (!raw.businesses.length && (await accountGone())) return await forgetAccount();
       // se ela mexeu em algo enquanto baixava, envia primeiro e traz depois
       if (useMimo.getState() === before) await applyRemote(meta!, raw);
       else again = true;
@@ -157,6 +163,7 @@ async function cycle(pull: boolean) {
     }
     set({ status: 'idle', lastSyncAt: Date.now() });
   } catch (e) {
+    if (!isNetworkError(e) && (await accountGone())) return await forgetAccount();
     fail(e);
   }
 }
@@ -286,6 +293,37 @@ export async function signOutAndClear() {
   await saveMeta(null);
   useMimo.setState(freshData());
   await supabase?.auth.signOut();
+}
+
+/** A conta não existe mais: tira deste aparelho tudo o que era dela. */
+async function forgetAccount() {
+  onSignedOut();
+  await saveMeta(null);
+  useMimo.setState(freshData());
+  // textos dos stories têm contato e endereço; a digital daqui não abre mais nada
+  useStoryPrefs.setState(useStoryPrefs.getInitialState(), true);
+  usePrefs.setState(usePrefs.getInitialState(), true);
+  // só esquece a sessão: o login já não existe
+  await supabase?.auth.signOut({ scope: 'local' });
+}
+
+/** Ela excluiu a conta em outro aparelho? Só vale a resposta clara do Supabase. */
+async function accountGone(): Promise<boolean> {
+  const { error } = await supabase!.auth.getUser();
+  return error?.code === 'user_not_found';
+}
+
+/** Excluir a conta: apaga tudo na nuvem e, só se deu certo, neste aparelho. */
+export async function deleteAccountAndClear() {
+  if (!supabase) return;
+  deleting = true;
+  try {
+    await running;
+    await deleteCloudAccount(supabase);
+    await forgetAccount();
+  } finally {
+    deleting = false;
+  }
 }
 
 // ------------------------------------------------------------ início

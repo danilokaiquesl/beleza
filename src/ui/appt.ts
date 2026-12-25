@@ -2,7 +2,7 @@ import { hhmm, nowMin, today } from '@/domain/dates';
 import { isRescheduled, needsOutcome } from '@/domain/outcome';
 import type { Appointment, AppointmentStatus, DepositStatus, PayMethod, Service } from '@/domain/types';
 
-const STATUS: Record<AppointmentStatus, { label: string; tone: 'ok' | 'warn' | 'info' | 'bad' | 'neutral' }> = {
+export const STATUS: Record<AppointmentStatus, { label: string; tone: 'ok' | 'warn' | 'info' | 'bad' | 'neutral' }> = {
   agendado: { label: 'Agendado', tone: 'neutral' },
   confirmado: { label: 'Confirmado', tone: 'info' },
   chegou: { label: 'Em atendimento', tone: 'warn' },
