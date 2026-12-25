@@ -4,7 +4,7 @@ import { createElement, useEffect, useState } from 'react';
 import { ActivityIndicator, Platform, Pressable, View } from 'react-native';
 
 import { contrast, readColor } from '@/domain/color';
-import { readSocial, SITE_COLORS, socialUrl, type SiteFields, type SiteFont, type Social } from '@/domain/site';
+import { defaultWhatsappText, readSocial, SITE_COLORS, socialUrl, WHATSAPP_TEXT_MAX, whatsappTextToSave, type SiteFields, type SiteFont, type Social } from '@/domain/site';
 import { loadLink, loadSite, removeSiteImages, saveSite, uploadSiteImage } from '@/lib/booking';
 import { uid, useMimo } from '@/store/useMimo';
 import { useAccount } from '@/sync/engine';
@@ -122,6 +122,7 @@ function PhotosRow() {
 function Editor({ start }: { start: Loaded }) {
   const name = useMimo((s) => s.settings.businessName);
   const whatsapp = useMimo((s) => s.settings.whatsapp);
+  const owner = useMimo((s) => s.settings.ownerName);
   const [site, setSite] = useState(start.site);
   const [saved, setSaved] = useState(start.site);
   const [about, setAbout] = useState(start.about);
@@ -157,6 +158,7 @@ function Editor({ start }: { start: Loaded }) {
     const sent: string[] = [];
     try {
       const next: SiteFields = { ...site, ...links, bio: site.bio?.trim() || null };
+      if (next.whatsapp_text !== undefined) next.whatsapp_text = whatsappTextToSave(next.whatsapp_text, owner);
       for (const slot of ['cover', 'avatar'] as const) {
         const p = photos[slot];
         if (!p) continue;
@@ -288,7 +290,19 @@ function Editor({ start }: { start: Loaded }) {
               sub={whatsapp ? 'Quem abrir a página pode chamar você' : 'Coloque seu número em Ajustes para ele aparecer'}
               value={site.show_whatsapp}
               onChange={(show_whatsapp) => set({ show_whatsapp })}
-            />
+            >
+              {site.whatsapp_text !== undefined ? (
+                <Field
+                  label="Mensagem que já vem escrita"
+                  value={site.whatsapp_text ?? defaultWhatsappText(owner)}
+                  onChangeText={(whatsapp_text) => set({ whatsapp_text })}
+                  placeholder={defaultWhatsappText(owner)}
+                  multiline
+                  maxLength={WHATSAPP_TEXT_MAX}
+                  hint="A cliente toca no botão e o WhatsApp abre com este texto. Ela pode mudar antes de enviar."
+                />
+              ) : null}
+            </ToggleRow>
             <ToggleRow label="Mostrar dias e horários" sub="Os mesmos da sua agenda" value={site.show_hours} onChange={(show_hours) => set({ show_hours })} />
           </Card>
         </Section>

@@ -86,6 +86,10 @@ Expo Router. Banco: Supabase (Postgres) — esquema em `supabase/migrations`.
   aparelho (funciona sem internet) e são copiados para o Supabase em segundos;
   ao abrir o app, o que mudou em outro aparelho é trazido. Já vem ligado ao projeto
   `projetobeleza`; com `EXPO_PUBLIC_SUPABASE_URL=off` no `.env` roda só no aparelho. Como configurar: [docs/supabase.md](docs/supabase.md).
+- **Seus dados** (Ajustes > Conta): **Exportar meus dados** monta no aparelho uma
+  planilha `.xlsx` com clientes, atendimentos, financeiro e o resto
+  (`src/lib/exportSheets.ts`). **Excluir minha conta** apaga na hora as fotos, os
+  dados e o login; é o único caminho que apaga clientes de verdade.
 
 ## Site de apresentação
 
