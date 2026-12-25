@@ -39,6 +39,16 @@ function confirm(title: string, msg: string, ok: string, onOk: () => void) {
   ]);
 }
 
+/** Os dados são dela: leva quando quiser e apaga quando quiser. */
+function DataRows({ canDelete }: { canDelete?: boolean }) {
+  return (
+    <List>
+      <Row first left={<IconBox name="download" />} title="Exportar meus dados" sub="Clientes, agenda e financeiro em uma planilha" onPress={() => router.push('/exportar')} />
+      {canDelete ? <Row left={<IconBox name="close" />} title="Excluir minha conta" sub="Apaga a conta e tudo o que está nela" onPress={() => router.push('/excluir-conta')} /> : null}
+    </List>
+  );
+}
+
 function Conta() {
   const session = useAccount((a) => a.session);
   const status = useAccount((a) => a.status);
@@ -54,6 +64,7 @@ function Conta() {
           <Status label={STATUS.off.label} tone="neutral" />
           <Text style={T.sub}>Login e cópia na nuvem ainda não foram configurados neste app. Os dados ficam só neste aparelho.</Text>
         </Card>
+        <DataRows />
       </Section>
     );
   }
@@ -93,6 +104,7 @@ function Conta() {
           <Button kind="secondary" small label="Trocar senha" onPress={changePassword} disabled={!pw} />
         </Card>
       ) : null}
+      <DataRows canDelete />
       <Button
         kind="danger"
         label="Sair da conta"
