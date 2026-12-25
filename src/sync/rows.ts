@@ -2,6 +2,8 @@ import type {
   Appointment,
   Block,
   Client,
+  Coupon,
+  CouponUse,
   DayHours,
   FixedCost,
   LoyaltyReward,
@@ -28,7 +30,7 @@ export interface TableDef {
   table: string;
   /** colunas da chave primária */
   key: string[];
-  /** criada pela migração 0008: sem ela, os dados ficam só no aparelho */
+  /** criada por uma migração mais nova (0008, 0015): sem ela, os dados ficam só no aparelho */
   optional?: boolean;
 }
 
@@ -50,6 +52,8 @@ export const TABLES: TableDef[] = [
   { table: 'gift_vouchers', key: ['id'], optional: true },
   { table: 'voucher_uses', key: ['id'], optional: true },
   { table: 'loyalty_rewards', key: ['id'], optional: true },
+  { table: 'coupons', key: ['id'], optional: true },
+  { table: 'coupon_uses', key: ['id'], optional: true },
 ];
 
 /** Linhas de cada tabela, indexadas pela chave primária. */
@@ -254,6 +258,29 @@ export function toSnapshot(data: AppData, businessId: string, ownerId: string): 
       stamps: x.stamps,
       reward: x.reward,
     })),
+    coupons: (data.coupons ?? []).map((c) => ({
+      id: c.id,
+      business_id: b,
+      code: c.code,
+      kind: c.kind,
+      percent: n(c.percent),
+      amount_cents: n(c.amountCents),
+      expires_at: d(c.expiresAt),
+      max_uses: n(c.maxUses),
+      once_per_client: c.oncePerClient,
+      first_visit: c.firstVisit,
+      win_back: c.winBack,
+      active: c.active,
+      created_at: dReq(c.createdAt),
+    })),
+    coupon_uses: (data.couponUses ?? []).map((x) => ({
+      id: x.id,
+      business_id: b,
+      coupon_id: x.couponId,
+      appointment_id: x.appointmentId,
+      date: dReq(x.date),
+      amount_cents: x.amountCents,
+    })),
   };
 
   const snap: Snapshot = {};
@@ -272,7 +299,7 @@ export function withoutTables(snap: Snapshot, missing: Iterable<string>): Snapsh
 }
 
 /** O que fica do aparelho quando a tabela ainda não existe no banco. */
-export type LocalOnly = Partial<Pick<AppData, 'settings' | 'vouchers' | 'voucherUses' | 'loyaltyRewards'>>;
+export type LocalOnly = Partial<Pick<AppData, 'settings' | 'vouchers' | 'voucherUses' | 'loyaltyRewards' | 'coupons' | 'couponUses'>>;
 
 /** Linhas cruas vindas do banco → estado do app. */
 export function fromRows(raw: Record<string, Row[]>, fallback: Settings, local: LocalOnly = {}): AppData {
@@ -480,7 +507,34 @@ export function fromRows(raw: Record<string, Row[]>, fallback: Settings, local: 
       }))
     : (local.loyaltyRewards ?? []);
 
-  return { settings, stock, stockMoves, services, clients, appointments, blocks, transactions, fixedCosts, vouchers, voucherUses, loyaltyRewards };
+  const coupons: Coupon[] = raw.coupons
+    ? raw.coupons.map((c) => ({
+        id: String(c.id),
+        code: String(c.code),
+        kind: c.kind as Coupon['kind'],
+        percent: u(c.percent as number | null),
+        amountCents: u(c.amount_cents as number | null),
+        expiresAt: str(c.expires_at),
+        maxUses: u(c.max_uses as number | null),
+        oncePerClient: Boolean(c.once_per_client),
+        firstVisit: Boolean(c.first_visit),
+        winBack: Boolean(c.win_back),
+        active: Boolean(c.active),
+        createdAt: String(c.created_at),
+      }))
+    : (local.coupons ?? []);
+
+  const couponUses: CouponUse[] = raw.coupon_uses
+    ? raw.coupon_uses.map((x) => ({
+        id: String(x.id),
+        couponId: String(x.coupon_id),
+        appointmentId: String(x.appointment_id),
+        date: String(x.date),
+        amountCents: num(x.amount_cents),
+      }))
+    : (local.couponUses ?? []);
+
+  return { settings, stock, stockMoves, services, clients, appointments, blocks, transactions, fixedCosts, vouchers, voucherUses, loyaltyRewards, coupons, couponUses };
 }
 
 function pickExtras(s?: Settings): Partial<Settings> {

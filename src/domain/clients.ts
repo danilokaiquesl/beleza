@@ -74,9 +74,9 @@ export function whoToCall(clients: Client[], appts: Appointment[], todayISO: ISO
 }
 
 /** Mensagem de reconquista pronta para ela tocar e enviar no WhatsApp. */
-export function winBackMessage(client: Client, businessName: string, couponCode?: string): string {
+export function winBackMessage(client: Client, businessName: string, offer?: { code: string; label: string }): string {
   const first = client.name.split(' ')[0];
-  const coupon = couponCode ? ` Pra te ver de novo, separei o cupom ${couponCode} pra você 💕` : '';
+  const coupon = offer ? ` Pra te ver de novo, separei o cupom ${offer.code}, com ${offer.label}, pra você 💕` : '';
   return `Oi, ${first}! Aqui é do ${businessName}. Tô com saudade de te ver por aqui!${coupon} Quer que eu veja um horário pra você essa semana?`;
 }
 

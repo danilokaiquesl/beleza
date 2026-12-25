@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { View } from 'react-native';
 
 import { plural } from '@/domain/clients';
+import { couponMonth } from '@/domain/coupons';
 import { addMonths, monthKey, monthName, today } from '@/domain/dates';
 import { brl } from '@/domain/money';
 import { monthReport } from '@/domain/report';
@@ -13,10 +14,11 @@ import { Text } from '@/ui/Text';
 import { C, F, T } from '@/ui/theme';
 
 export default function Relatorio() {
-  const appointments = useMimo((s) => s.appointments);
+  const { appointments, coupons, couponUses } = useMimo();
   const dense = useDense();
   const [month, setMonth] = useState(monthKey(today()));
   const r = monthReport(appointments, month);
+  const cup = couponMonth(month, coupons, couponUses, appointments);
 
   return (
     <Page wide>
@@ -69,6 +71,12 @@ export default function Relatorio() {
             />
           </View>
         )}
+        {cup.done ? (
+          <Card style={{ gap: 4 }}>
+            <Text style={T.title}>Cupons</Text>
+            <Text style={T.sub}>{plural(cup.done, 'atendimento', 'atendimentos')} com cupom, {brl(cup.discountCents)} de desconto. O Financeiro já conta só o que você recebeu.</Text>
+          </Card>
+        ) : null}
       </View>
     </Page>
   );

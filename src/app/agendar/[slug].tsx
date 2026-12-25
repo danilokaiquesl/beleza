@@ -4,6 +4,7 @@ import { Image, Linking, Platform, Pressable, ScrollView, View } from 'react-nat
 
 import { addDays, dayMonth, formatDateBR, hhmm, inMinutes, longDay, shortWeekday } from '@/domain/dates';
 import { whatsappLink } from '@/domain/clients';
+import { couponDiscount } from '@/domain/coupons';
 import { brl, percentOf } from '@/domain/money';
 import {
   bookableDays,
@@ -34,6 +35,7 @@ import { fetchBookingPage, fetchBookingPhotos, fetchMyBooking, fetchSpecialOpen,
 import { drivingKm, geocodeAddress } from '@/lib/geo';
 import { AddressForm } from '@/ui/AddressForm';
 import { Icon } from '@/ui/Icon';
+import { asCoupon, CouponField, useCoupon } from '@/ui/CouponField';
 import { useDesktop } from '@/ui/desktop';
 import { Button, Card, Field, Option, OptionGrid, Pill, Section, Segmented, st, SumLine } from '@/ui/kit';
 import { MonthGrid } from '@/ui/MonthGrid';
@@ -48,7 +50,7 @@ import { C, T } from '@/ui/theme';
 
 export default function AgendarCliente() {
   const desktop = useDesktop();
-  const { slug = '', vale, servico } = useLocalSearchParams<{ slug: string; vale?: string; servico?: string }>();
+  const { slug = '', vale, servico, cupom } = useLocalSearchParams<{ slug: string; vale?: string; servico?: string; cupom?: string }>();
   // veio da página do presente: o serviço já vem marcado e o código vai no pedido
   const gift = vale ? normalizeCode(String(vale)) : '';
   const [gallery, setGallery] = useState<string[]>([]);
@@ -84,6 +86,9 @@ export default function AgendarCliente() {
   const [dayText, setDayText] = useState('');
   const [timeText, setTimeText] = useState('');
   const [sent, setSent] = useState<{ date: string; startMin: number; whatsapp: string | null } | null>(null);
+
+  // o link de divulgação já traz o código (?cupom=)
+  const coupon = useCoupon(String(slug), cupom ? String(cupom) : '');
 
   const [reload, setReload] = useState(0);
   useEffect(() => {
@@ -129,7 +134,8 @@ export default function AgendarCliente() {
   const travel = q ? kmTravelMin(q.km) : (zone?.travel_min ?? 0);
   const fee = q && kmRule ? kmFeeCents(q.km, kmRule) : (zone?.fee_cents ?? 0);
   const placeReady = place === 'salao' || (km ? !!q : !!zone);
-  const total = price + fee;
+  const off = coupon.applied ? couponDiscount(asCoupon(coupon.applied), price) : 0;
+  const total = price + fee - off;
   const deposit = page?.deposit_percent ? percentOf(total, page.deposit_percent) : 0;
 
   const slots = page && date && min > 0 && placeReady ? publicSlots(page, date, min, travel) : [];
@@ -194,7 +200,7 @@ export default function AgendarCliente() {
         address: place === 'domicilio' && !addressProblem(addr) ? formatAddress(addr) : undefined,
         name: name.trim(),
         phone,
-        notes: [gift && `Vale-mimo ${gift}`, notes.trim()].filter(Boolean).join('\n') || undefined,
+        notes: [coupon.applied && `Cupom ${coupon.applied.code}`, gift && `Vale-mimo ${gift}`, notes.trim()].filter(Boolean).join('\n') || undefined,
       });
       setSent({ date: sDay, startMin: sTime, whatsapp: r.whatsapp });
     } catch (e) {
@@ -221,6 +227,7 @@ export default function AgendarCliente() {
     if (time == null) return setErr('Escolha um horário livre.');
     if (name.trim().length < 2) return setErr('Escreva seu nome.');
     if (!isValidPhone(phone)) return setErr('Confira o WhatsApp com DDD.');
+    if (coupon.pending) return setErr('Toque em “Aplicar” para usar o cupom, ou apague o código.');
     if (healthOn && !health.trim()) return setErr('Conte a alergia ou desligue essa opção.');
     setErr('');
     setSending(true);
@@ -239,6 +246,7 @@ export default function AgendarCliente() {
         marketing,
         photos,
         health: healthOn ? health.trim() : undefined,
+        coupon: coupon.applied?.code,
         notes: [gift && `Vale-mimo ${gift}`, notes.trim()].filter(Boolean).join('\n') || undefined,
       });
       setDone(r);
@@ -246,6 +254,7 @@ export default function AgendarCliente() {
     } catch (e) {
       const msg = e instanceof Error ? e.message : String(e);
       setErr(bookingError(msg));
+      if (/cupom_/.test(msg)) coupon.remove();
       if (/horario_/.test(msg)) {
         setStartMin(null);
         load(); // traz a agenda atualizada
@@ -306,6 +315,7 @@ export default function AgendarCliente() {
         <Card style={{ gap: 4 }}>
           <Text style={[T.title, { fontSize: 22, lineHeight: 28 }]}>{longDay(done.date)}, às {hhmm(done.start_min)}</Text>
           <Text style={T.body}>{chosen.map((x) => x.name).join(' + ')}, {inMinutes(done.duration_min)}</Text>
+          {done.discount_cents ? <Text style={T.body}>Desconto do cupom: {brl(done.discount_cents)}</Text> : null}
           <Text style={T.body}>Total {brl(done.total_cents)}{gift ? `, com o vale ${gift}` : ''}</Text>
         </Card>
         {done.deposit_cents > 0 ? (
@@ -347,6 +357,7 @@ export default function AgendarCliente() {
             <Text style={T.sub}>Escolha um serviço para começar.</Text>
           )}
           {!special && fee ? <SumLine label="Deslocamento" value={brl(fee)} /> : null}
+          {!special && off ? <SumLine label={`Cupom ${coupon.applied!.code}`} value={`−${brl(off)}`} /> : null}
           {special ? (
             sDay && sTime != null ? <Text style={T.label}>Sugestão: {longDay(sDay)}, às {hhmm(sTime)}</Text> : null
           ) : time != null ? (
@@ -359,7 +370,7 @@ export default function AgendarCliente() {
           {err ? <Text role="alert" style={{ color: C.bad.fg, fontSize: 14 }}>{err}</Text> : null}
           <View style={desktop ? { gap: 14 } : { flexDirection: 'row', alignItems: 'center', gap: 12 }}>
             <View style={desktop ? undefined : { flex: 1 }}>
-              <Text style={T.sub}>{special ? 'Valor de tabela' : fee ? 'Total com deslocamento' : 'Total'}{min ? `, ${inMinutes(min)}` : ''}</Text>
+              <Text style={T.sub}>{special ? 'Valor de tabela' : off ? 'Total com desconto' : fee ? 'Total com deslocamento' : 'Total'}{min ? `, ${inMinutes(min)}` : ''}</Text>
               <Text style={[T.title, { fontSize: 21 }]}>{brl(special ? price : total)}</Text>
             </View>
             <Button label={special ? (sending ? 'Enviando…' : 'Enviar sugestão') : sending ? 'Enviando…' : deposit > 0 ? 'Reservar e pagar sinal' : 'Pedir horário'} onPress={special ? suggest : send} disabled={sending} />
@@ -548,6 +559,8 @@ export default function AgendarCliente() {
             />
             <Field label="Quer contar algo? (opcional)" value={notes} onChangeText={setNotes} placeholder="Ex.: é para um casamento às 16h" multiline maxLength={500} />
           </View>
+
+          {special ? null : <CouponField coupon={coupon} off={off} />}
 
           {special ? null : (
           <View style={{ gap: 12 }}>

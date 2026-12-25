@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { isUuid, remapIds } from '@/domain/ids';
 import { SEED_FIXED_COSTS, SEED_SERVICES, SEED_SETTINGS, SEED_STOCK } from '@/domain/seed';
-import type { Appointment, Client, LoyaltyReward, Voucher, VoucherUse } from '@/domain/types';
+import type { Appointment, Client, Coupon, CouponUse, LoyaltyReward, Voucher, VoucherUse } from '@/domain/types';
 
 import { diff, fromRows, toSnapshot, type AppData, type Row } from './rows';
 
@@ -26,6 +26,10 @@ function sample(): AppData {
   };
   const use: VoucherUse = { id: 'vu-1', voucherId: 'vm-1', appointmentId: 'ag-1', date: '2026-12-18', amountCents: 4500 };
   const reward: LoyaltyReward = { id: 'lr-1', clientId: 'cl-1', date: '2026-12-18', reward: 'um spa', stamps: 10 };
+  const coupon: Coupon = {
+    id: 'cp-1', code: 'VOLTA10', kind: 'percentual', percent: 10, expiresAt: '2027-01-31', oncePerClient: true, firstVisit: false, winBack: true, active: true, createdAt: '2026-12-01',
+  };
+  const couponUse: CouponUse = { id: 'cu-1', couponId: 'cp-1', appointmentId: 'ag-1', date: '2026-12-17', amountCents: 570 };
   return remapIds(
     {
       settings: { ...SEED_SETTINGS, ...EXTRAS, pixKey: 'mih@pix', autoStock: false, msgConfirm: 'Oi {nome}, confirmado {data} {hora}?' },
@@ -44,6 +48,8 @@ function sample(): AppData {
       vouchers: [voucher],
       voucherUses: [use],
       loyaltyRewards: [reward],
+      coupons: [coupon],
+      couponUses: [couponUse],
     },
     newId,
   );
@@ -81,6 +87,8 @@ describe('linhas do banco', () => {
     expect(back.appointments).toEqual(d.appointments);
     expect(back.stock).toEqual(d.stock);
     expect(back.stockMoves).toEqual(d.stockMoves);
+    expect(back.coupons).toEqual(d.coupons);
+    expect(back.couponUses).toEqual(d.couponUses);
     expect(back.stockMoves[0].appointmentId).toBe(d.appointments[0].id);
     expect(back.clients[0]).toMatchObject({ name: 'Ana', allergies: 'látex', isMinor: false });
     expect(toSnapshot(back, BIZ, OWNER)).toEqual(snap);

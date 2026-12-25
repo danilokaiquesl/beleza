@@ -1,6 +1,7 @@
 import { Platform } from 'react-native';
 
-import type { BookingResult, GiftPage, MyBooking, PublicPage } from '@/domain/publicBooking';
+import { normalizeCoupon } from '@/domain/coupons';
+import type { BookingResult, GiftPage, MyBooking, PublicCoupon, PublicPage } from '@/domain/publicBooking';
 import { isMissing } from '@/sync/remote';
 import type { Cents, ISODate } from '@/domain/types';
 
@@ -44,11 +45,13 @@ export interface BookingRequest {
   photos: boolean;
   health?: string;
   notes?: string;
+  /** cupom já conferido (coupon_check); o banco confere de novo */
+  coupon?: string;
 }
 
 /** Faz o pedido. Em erro, a mensagem é o código do banco (ver bookingError). */
 export async function requestBooking(r: BookingRequest): Promise<BookingResult> {
-  const { data, error } = await db().rpc('request_booking', {
+  const booking = {
     p_slug: r.slug,
     p_service_ids: r.serviceIds,
     p_date: r.date,
@@ -64,9 +67,27 @@ export async function requestBooking(r: BookingRequest): Promise<BookingResult> 
     p_notes: r.notes ?? null,
     // só manda quando tem: assim o pedido no espaço funciona até sem a migração 0007
     ...(r.lat != null && r.lng != null && { p_lat: r.lat, p_lng: r.lng, p_km: r.km ?? null }),
-  });
+  };
+  const { data, error } = r.coupon
+    ? await db().rpc('request_booking_coupon', { p_coupon: normalizeCoupon(r.coupon), p_booking: booking })
+    : await db().rpc('request_booking', booking);
   if (error) throw new Error(errorText(error));
   return data as BookingResult;
+}
+
+// ------------------------------------------------ cupom de desconto (0015)
+
+/** Há algum cupom valendo? Sem a migração, não: o campo nem aparece. */
+export async function fetchCouponOpen(slug: string): Promise<boolean> {
+  const { data, error } = await db().rpc('coupon_open', { p_slug: slug });
+  return !error && data === true;
+}
+
+/** Confere o código. Em erro, a mensagem é o código do banco (ver bookingError). */
+export async function checkCoupon(slug: string, code: string): Promise<PublicCoupon> {
+  const { data, error } = await db().rpc('coupon_check', { p_slug: slug, p_code: normalizeCoupon(code) });
+  if (error) throw new Error(errorText(error));
+  return data as PublicCoupon;
 }
 
 // ------------------------------------------------ horário especial (0010)
@@ -305,6 +326,11 @@ export function siteUrl(): string {
 /** Endereço público do link de agendamento. */
 export function publicLinkUrl(slug: string): string {
   return `${siteUrl()}/agendar/${slug}`;
+}
+
+/** Link de agendamento que já abre com o cupom aplicado. */
+export function couponUrl(slug: string, code: string): string {
+  return `${publicLinkUrl(slug)}?cupom=${code}`;
 }
 
 /** Painel de atendimento da dona, para a TV ou o tablet (pede o login dela). */

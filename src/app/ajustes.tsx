@@ -3,6 +3,8 @@ import { useState } from 'react';
 import { Alert, Platform, View } from 'react-native';
 
 import { plural } from '@/domain/clients';
+import { couponState } from '@/domain/coupons';
+import { today } from '@/domain/dates';
 import { DAY_NAMES, WEEK_ORDER } from '@/domain/hours';
 import { isCustom } from '@/domain/messages';
 import { formatPhone, isValidPhone } from '@/domain/publicBooking';
@@ -102,7 +104,8 @@ function Conta() {
 }
 
 export default function Ajustes() {
-  const { settings, updateSettings, resetDemo, stock } = useMimo();
+  const { settings, updateSettings, resetDemo, stock, coupons, couponUses, appointments } = useMimo();
+  const liveCoupons = coupons.filter((c) => couponState(c, couponUses, appointments, today()) === 'ativo').length;
   const [theme] = useState(themeChoice);
   const items = stock.filter((i) => i.active !== false);
   const low = items.filter(isLow).length;
@@ -153,6 +156,12 @@ export default function Ajustes() {
             <Row first left={<IconBox name="send" />} title="Meu link de agendamento" sub="A cliente marca sozinha, só nos horários livres" onPress={() => router.push('/link')} />
             <Row left={<IconBox name="photo" />} title="Fotos do link" sub="Seus melhores trabalhos na página da cliente" onPress={() => router.push('/fotos')} />
             <Row left={<IconBox name="gift" />} title="Vale-mimo" sub="Vale-presente com o nome do seu espaço" onPress={() => router.push('/vales')} />
+            <Row
+              left={<IconBox name="tag" />}
+              title="Cupons de desconto"
+              sub={liveCoupons ? plural(liveCoupons, 'cupom valendo', 'cupons valendo') : 'A cliente usa o código no seu link'}
+              onPress={() => router.push('/cupons')}
+            />
             <Row
               left={<IconBox name="star" />}
               title="Cartão fidelidade"

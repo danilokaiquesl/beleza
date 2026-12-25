@@ -4,6 +4,7 @@ import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 
 import { depositOnCancel, totalCents } from '@/domain/booking';
+import { couponDiscount } from '@/domain/coupons';
 import { nowMin, today } from '@/domain/dates';
 import { remapIds } from '@/domain/ids';
 import { dueNow, heldDeposit, LOST_DAY, rescheduleNote } from '@/domain/outcome';
@@ -15,6 +16,8 @@ import type {
   Block,
   Cents,
   Client,
+  Coupon,
+  CouponUse,
   FixedCost,
   ISODate,
   LoyaltyReward,
@@ -80,6 +83,8 @@ interface MimoState {
   vouchers: Voucher[];
   voucherUses: VoucherUse[];
   loyaltyRewards: LoyaltyReward[];
+  coupons: Coupon[];
+  couponUses: CouponUse[];
 
   updateSettings: (patch: Partial<Settings>) => void;
 
@@ -122,6 +127,13 @@ interface MimoState {
   /** Tira o vale do atendimento: o saldo volta */
   releaseVouchers: (appointmentId: string) => void;
   giveReward: (r: Omit<LoyaltyReward, 'id' | 'date'>) => void;
+
+  /** Cria ou muda um cupom. Só um por vez vai na mensagem de reconquista */
+  saveCoupon: (c: Coupon) => void;
+  /** Põe o desconto do cupom no atendimento (troca o que já houver). Devolve quanto tirou */
+  applyCoupon: (couponId: string, appointmentId: string) => Cents;
+  /** Tira o cupom: o valor do atendimento volta */
+  removeCoupon: (appointmentId: string) => void;
 
   addTransaction: (t: Omit<Transaction, 'id'>) => void;
   removeTransaction: (id: string) => void;
@@ -331,6 +343,12 @@ export const useMimo = create<MimoState>()(
             get().releaseVouchers(id);
           }
 
+          // o desconto foi copiado para o novo horário: o cupom vai junto
+          if (created) {
+            const newId = created.id;
+            set((s) => ({ couponUses: s.couponUses.map((u) => (u.appointmentId === id ? { ...u, appointmentId: newId } : u)) }));
+          }
+
           if (toNext && created) {
             const newId = created.id;
             if (held) {
@@ -455,6 +473,33 @@ export const useMimo = create<MimoState>()(
           set((s) => ({ voucherUses: s.voucherUses.filter((u) => u.appointmentId !== appointmentId) }));
         },
         giveReward: (r) => set((s) => ({ loyaltyRewards: [...s.loyaltyRewards, { ...r, id: uid(), date: today() }] })),
+
+        saveCoupon: (c) =>
+          set((s) => {
+            const others = c.winBack ? s.coupons.map((x) => (x.winBack && x.id !== c.id ? { ...x, winBack: false } : x)) : s.coupons;
+            return { coupons: others.some((x) => x.id === c.id) ? others.map((x) => (x.id === c.id ? c : x)) : [...others, c] };
+          }),
+        applyCoupon: (couponId, appointmentId) => {
+          const c = get().coupons.find((x) => x.id === couponId);
+          if (!c || !find(appointmentId)) return 0;
+          get().removeCoupon(appointmentId);
+          const a = find(appointmentId)!;
+          const cents = couponDiscount(c, a.servicesCents);
+          const discountCents = a.discountCents + cents;
+          // sinal ainda não pago não pode passar do novo total
+          const waiting = a.depositStatus === 'aguardando';
+          const depositCents = waiting ? Math.min(a.depositCents, totalCents({ ...a, discountCents })) : a.depositCents;
+          patchAppt(appointmentId, { discountCents, depositCents, depositStatus: waiting && depositCents === 0 ? 'sem_sinal' : a.depositStatus });
+          set((s) => ({ couponUses: [...s.couponUses, { id: uid(), couponId, appointmentId, date: today(), amountCents: cents }] }));
+          return cents;
+        },
+        removeCoupon: (appointmentId) => {
+          const a = find(appointmentId);
+          const off = get().couponUses.filter((u) => u.appointmentId === appointmentId).reduce((n, u) => n + u.amountCents, 0);
+          if (!a || !get().couponUses.some((u) => u.appointmentId === appointmentId)) return;
+          patchAppt(appointmentId, { discountCents: a.discountCents - off });
+          set((s) => ({ couponUses: s.couponUses.filter((u) => u.appointmentId !== appointmentId) }));
+        },
 
         addTransaction: (t) => set((s) => ({ transactions: [...s.transactions, { ...t, id: uid('tx') }] })),
         removeTransaction: (id) => set((s) => ({ transactions: s.transactions.filter((t) => t.id !== id) })),

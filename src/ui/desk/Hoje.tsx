@@ -20,6 +20,7 @@ import { PasskeyInvite } from '@/ui/PasskeyInvite';
 import { Text } from '@/ui/Text';
 import { C, F, T } from '@/ui/theme';
 import { TourInvite, useTourInvite } from '@/ui/Tour';
+import { useWinBackOffer } from '@/ui/coupons';
 import { useClientLink } from '@/ui/useClientLink';
 
 import { DayRibbon } from './DayRibbon';
@@ -29,6 +30,7 @@ import { IconButton, p, Panel, PanelLink } from './parts';
 export function HojeDesk() {
   const s = useMimo();
   const { appointments, clients, services, transactions, voucherUses, settings, blocks } = s;
+  const offer = useWinBackOffer();
   const clientLink = useClientLink();
   const invite = useTourInvite();
   const day = today();
@@ -151,7 +153,7 @@ export function HojeDesk() {
                     <IconButton
                       icon="wa"
                       label="Chamar no WhatsApp"
-                      onPress={() => Linking.openURL(whatsappLink(c.client.phone, winBackMessage(c.client, settings.businessName)))}
+                      onPress={() => Linking.openURL(whatsappLink(c.client.phone, winBackMessage(c.client, settings.businessName, offer(c.client.id))))}
                     />
                   </View>
                 ))}

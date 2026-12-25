@@ -13,6 +13,7 @@ import type { PayMethod } from '@/domain/types';
 import { useMimo } from '@/store/useMimo';
 import { confirmAction } from '@/ui/confirm';
 import { DEPOSIT, METHODS, statusOf, timeRange } from '@/ui/appt';
+import { ApplyCoupon } from '@/ui/coupons';
 import { ClientSnapshot } from '@/ui/desk/ClientSnapshot';
 import { useDense } from '@/ui/desktop';
 import { BigTitle, Button, Card, Columns, Empty, Field, Page, Pill, Section, Side, Status, SumLine, st } from '@/ui/kit';
@@ -42,6 +43,10 @@ export default function Atendimento() {
   const adjust = () => router.push({ pathname: '/acertar', params: { id: a.id } });
   const didNotCome = () => router.push({ pathname: '/nao-veio', params: { id: a.id } });
   const late = lateness(a);
+  // o desconto do cupom aparece com o código; o que sobrar é ajuste dela
+  const couponUse = s.couponUses.find((u) => u.appointmentId === a.id);
+  const coupon = s.coupons.find((c) => c.id === couponUse?.couponId);
+  const otherDiscount = a.discountCents - (couponUse?.amountCents ?? 0);
   const chosen = s.services.filter((x) => a.serviceIds.includes(x.id));
 
   // Textos vêm de Ajustes > Mensagens (ou o padrão, se ela não mudou).
@@ -94,8 +99,9 @@ export default function Atendimento() {
             <SumLine key={x.id} label={x.name} value={brl(x.priceCents)} />
           ))}
           {a.travelFeeCents > 0 ? <SumLine label="Deslocamento" value={brl(a.travelFeeCents)} /> : null}
-          {a.discountCents < 0 ? <SumLine label="Acréscimo" value={brl(-a.discountCents)} /> : null}
-          {a.discountCents > 0 ? <SumLine label="Desconto" value={`−${brl(a.discountCents)}`} /> : null}
+          {couponUse ? <SumLine label={`Cupom ${coupon?.code ?? ''}`.trim()} value={`−${brl(couponUse.amountCents)}`} /> : null}
+          {otherDiscount < 0 ? <SumLine label="Acréscimo" value={brl(-otherDiscount)} /> : null}
+          {otherDiscount > 0 ? <SumLine label="Desconto" value={`−${brl(otherDiscount)}`} /> : null}
           <SumLine bold label="Total" value={brl(totalCents(a))} />
           {a.depositStatus === 'pago' ? <SumLine label="Sinal já pago" value={`−${brl(a.depositCents)}`} /> : null}
           {lost > 0 ? <SumLine label={a.status === 'concluido' ? 'Já tinha pago' : 'Recebido pelo horário perdido'} value={brl(lost)} /> : null}
@@ -118,6 +124,7 @@ export default function Atendimento() {
         {dense && client ? <ClientSnapshot client={client} except={a.id} /> : null}
 
         <Side>
+        {open && !dense ? <ApplyCoupon appt={a} /> : null}
         {open && !dense ? <PayWithVoucher id={a.id} suggested={codeInNotes(a.notes)} /> : null}
         </Side>
 
@@ -200,6 +207,7 @@ export default function Atendimento() {
         </Side>
 
         <Side>
+        {open && dense ? <ApplyCoupon appt={a} /> : null}
         {open && dense ? <PayWithVoucher id={a.id} suggested={codeInNotes(a.notes)} /> : null}
         {client && !dense ? <Button kind="ghost" label="Ver ficha da cliente" onPress={() => router.push(`/cliente/${client.id}`)} /> : null}
         </Side>
