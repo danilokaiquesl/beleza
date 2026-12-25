@@ -4,7 +4,7 @@ import { Stack } from 'expo-router/stack';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Platform, Pressable, StyleSheet, View } from 'react-native';
 
 import { needsOnboarding } from '@/domain/onboarding';
 import { openedOnPanel, rememberPanel, takePanel } from '@/lib/panelScreen';
@@ -87,8 +87,11 @@ export default function RootLayout() {
                     header: ({ back, options, navigation: nav }) => <DeskHeader options={options} onBack={back ? nav.goBack : undefined} />,
                   }
                 : {}),
-              // página aberta direto (ou recarregada ao trocar o tema): a seta leva ao início
-              ...(navigation.canGoBack() ? {} : { headerLeft: () => <HomeArrow /> }),
+              // na web a seta é sempre nossa: a da pilha é um PNG, que sumia em alguns aparelhos.
+              // Só ao tocar dá para saber se há para onde voltar (página aberta direto vai ao início)
+              ...(Platform.OS === 'web' || !navigation.canGoBack()
+                ? { headerLeft: () => <Arrow onPress={() => (navigation.canGoBack() ? navigation.goBack() : router.replace('/'))} /> }
+                : {}),
               headerTintColor: C.ink,
               headerStyle: { backgroundColor: C.bg },
               headerShadowVisible: false,
@@ -176,9 +179,9 @@ export default function RootLayout() {
   );
 }
 
-function HomeArrow() {
+function Arrow({ onPress }: { onPress: () => void }) {
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel="Ir para o início" onPress={() => router.replace('/')} style={s.arrow}>
+    <Pressable accessibilityRole="button" accessibilityLabel="Voltar" onPress={onPress} style={s.arrow}>
       <Icon name="back" size={24} />
     </Pressable>
   );
