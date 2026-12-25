@@ -122,7 +122,7 @@ export default function MeuHorario() {
     b.deposit_status === 'pago'
       ? b.late_notice
         ? `Falta menos de ${b.refund_notice_hours}h, então o sinal de ${brl(b.deposit_cents)} não é devolvido.`
-        : `Você avisou com mais de ${b.refund_notice_hours}h, então ${first} devolve o sinal de ${brl(b.deposit_cents)}.`
+        : `Você avisou ${b.refund_notice_hours > 0 ? `com mais de ${b.refund_notice_hours}h` : 'antes do horário'}, então ${first} devolve o sinal de ${brl(b.deposit_cents)}.`
       : 'O horário fica livre para outra pessoa.';
 
   const headline = off

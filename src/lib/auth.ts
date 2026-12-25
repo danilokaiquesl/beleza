@@ -52,6 +52,11 @@ export async function sendPasswordReset(email: string) {
   if (error) throw error;
 }
 
+export async function changePassword(password: string) {
+  const { error } = await client().auth.updateUser({ password });
+  if (error) throw error;
+}
+
 export async function signInWithProvider(provider: Provider) {
   await goToProvider(redirectUrl(), (options) => client().auth.signInWithOAuth({ provider, options }));
 }

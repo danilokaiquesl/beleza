@@ -357,6 +357,12 @@ export async function saveLink(link: Omit<LinkSettings, 'about'> & { about?: str
   }
 }
 
+/** Só o "pede sinal" do link, para Ajustes > Sinal e cancelamento. */
+export async function saveAskDeposit(businessId: string, ask_deposit: boolean) {
+  const { error } = await db().from('booking_links').update({ ask_deposit, updated_at: new Date().toISOString() }).eq('business_id', businessId);
+  if (error) throw new Error(errorText(error));
+}
+
 /** Site publicado no Cloudflare Pages (docs/publicar-web.md). */
 export const DEFAULT_SITE_URL = 'https://mimo-beleza.pages.dev';
 

@@ -127,6 +127,9 @@ export default function RootLayout() {
               <Stack.Screen name="estoque/index" options={{ title: 'Materiais e estoque' }} />
               <Stack.Screen name="estoque/[id]" options={{ title: 'Material', presentation: 'modal' }} />
               <Stack.Screen name="ajustes" options={{ title: 'Ajustes e conta' }} />
+              <Stack.Screen name="espaco" options={{ title: 'Seu espaço' }} />
+              <Stack.Screen name="sinal" options={{ title: 'Sinal e cancelamento' }} />
+              <Stack.Screen name="senha" options={{ title: 'Trocar senha' }} />
               <Stack.Screen name="exportar" options={{ title: 'Exportar meus dados' }} />
               <Stack.Screen name="excluir-conta" options={{ title: 'Excluir minha conta' }} />
               <Stack.Screen name="mensagens" options={{ title: 'Mensagens' }} />

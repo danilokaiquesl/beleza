@@ -2,20 +2,20 @@ import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Alert, Platform, View } from 'react-native';
 
+import { noticeText } from '@/domain/booking';
 import { plural } from '@/domain/clients';
 import { couponState } from '@/domain/coupons';
 import { today } from '@/domain/dates';
 import { DAY_NAMES, WEEK_ORDER } from '@/domain/hours';
 import { isCustom } from '@/domain/messages';
-import { formatPhone, isValidPhone } from '@/domain/publicBooking';
 import { isLow } from '@/domain/stock';
 import { useFeedback } from '@/lib/feedback';
 import { useInstallWay } from '@/lib/install';
-import { supabase, supabaseConfigured } from '@/lib/supabase';
+import { supabaseConfigured } from '@/lib/supabase';
 import { useMimo } from '@/store/useMimo';
 import { useTour } from '@/store/usePrefs';
 import { signOutAndClear, syncNow, useAccount, type SyncStatus } from '@/sync/engine';
-import { Button, Card, Columns, Field, IconBox, List, Page, Row, Section, Segmented, Side, Status } from '@/ui/kit';
+import { Avatar, Button, Card, Columns, IconBox, List, Page, Row, Section, Segmented, Side, Status } from '@/ui/kit';
 import { InstallSheet } from '@/ui/InstallInvite';
 import { isDesktop } from '@/ui/desktop';
 import { LoginWays } from '@/ui/LoginWays';
@@ -56,8 +56,6 @@ function Conta() {
   const status = useAccount((a) => a.status);
   const lastSyncAt = useAccount((a) => a.lastSyncAt);
   const error = useAccount((a) => a.error);
-  const [pw, setPw] = useState('');
-  const [pwMsg, setPwMsg] = useState<string | null>(null);
 
   if (!supabaseConfigured) {
     return (
@@ -74,15 +72,7 @@ function Conta() {
 
   const st = STATUS[status];
   const when = lastSyncAt ? new Date(lastSyncAt).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) : null;
-  const hasPassword = session.user.app_metadata?.provider === 'email';
-
-  async function changePassword() {
-    setPwMsg(null);
-    if (pw.length < 8) return setPwMsg('A senha precisa ter pelo menos 8 caracteres.');
-    const { error: e } = (await supabase?.auth.updateUser({ password: pw })) ?? {};
-    setPwMsg(e ? e.message : 'Senha trocada.');
-    if (!e) setPw('');
-  }
+  const hasPassword = (session.user.app_metadata?.providers ?? [session.user.app_metadata?.provider]).includes('email');
 
   return (
     <Section title="Conta">
@@ -100,11 +90,9 @@ function Conta() {
       </Card>
       <LoginWays />
       {hasPassword ? (
-        <Card style={{ gap: 10 }}>
-          <Field label="Nova senha" value={pw} onChangeText={setPw} secureTextEntry autoComplete="new-password" />
-          {pwMsg ? <Text style={T.sub}>{pwMsg}</Text> : null}
-          <Button kind="secondary" small label="Trocar senha" onPress={changePassword} disabled={!pw} />
-        </Card>
+        <List>
+          <Row first left={<IconBox name="edit" />} title="Trocar senha" sub="A senha que você usa com o seu e-mail" onPress={() => router.push('/senha')} />
+        </List>
       ) : null}
       <DataRows canDelete />
       <Button
@@ -119,7 +107,7 @@ function Conta() {
 }
 
 export default function Ajustes() {
-  const { settings, updateSettings, resetDemo, stock, coupons, couponUses, appointments } = useMimo();
+  const { settings, resetDemo, stock, coupons, couponUses, appointments } = useMimo();
   const liveCoupons = coupons.filter((c) => couponState(c, couponUses, appointments, today()) === 'ativo').length;
   const [theme] = useState(themeChoice);
   const feedback = useFeedback();
@@ -132,27 +120,17 @@ export default function Ajustes() {
   const [installing, setInstalling] = useState(false);
   const items = stock.filter((i) => i.active !== false);
   const low = items.filter(isLow).length;
-  const phoneBad = !!settings.whatsapp && !isValidPhone(settings.whatsapp);
+  const missing = [!settings.whatsapp && 'o WhatsApp', !settings.pixKey && 'a chave Pix'].filter(Boolean);
+  const spaceSub = missing.length ? `Falta colocar ${missing.join(' e ')}` : 'Nome, WhatsApp e chave Pix';
   const open = WEEK_ORDER.filter((d) => settings.hours[d]).map((d) => DAY_NAMES[d].slice(0, 3));
 
   return (
     <Page wide>
       <Columns gap={28} even>
         <Section title="Seu espaço">
-          <Card style={{ gap: 14 }}>
-            <Field label="Nome do espaço" value={settings.businessName} onChangeText={(businessName) => updateSettings({ businessName })} maxLength={60} />
-            <Field label="Seu nome" value={settings.ownerName} onChangeText={(ownerName) => updateSettings({ ownerName })} maxLength={60} />
-            <Field
-              label="Seu WhatsApp"
-              value={settings.whatsapp ?? ''}
-              onChangeText={(t) => updateSettings({ whatsapp: formatPhone(t) || undefined })}
-              placeholder="(11) 90000-0000"
-              keyboardType="phone-pad"
-              error={phoneBad ? 'Coloque o DDD e o número.' : undefined}
-              hint="Aparece como “Falar com você” nas páginas da cliente."
-            />
-            <Field label="Chave Pix (para o sinal)" value={settings.pixKey ?? ''} onChangeText={(pixKey) => updateSettings({ pixKey })} autoCapitalize="none" />
-          </Card>
+          <List>
+            <Row first left={<Avatar name={settings.businessName} />} title={settings.businessName} sub={spaceSub} onPress={() => router.push('/espaco')} />
+          </List>
         </Section>
 
         <Side>
@@ -166,6 +144,12 @@ export default function Ajustes() {
               title="Materiais e estoque"
               sub={`${plural(items.length, 'item', 'itens')}, baixa automática ${settings.autoStock === false ? 'desligada' : 'ligada'}${low ? `, ${low} acabando` : ''}`}
               onPress={() => router.push('/estoque')}
+            />
+            <Row
+              left={<IconBox name="sliders" />}
+              title="Sinal e cancelamento"
+              sub={`Sinal de ${settings.depositPercent}%, devolvido desmarcando ${noticeText(settings.refundNoticeHours)}`}
+              onPress={() => router.push('/sinal')}
             />
             <Row left={<IconBox name="wallet" />} title="Custos fixos" sub="Aluguel, internet, DAS" onPress={() => router.push('/custos')} />
             <Row left={<IconBox name="chart" />} title="Relatório do mês" sub="Quem voltou, quem faltou e quem marcou sozinha" onPress={() => router.push('/relatorio')} />
@@ -200,13 +184,6 @@ export default function Ajustes() {
           </List>
         </Section>
         </Side>
-
-        <Section title="Sinal e cancelamento">
-          <Card style={{ gap: 6 }}>
-            <Text style={T.body}>Sinal sugerido: {settings.depositPercent}%, descontado no final</Text>
-            <Text style={T.body}>Devolve o sinal se desmarcar com {settings.refundNoticeHours}h</Text>
-          </Card>
-        </Section>
 
         <Side>
         <Section title="Aplicativo">

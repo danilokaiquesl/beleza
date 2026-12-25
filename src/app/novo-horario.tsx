@@ -2,7 +2,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { View } from 'react-native';
 
-import { suggestedDeposit, sumServices } from '@/domain/booking';
+import { noticeText, suggestedDeposit, sumServices } from '@/domain/booking';
 import { plural } from '@/domain/clients';
 import { couponDiscount, couponLabel, couponProblem, couponState } from '@/domain/coupons';
 import { addDays, dayMonth, formatDateBR, hhmm, inMinutes, nowMin, today } from '@/domain/dates';
@@ -259,7 +259,7 @@ export default function NovoHorario() {
             ]}
           />
           <Text style={T.sub}>
-            Desmarcando com {settings.refundNoticeHours}h de antecedência, o sinal é devolvido.
+            Desmarcando {noticeText(settings.refundNoticeHours)}, o sinal é devolvido.
           </Text>
         </Section>
 

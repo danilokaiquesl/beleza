@@ -44,3 +44,13 @@ export function lateness(a: Appointment): number {
   if (a.arrivedAtMin == null) return 0;
   return Math.max(0, a.arrivedAtMin - a.startMin);
 }
+
+/** Limites do que ela pode combinar em Ajustes > Sinal e cancelamento. */
+export const depositPercentOk = (n: number) => Number.isInteger(n) && n >= 1 && n <= 100;
+/** 0 = devolve sempre que desmarcar antes do horário; no máximo, 7 dias. */
+export const refundNoticeOk = (n: number) => Number.isInteger(n) && n >= 0 && n <= 168;
+
+/** O prazo no meio de uma frase: "Desmarcando com 48h de antecedência, …". */
+export function noticeText(hours: number): string {
+  return hours > 0 ? `com ${hours}h de antecedência` : 'até a hora marcada';
+}

@@ -295,7 +295,7 @@ export default function MeuLink() {
               ]}
             />
             <Text style={T.sub}>
-              O sinal usa a % e a chave Pix de Ajustes. Você confirma no atendimento quando o Pix cair.
+              A % e o prazo de devolução ficam em Ajustes &gt; Sinal e cancelamento, e a chave Pix, em Ajustes &gt; Seu espaço. Você confirma no atendimento quando o Pix cair.
             </Text>
           </Card>
           <Text style={T.sub}>Os dias e horários abertos são os mesmos da sua agenda, com almoço e bloqueios.</Text>
@@ -317,7 +317,7 @@ export default function MeuLink() {
                 : 'A cliente só vê os horários livres da sua agenda.'}
             </Text>
             {link.accept_special && !whatsapp ? (
-              <Text style={T.sub}>Dica: coloque seu WhatsApp em Ajustes para a cliente também poder chamar você depois de pedir.</Text>
+              <Text style={T.sub}>Dica: coloque seu WhatsApp em Ajustes &gt; Seu espaço para a cliente também poder chamar você depois de pedir.</Text>
             ) : null}
           </Section>
         ) : null}
