@@ -7,11 +7,13 @@ import { DAY_NAMES, WEEK_ORDER } from '@/domain/hours';
 import { isCustom } from '@/domain/messages';
 import { formatPhone, isValidPhone } from '@/domain/publicBooking';
 import { isLow } from '@/domain/stock';
+import { useInstallWay } from '@/lib/install';
 import { supabase, supabaseConfigured } from '@/lib/supabase';
 import { useMimo } from '@/store/useMimo';
 import { useTour } from '@/store/usePrefs';
 import { signOutAndClear, syncNow, useAccount, type SyncStatus } from '@/sync/engine';
 import { Button, Card, Columns, Field, IconBox, List, Page, Row, Section, Segmented, Side, Status } from '@/ui/kit';
+import { InstallSheet } from '@/ui/InstallInvite';
 import { isDesktop } from '@/ui/desktop';
 import { LoginWays } from '@/ui/LoginWays';
 import { Text } from '@/ui/Text';
@@ -104,6 +106,8 @@ function Conta() {
 export default function Ajustes() {
   const { settings, updateSettings, resetDemo, stock } = useMimo();
   const [theme] = useState(themeChoice);
+  const way = useInstallWay();
+  const [installing, setInstalling] = useState(false);
   const items = stock.filter((i) => i.active !== false);
   const low = items.filter(isLow).length;
   const phoneBad = !!settings.whatsapp && !isValidPhone(settings.whatsapp);
@@ -204,7 +208,9 @@ export default function Ajustes() {
                 useTour.getState().go(0);
               }}
             />
+            {way ? <Row left={<IconBox name="download" />} title="Instalar na tela inicial" sub="Abra o Me Mimei pelo ícone, como um app" onPress={() => setInstalling(true)} /> : null}
           </List>
+          <InstallSheet visible={installing} onClose={() => setInstalling(false)} />
         </Section>
         </Side>
 

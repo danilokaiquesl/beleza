@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { Animated, Modal, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { placeCard, placeCardBeside, TOUR, type Rect } from '@/domain/tour';
-import { usePrefs, useTour } from '@/store/usePrefs';
+import { usePrefs, usePrefsRead, useTour } from '@/store/usePrefs';
 
 import { useDesktop } from './desktop';
 import { Button, Card, IconBox, st } from './kit';
@@ -136,9 +136,7 @@ export function TourHost() {
 export function useTourInvite(): boolean {
   const seen = usePrefs((s) => s.tourSeen);
   const running = useTour((s) => s.step != null);
-  // antes de ler o aparelho, "não viu" ainda não quer dizer nada
-  const [read, setRead] = useState(() => usePrefs.persist.hasHydrated());
-  useEffect(() => usePrefs.persist.onFinishHydration(() => setRead(true)), []);
+  const read = usePrefsRead();
   return read && !seen && !running;
 }
 

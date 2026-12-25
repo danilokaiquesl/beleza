@@ -13,5 +13,10 @@
     { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
     { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
     { "src": "/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "screenshots": [
+    { "src": "/instalar/agenda.jpg", "sizes": "1080x1920", "type": "image/jpeg", "form_factor": "narrow", "label": "A agenda do dia, com cada cliente e horário" },
+    { "src": "/instalar/hoje.jpg", "sizes": "1080x1920", "type": "image/jpeg", "form_factor": "narrow", "label": "A próxima cliente e o que falta receber" },
+    { "src": "/instalar/financeiro.jpg", "sizes": "1080x1920", "type": "image/jpeg", "form_factor": "narrow", "label": "O que entrou e o que saiu no mês" }
   ]
 }
