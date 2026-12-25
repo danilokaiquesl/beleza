@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { amountDue, depositOnCancel, suggestedDeposit, sumServices, totalCents } from './booking';
+import { amountDue, depositOnCancel, depositPercentOk, noticeText, refundNoticeOk, suggestedDeposit, sumServices, totalCents } from './booking';
 import { clientStats, whatsappLink, whoToCall } from './clients';
 import { addMonths, hhmm, parseHHMM } from './dates';
 import { costPerUse, monthSummary, unpaidFixedCosts } from './finance';
@@ -129,6 +129,19 @@ describe('agendamento e sinal', () => {
     expect(depositOnCancel(a, '2026-12-16', 10 * 60, SEED_SETTINGS)).toBe('devolvido');
     expect(depositOnCancel(a, '2026-12-16', 10 * 60 + 1, SEED_SETTINGS)).toBe('retido');
     expect(depositOnCancel({ ...a, depositStatus: 'sem_sinal' }, '2026-12-01', 0, SEED_SETTINGS)).toBeNull();
+  });
+
+  it('segue a regra que ela configurou', () => {
+    const a = appt({ date: '2026-12-18', startMin: 10 * 60, depositCents: 3000, depositStatus: 'pago' });
+    expect(suggestedDeposit(10000, { depositPercent: 45 })).toBe(4500);
+    expect(depositOnCancel(a, '2026-12-17', 10 * 60, { refundNoticeHours: 24 })).toBe('devolvido');
+    expect(depositOnCancel(a, '2026-12-17', 10 * 60 + 1, { refundNoticeHours: 24 })).toBe('retido');
+    // 0 = sempre devolve, desde que avise antes da hora
+    expect(depositOnCancel(a, '2026-12-18', 10 * 60 - 1, { refundNoticeHours: 0 })).toBe('devolvido');
+    expect(depositOnCancel(a, '2026-12-18', 10 * 60 + 1, { refundNoticeHours: 0 })).toBe('retido');
+    expect([noticeText(0), noticeText(12)]).toEqual(['até a hora marcada', 'com 12h de antecedência']);
+    expect([0, 1, 100, 101].map(depositPercentOk)).toEqual([false, true, true, false]);
+    expect([0, 168, 169].map(refundNoticeOk)).toEqual([true, true, false]);
   });
 });
 

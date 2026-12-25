@@ -260,7 +260,7 @@ function Editor({ start }: { start: Loaded }) {
               hint={`${site.bio?.length ?? 0} de 600`}
             />
           </Card>
-          <Text style={T.sub}>O nome vem de Ajustes, e o endereço, de Meu link de agendamento.</Text>
+          <Text style={T.sub}>O nome vem de Ajustes &gt; Seu espaço, e o endereço, de Meu link de agendamento.</Text>
         </Section>
 
         <Section title="Redes sociais">
@@ -287,7 +287,7 @@ function Editor({ start }: { start: Loaded }) {
           <Card style={{ gap: 16 }}>
             <ToggleRow
               label="Mostrar meu WhatsApp"
-              sub={whatsapp ? 'Quem abrir a página pode chamar você' : 'Coloque seu número em Ajustes para ele aparecer'}
+              sub={whatsapp ? 'Quem abrir a página pode chamar você' : 'Coloque seu número em Ajustes > Seu espaço para ele aparecer'}
               value={site.show_whatsapp}
               onChange={(show_whatsapp) => set({ show_whatsapp })}
             >

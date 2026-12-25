@@ -2,6 +2,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Image, Linking, Platform, Pressable, ScrollView, View } from 'react-native';
 
+import { noticeText } from '@/domain/booking';
 import { addDays, dayMonth, formatDateBR, hhmm, inMinutes, longDay, shortWeekday } from '@/domain/dates';
 import { whatsappLink } from '@/domain/clients';
 import { couponDiscount } from '@/domain/coupons';
@@ -449,7 +450,7 @@ function Booking({ site }: { site: PublicSite | null }) {
             ) : (
               <Text style={T.sub}>{first} manda a chave Pix pelo WhatsApp.</Text>
             )}
-            <Text style={T.sub}>O valor é descontado no dia. Desmarcando com {done.refund_notice_hours}h de antecedência, ele é devolvido.</Text>
+            <Text style={T.sub}>O valor é descontado no dia. Desmarcando {noticeText(done.refund_notice_hours)}, ele é devolvido.</Text>
           </Card>
         ) : null}
         {hasPage ? (
@@ -711,8 +712,8 @@ function Booking({ site }: { site: PublicSite | null }) {
               {special
                 ? `Enviar não reserva o horário. O valor de um horário especial${place === 'domicilio' ? ' e o deslocamento são combinados' : ' pode mudar e é combinado'} com ${first}.`
                 : deposit > 0
-                ? `Para garantir o horário, o sinal é de ${brl(deposit)} (${page.deposit_percent}%) via Pix, descontado no dia. Cancelando com ${page.refund_notice_hours}h de antecedência, o sinal é devolvido.`
-                : `Você paga no dia do atendimento. Se precisar desmarcar, avise com ${page.refund_notice_hours}h de antecedência.`}{' '}
+                ? `Para garantir o horário, o sinal é de ${brl(deposit)} (${page.deposit_percent}%) via Pix, descontado no dia. Cancelando ${noticeText(page.refund_notice_hours)}, o sinal é devolvido.`
+                : `Você paga no dia do atendimento. Se precisar desmarcar, avise ${page.refund_notice_hours > 0 ? noticeText(page.refund_notice_hours) : 'antes do horário'}.`}{' '}
               Seu nome e WhatsApp são usados só para este {special ? 'pedido' : 'agendamento'} e ficam com {first}.
             </Text>
           </Card>

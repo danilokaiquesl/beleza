@@ -1,12 +1,19 @@
 import { describe, expect, it } from 'vitest';
 
-import { accountLabel, authMessage, deviceName, errorFromUrl, passkeyCancelled, readSettings } from './login';
+import { accountLabel, authMessage, deviceName, errorFromUrl, passkeyCancelled, passwordProblem, readSettings } from './login';
 
 describe('login', () => {
   it('traduz o erro pelo código antes do texto em inglês', () => {
     expect(authMessage({ code: 'passkey_disabled', message: 'x' })).toMatch(/ainda não foi ligado/);
     expect(authMessage({ code: 'webauthn_verification_failed', message: 'x' })).toMatch(/digital ou rosto/);
     expect(authMessage(new Error('Invalid login credentials'))).toBe('E-mail ou senha não conferem.');
+  });
+
+  it('confere a senha nova e explica por que o Supabase recusou', () => {
+    expect(passwordProblem('1234567')).toMatch(/8 caracteres/);
+    expect(passwordProblem('12345678')).toBeNull();
+    expect(authMessage({ code: 'same_password', message: 'New password should be different from the old password.' })).toMatch(/já é a sua senha/);
+    expect(authMessage({ code: 'reauthentication_needed', message: 'x' })).toMatch(/entre de novo/);
   });
 
   it('lê o erro da volta do Google/Apple na busca ou no #', () => {

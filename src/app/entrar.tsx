@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Animated, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { authMessage, passkeyCancelled, type LoginOptions } from '@/domain/login';
+import { authMessage, passkeyCancelled, passwordProblem, type LoginOptions } from '@/domain/login';
 import { clearReturnError, lastReturnError, sendPasswordReset, signInWithEmail, signInWithProvider, signUpWithEmail, type Provider } from '@/lib/auth';
 import { signInWithPasskey } from '@/lib/passkey';
 import { useFreshLoginOptions } from '@/store/useLoginOptions';
@@ -56,7 +56,8 @@ export default function Entrar() {
     go('email', async () => {
       if (!emailOk) throw new Error('Digite um e-mail válido.');
       if (mode === 'entrar') return signInWithEmail(email, password);
-      if (password.length < 8) throw new Error('A senha precisa ter pelo menos 8 caracteres.');
+      const problem = passwordProblem(password);
+      if (problem) throw new Error(problem);
       const mustConfirm = await signUpWithEmail(email, password);
       if (mustConfirm) setNotice(`Enviamos um link para ${email.trim()}. Abra o e-mail neste aparelho para ativar a conta.`);
     });
@@ -65,7 +66,7 @@ export default function Entrar() {
     go('reset', async () => {
       if (!emailOk) throw new Error('Digite seu e-mail acima para receber o link.');
       await sendPasswordReset(email);
-      setNotice('Se esse e-mail tiver conta, enviamos um link para entrar. Depois troque a senha em Ajustes e conta.');
+      setNotice('Se esse e-mail tiver conta, enviamos um link para entrar. Depois troque a senha em Ajustes > Trocar senha.');
     });
 
   const digital = () =>

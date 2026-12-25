@@ -17,10 +17,17 @@ export function authMessage(e: unknown): string {
   if (/email not confirmed/i.test(msg)) return 'Confirme seu e-mail pelo link que enviamos e tente de novo.';
   if (/already registered|already exists/i.test(msg)) return 'Esse e-mail já tem conta. Use "Entrar".';
   if (/password should be at least|weak password/i.test(msg)) return 'A senha precisa ter pelo menos 8 caracteres, com letras e números.';
+  if (/same_password/.test(code)) return 'Essa já é a sua senha. Escolha outra.';
+  if (/reauthentication_needed/.test(code) || /current password/i.test(msg)) return 'Por segurança, saia da conta, entre de novo e troque a senha em seguida.';
   if (/rate limit|too many/i.test(msg)) return 'Muitas tentativas. Espere um minuto e tente de novo.';
   if (/network|fetch/i.test(msg)) return 'Sem conexão. Confira a internet e tente de novo.';
   if (/provider is not enabled|unsupported provider/i.test(msg)) return 'Esse tipo de login ainda não foi ligado no Supabase.';
   return msg;
+}
+
+/** O que falta na senha nova; null = pode usar. */
+export function passwordProblem(password: string): string | null {
+  return password.length < 8 ? 'A senha precisa ter pelo menos 8 caracteres.' : null;
 }
 
 /** A pessoa fechou a janela da digital/rosto, ou não tem nada salvo neste aparelho (o navegador não diz qual dos dois). */

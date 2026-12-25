@@ -20,10 +20,10 @@ Expo Router. Banco: Supabase (Postgres) — esquema em `supabase/migrations`.
 - **Agenda**: 14 dias para a frente e 30 para trás, expediente e almoço, horários livres, bloqueio de manhã/tarde. Vista por **dia** ou por **semana**.
 - **Novo horário**: um ou mais serviços (soma preço e tempo), no espaço ou a
   domicílio (tempo de ida e volta + taxa), e **só mostra horários que cabem**.
-  Sinal opcional de 30%, descontado no final.
+  Sinal opcional (30% ou o que ela escolher), descontado no final.
 - **Atendimento**: lembrar e confirmar pelo WhatsApp, "Recebi o Pix" do sinal,
   chegou (registra atraso), terminou (recebe o restante e dá baixa no estoque),
-  desmarcar (devolve o sinal com 48h, senão retém), cuidados pós.
+  desmarcar (devolve o sinal com 48h ou o prazo dela, senão retém), cuidados pós.
 - **Acertar depois**: horário que já passou vira **Como foi?** (atendi, não veio
   ou remarcou), com as horas de verdade. **Atendi sem marcar** registra encaixe em
   qualquer dia e hora passados. Se a cliente pagou sem ser atendida, o valor
@@ -40,7 +40,8 @@ Expo Router. Banco: Supabase (Postgres) — esquema em `supabase/migrations`.
 - **Financeiro**: entradas e saídas do mês, fechamento por categoria, contas
   fixas do mês (DAS do MEI entra aqui como custo fixo), lançamento manual e
   **relatório do mês** (quem voltou, quem faltou, quem marcou sozinha).
-- **Ajustes**: nome do espaço, serviços (preço, tempo, cuidados pós), custos fixos.
+- **Ajustes**: seu espaço (nome, WhatsApp e chave Pix), sinal e cancelamento (porcentagem e
+  prazo de devolução), serviços (preço, tempo, cuidados pós), custos fixos.
 - **Criar**: stories prontos em 1080×1920 para baixar ou compartilhar no
   Instagram: horários livres da semana (tirados da agenda, dá para desmarcar
   algum), tabela de preços (serviços cadastrados, tema Clássico/Natal/Dia das
