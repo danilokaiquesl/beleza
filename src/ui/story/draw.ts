@@ -33,7 +33,7 @@ function font(size: number, family: string) {
   return `${Math.round(size)}px "${family}", Georgia, serif`;
 }
 
-function cover(ctx: Ctx, p: Photo, x: number, y: number, w: number, h: number) {
+export function cover(ctx: Ctx, p: Photo, x: number, y: number, w: number, h: number) {
   const { img } = p;
   const scale = Math.max(w / img.naturalWidth, h / img.naturalHeight) * Math.max(1, p.zoom);
   const dw = img.naturalWidth * scale;
