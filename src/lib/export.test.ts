@@ -44,7 +44,7 @@ describe('exportar', () => {
     const d = demoData(() => `id${n++}`);
     const sheets = exportSheets(
       { ...d, clients: [client({ marketingOptIn: false })], appointments: [appt({ serviceIds: [d.services[0].id, d.services[1].id] })], transactions: [{ id: 't', date: '2026-12-16', kind: 'saida', category: 'material', description: 'Henna', amountCents: 900 }] },
-      { ...NO_CLOUD, link: { slug: 'ana', business_id: 'x', enabled: true }, site: { cor_nova: 'vinho' } },
+      { ...NO_CLOUD, link: { slug: 'ana', business_id: 'x', enabled: true }, site: { tiktok: 'ana', cover_path: 'x/capa.jpg', cor_nova: 'vinho' } },
       'a@b.c',
       '2026-12-25',
     );
@@ -54,7 +54,7 @@ describe('exportar', () => {
     expect(col(by('Atendimentos'), 'Cliente')).toBe('Ana');
     expect(col(by('Atendimentos'), 'Serviços')).toBe('Design de sobrancelha + Design + henna');
     expect(col(by('Financeiro'), 'Valor (R$)')).toEqual({ cents: -900 });
-    expect(by('Página da cliente').rows).toEqual([['Endereço do link', 'ana'], ['Link ligado', 'Sim'], ['cor nova', 'vinho']]);
+    expect(by('Página da cliente').rows).toEqual([['Endereço do link', 'ana'], ['Link ligado', 'Sim'], ['TikTok', 'ana'], ['cor nova', 'vinho']]);
     for (const s of sheets) {
       expect(s.name.length).toBeLessThanOrEqual(31);
       for (const r of s.rows) expect(r.length).toBe(s.head.length);

@@ -52,7 +52,7 @@ export default function ExcluirConta() {
           <Card style={{ gap: 8 }}>
             <Text style={T.body}>{plural(clients.length, 'cliente', 'clientes')} e {plural(appointments.length, 'atendimento', 'atendimentos')}, com todo o histórico</Text>
             <Text style={T.body}>Financeiro, serviços, materiais e vales</Text>
-            <Text style={T.body}>Seu link de agendamento e as fotos dele</Text>
+            <Text style={T.body}>Seu link de agendamento, com o site e as fotos</Text>
             <Text style={T.body}>Seu login, em todos os aparelhos</Text>
           </Card>
         </Section>

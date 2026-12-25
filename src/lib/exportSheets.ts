@@ -49,8 +49,18 @@ const LINK_LABELS: Record<string, string> = {
   km_round_trip: 'Cobra ida e volta',
   km_max: 'Limite de km',
   base_label: 'De onde sai',
+  color: 'Cor da página',
+  font: 'Letra da página',
+  bio: 'Texto de apresentação',
+  instagram: 'Instagram',
+  tiktok: 'TikTok',
+  facebook: 'Facebook',
+  youtube: 'YouTube',
+  website: 'Site',
+  show_whatsapp: 'Mostra o WhatsApp',
+  show_hours: 'Mostra os horários',
 };
-const INTERNAL = new Set(['business_id', 'id', 'created_at', 'updated_at', 'base_lat', 'base_lng']);
+const INTERNAL = new Set(['business_id', 'id', 'created_at', 'updated_at', 'base_lat', 'base_lng', 'cover_path', 'avatar_path']);
 
 /** Uma linha por campo. Campo novo do banco aparece mesmo sem nome bonito aqui. */
 function fields(row: Record<string, unknown> | null): Cell[][] {
