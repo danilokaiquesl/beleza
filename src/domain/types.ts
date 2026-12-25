@@ -30,6 +30,7 @@ export interface Client {
   instagram?: string;
   birthday?: ISODate;
   notes?: string;
+  tags?: string[]; // etiquetas que a dona criou (tabela client_tags, migração 0016)
   allergies?: string; // dado sensível (LGPD): só aparece na ficha
   isMinor?: boolean;
   guardianName?: string;

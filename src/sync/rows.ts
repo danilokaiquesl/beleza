@@ -28,7 +28,7 @@ export interface TableDef {
   table: string;
   /** colunas da chave primária */
   key: string[];
-  /** criada pela migração 0008: sem ela, os dados ficam só no aparelho */
+  /** criada por uma migração mais nova (0008, 0016): sem ela, os dados ficam só no aparelho */
   optional?: boolean;
 }
 
@@ -50,6 +50,7 @@ export const TABLES: TableDef[] = [
   { table: 'gift_vouchers', key: ['id'], optional: true },
   { table: 'voucher_uses', key: ['id'], optional: true },
   { table: 'loyalty_rewards', key: ['id'], optional: true },
+  { table: 'client_tags', key: ['client_id', 'tag'], optional: true },
 ];
 
 /** Linhas de cada tabela, indexadas pela chave primária. */
@@ -254,6 +255,7 @@ export function toSnapshot(data: AppData, businessId: string, ownerId: string): 
       stamps: x.stamps,
       reward: x.reward,
     })),
+    client_tags: data.clients.flatMap((c) => (c.tags ?? []).map((tag) => ({ business_id: b, client_id: c.id, tag }))),
   };
 
   const snap: Snapshot = {};
@@ -272,7 +274,7 @@ export function withoutTables(snap: Snapshot, missing: Iterable<string>): Snapsh
 }
 
 /** O que fica do aparelho quando a tabela ainda não existe no banco. */
-export type LocalOnly = Partial<Pick<AppData, 'settings' | 'vouchers' | 'voucherUses' | 'loyaltyRewards'>>;
+export type LocalOnly = Partial<Pick<AppData, 'settings' | 'clients' | 'vouchers' | 'voucherUses' | 'loyaltyRewards'>>;
 
 /** Linhas cruas vindas do banco → estado do app. */
 export function fromRows(raw: Record<string, Row[]>, fallback: Settings, local: LocalOnly = {}): AppData {
@@ -358,6 +360,13 @@ export function fromRows(raw: Record<string, Row[]>, fallback: Settings, local: 
     active: Boolean(v.active),
   }));
 
+  const tags = new Map<string, string[]>();
+  if (raw.client_tags) {
+    for (const t of raw.client_tags) tags.set(String(t.client_id), [...(tags.get(String(t.client_id)) ?? []), String(t.tag)]);
+  } else {
+    for (const c of local.clients ?? []) if (c.tags?.length) tags.set(c.id, c.tags);
+  }
+
   const clients: Client[] = (raw.clients ?? []).map((c) => ({
     id: String(c.id),
     name: String(c.name),
@@ -365,6 +374,7 @@ export function fromRows(raw: Record<string, Row[]>, fallback: Settings, local: 
     instagram: str(c.instagram),
     birthday: str(c.birthday),
     notes: str(c.notes),
+    ...(tags.has(String(c.id)) && { tags: tags.get(String(c.id))!.sort((x, y) => x.localeCompare(y)) }),
     allergies: str(c.allergies),
     isMinor: Boolean(c.is_minor),
     guardianName: str(c.guardian_name),

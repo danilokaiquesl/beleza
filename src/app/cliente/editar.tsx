@@ -7,6 +7,7 @@ import type { Client } from '@/domain/types';
 import { uid, useMimo } from '@/store/useMimo';
 import { formatPhone } from '@/domain/publicBooking';
 import { Button, Field, Page, Segmented } from '@/ui/kit';
+import { TagPicker } from '@/ui/tags';
 import { toast } from '@/ui/Toast';
 import { Text } from '@/ui/Text';
 import { T } from '@/ui/theme';
@@ -72,6 +73,10 @@ export default function EditarCliente() {
         {c.isMinor ? (
           <Field label="Nome do responsável" value={c.guardianName ?? ''} onChangeText={(guardianName) => set({ guardianName })} />
         ) : null}
+        <View style={{ gap: 8 }}>
+          <Text style={T.label}>Etiquetas (opcional)</Text>
+          <TagPicker value={c.tags ?? []} onChange={(tags) => set({ tags: tags.length ? tags : undefined })} />
+        </View>
         <Field label="Observações" value={c.notes ?? ''} onChangeText={(notes) => set({ notes })} multiline />
       </View>
     </Page>

@@ -10,6 +10,7 @@ import { useMimo } from '@/store/useMimo';
 import { Avatar, Button, Empty, List, Row, Segmented, TabScreen, st } from '@/ui/kit';
 import { ClientesDesk } from '@/ui/desk/Clientes';
 import { useDesktop } from '@/ui/desktop';
+import { useTagFilter } from '@/ui/tags';
 import { C } from '@/ui/theme';
 
 type Filter = 'ativas' | 'inativas';
@@ -26,8 +27,8 @@ function ClientesMobile() {
   const [sort, setSort] = useState<Sort>('nome');
   const day = today();
 
-  const rows = clients
-    .filter((c) => (filter === 'ativas' ? c.active : !c.active))
+  const { shown, bar: byTag, on: tagged } = useTagFilter(clients.filter((c) => (filter === 'ativas' ? c.active : !c.active)));
+  const rows = shown
     .filter((c) => !q || c.name.toLowerCase().includes(q.toLowerCase()) || c.phone.includes(q))
     .map((c) => ({ c, s: clientStats(c.id, appointments, day) }))
     .sort((a, b) =>
@@ -83,8 +84,9 @@ function ClientesMobile() {
       {search}
       {byState}
       {bySort}
+      {byTag}
       {rows.length === 0 ? (
-        <Empty icon="users" text={filter === 'ativas' ? 'Nenhuma cliente ainda. Toque em Nova para cadastrar.' : 'Nenhuma cliente inativa.'} />
+        <Empty icon="users" text={q ? `Ninguém com "${q}"${tagged ? ' nesta etiqueta' : ''}.` : filter === 'ativas' ? 'Nenhuma cliente ainda. Toque em Nova para cadastrar.' : 'Nenhuma cliente inativa.'} />
       ) : (
         <List>
           {rows.map(({ c, s }, i) => (
@@ -93,7 +95,7 @@ function ClientesMobile() {
               first={i === 0}
               left={<Avatar name={c.name} />}
               title={c.name}
-              sub={s.lastVisit ? `${plural(s.visits, 'visita', 'visitas')} · última ${dayMonth(s.lastVisit)}` : 'Ainda sem atendimento'}
+              sub={`${s.lastVisit ? `${plural(s.visits, 'visita', 'visitas')} · última ${dayMonth(s.lastVisit)}` : 'Ainda sem atendimento'}${c.tags?.length ? `\n${c.tags.join(' · ')}` : ''}`}
               value={s.ltvCents ? brl(s.ltvCents) : undefined}
               onPress={() => router.push(`/cliente/${c.id}`)}
             />

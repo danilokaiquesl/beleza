@@ -91,14 +91,14 @@ export function exportSheets(data: AppData, cloud: CloudData, email: string | un
   const byCollection: Record<Exclude<keyof AppData, 'settings'>, SheetData> = {
     clients: {
       name: 'Clientes',
-      head: ['Nome', 'WhatsApp', 'Instagram', 'Aniversário', 'Observações', 'Alergias', 'Menor de idade', 'Responsável', 'Cliente desde', 'Situação', 'Inativada em', 'Motivo', 'Veio pelo link', 'Aceita promoções', 'Autoriza fotos', 'Autoriza guardar alergias', 'Respondeu em', 'Visitas', 'Total gasto', 'Última visita', 'Faltas'],
+      head: ['Nome', 'WhatsApp', 'Instagram', 'Aniversário', 'Etiquetas', 'Observações', 'Alergias', 'Menor de idade', 'Responsável', 'Cliente desde', 'Situação', 'Inativada em', 'Motivo', 'Veio pelo link', 'Aceita promoções', 'Autoriza fotos', 'Autoriza guardar alergias', 'Respondeu em', 'Visitas', 'Total gasto', 'Última visita', 'Faltas'],
       rows: [...data.clients]
         .sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'))
         .map((c) => {
           const st = clientStats(c.id, data.appointments, today);
           // sem resposta da cliente é diferente de "não"
           const answer = (v: boolean | undefined) => (c.consentAt || v ? yes(v) : 'Não respondeu');
-          return [c.name, c.phone, c.instagram, day(c.birthday), c.notes, c.allergies, yes(c.isMinor), c.guardianName, day(c.createdAt), c.active ? 'Ativa' : 'Inativa', day(c.inactivatedAt), c.inactivationReason, yes(c.source === 'link'), answer(c.marketingOptIn), answer(c.photoOptIn), answer(c.healthConsent), stamp(c.consentAt), st.visits, money(st.ltvCents), day(st.lastVisit), st.noShows];
+          return [c.name, c.phone, c.instagram, day(c.birthday), c.tags?.join(', '), c.notes, c.allergies, yes(c.isMinor), c.guardianName, day(c.createdAt), c.active ? 'Ativa' : 'Inativa', day(c.inactivatedAt), c.inactivationReason, yes(c.source === 'link'), answer(c.marketingOptIn), answer(c.photoOptIn), answer(c.healthConsent), stamp(c.consentAt), st.visits, money(st.ltvCents), day(st.lastVisit), st.noShows];
         }),
     },
     appointments: {

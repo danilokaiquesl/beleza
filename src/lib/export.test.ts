@@ -43,13 +43,14 @@ describe('exportar', () => {
     let n = 0;
     const d = demoData(() => `id${n++}`);
     const sheets = exportSheets(
-      { ...d, clients: [client({ marketingOptIn: false })], appointments: [appt({ serviceIds: [d.services[0].id, d.services[1].id] })], transactions: [{ id: 't', date: '2026-12-16', kind: 'saida', category: 'material', description: 'Henna', amountCents: 900 }] },
+      { ...d, clients: [client({ marketingOptIn: false, tags: ['Noiva', 'VIP'] })], appointments: [appt({ serviceIds: [d.services[0].id, d.services[1].id] })], transactions: [{ id: 't', date: '2026-12-16', kind: 'saida', category: 'material', description: 'Henna', amountCents: 900 }] },
       { ...NO_CLOUD, link: { slug: 'ana', business_id: 'x', enabled: true }, site: { tiktok: 'ana', cover_path: 'x/capa.jpg', cor_nova: 'vinho' } },
       'a@b.c',
       '2026-12-25',
     );
     const by = (name: string) => sheets.find((s) => s.name === name)!;
     expect(col(by('Clientes'), 'Total gasto')).toEqual({ cents: 4000 });
+    expect(col(by('Clientes'), 'Etiquetas')).toBe('Noiva, VIP');
     expect(col(by('Clientes'), 'Aceita promoções')).toBe('Não respondeu');
     expect(col(by('Atendimentos'), 'Cliente')).toBe('Ana');
     expect(col(by('Atendimentos'), 'Serviços')).toBe('Design de sobrancelha + Design + henna');

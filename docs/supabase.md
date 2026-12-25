@@ -280,3 +280,15 @@ e a tela Minha página avisa que falta a migração.
 - A prévia do link no WhatsApp é a função `functions/agendar/[slug].ts`, do
   Cloudflare. Conta no mesmo limite grátis de 100 mil acessos por dia do link da
   agenda. Se o banco não responder em 1,5 s, a página abre sem a prévia.
+
+## Etiquetas de clientes
+
+Precisa da migração `0016_etiquetas_clientes.sql`. Pode rodar antes ou depois de
+publicar a versão nova do app: sem ela, as etiquetas ficam só no aparelho e sobem
+sozinhas quando a tabela existir.
+
+- Cada linha de `client_tags` é uma etiqueta em uma cliente. Não há lista à parte:
+  uma etiqueta existe enquanto alguma cliente tiver ela.
+- Só a dona vê e muda. Nenhuma função pública lê essa tabela.
+- **Sumidas** não é etiqueta gravada: o app calcula na hora, com a mesma regra do
+  "Quem chamar hoje" (passou do ritmo de volta e não tem horário marcado).
