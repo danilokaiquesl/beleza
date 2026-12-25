@@ -22,7 +22,7 @@ const TRAVEL = [15, 30, 45, 60];
 const FEES = [0, 1000, 2000, 3000];
 
 export default function NovoHorario() {
-  const params = useLocalSearchParams<{ date?: string; clientId?: string; pedido?: string }>();
+  const params = useLocalSearchParams<{ date?: string; clientId?: string; pedido?: string; start?: string }>();
   const { clients, services, appointments, blocks, settings, book, saveClient } = useMimo();
   // veio de um pedido de horário especial: tudo já preenchido, e ela muda o que combinou
   const [req] = useState(() => useSpecials.getState().items.find((r) => r.id === params.pedido && r.status === 'aberto'));
@@ -41,7 +41,9 @@ export default function NovoHorario() {
   const [feeOther, setFeeOther] = useState('');
   const [address, setAddress] = useState(req?.address ?? '');
   const [date, setDate] = useState(req?.date ?? params.date ?? today());
-  const [startMin, setStartMin] = useState<number | null>(null);
+  // clicou num horário vazio da agenda do computador: ele já vem escolhido quando couber
+  const [wish, setWish] = useState<number | null>(params.start ? Number(params.start) : null);
+  const [startMin, setStartMin] = useState<number | null>(wish);
   // hora livre, fora dos horários que a agenda sugere
   const [custom, setCustom] = useState(!!req);
   const [dayText, setDayText] = useState(formatDateBR(date));
@@ -97,6 +99,7 @@ export default function NovoHorario() {
     setDate(d);
     setDayText(formatDateBR(d));
     setStartMin(null);
+    setWish(null);
   };
   const toggleCustom = () => {
     if (!custom && startMin != null) setTimeText(hhmm(startMin));
@@ -107,7 +110,7 @@ export default function NovoHorario() {
 
   const toggle = (id: string) => {
     setServiceIds((ids) => (ids.includes(id) ? ids.filter((x) => x !== id) : [...ids, id]));
-    setStartMin(null);
+    setStartMin(wish);
   };
 
   const save = async () => {
@@ -165,7 +168,7 @@ export default function NovoHorario() {
             value={place}
             onChange={(p) => {
               setPlace(p);
-              setStartMin(null);
+              setStartMin(wish);
             }}
             options={[
               { value: 'salao', label: 'No espaço' },
@@ -178,7 +181,7 @@ export default function NovoHorario() {
               <Text style={T.label}>Tempo de ida (a volta conta igual)</Text>
               <View style={st.wrap}>
                 {TRAVEL.map((m) => (
-                  <Pill key={m} label={`${m} min`} selected={travelMin === m} onPress={() => { setTravelMin(m); setStartMin(null); }} />
+                  <Pill key={m} label={`${m} min`} selected={travelMin === m} onPress={() => { setTravelMin(m); setStartMin(wish); }} />
                 ))}
               </View>
               <Text style={T.label}>Taxa de deslocamento</Text>
@@ -221,7 +224,7 @@ export default function NovoHorario() {
           ) : durationMin === 0 ? (
             <Text style={T.sub}>Escolha os serviços para ver os horários que cabem.</Text>
           ) : (
-            <SlotPills slots={slots} value={startMin} onChange={setStartMin} durationMin={durationMin} />
+            <SlotPills slots={slots} value={startMin} onChange={(m) => { setStartMin(m); setWish(null); }} durationMin={durationMin} />
           )}
         </Section>
 

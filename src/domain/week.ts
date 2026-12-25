@@ -24,3 +24,25 @@ export function weekSpan(days: ISODate[], hours: Settings['hours'], appts: Appoi
   if (from > to) return { from: 9 * 60, to: 18 * 60 };
   return { from: Math.floor(from / 60) * 60, to: Math.min(1440, Math.ceil(to / 60) * 60) };
 }
+
+/** Horários que se cruzam dividem a largura do dia. `of` = quantas faixas, `lane` = qual é a dele. */
+export function lanes(items: { id: string; start: number; end: number }[]): Map<string, { lane: number; of: number }> {
+  const out = new Map<string, { lane: number; of: number }>();
+  let group: string[] = [];
+  let ends: number[] = [];
+  const close = () => {
+    for (const id of group) out.get(id)!.of = ends.length;
+    group = [];
+    ends = [];
+  };
+  for (const it of [...items].sort((a, b) => a.start - b.start || b.end - a.end)) {
+    if (group.length && it.start >= Math.max(...ends)) close();
+    let lane = ends.findIndex((e) => e <= it.start);
+    if (lane < 0) lane = ends.length;
+    ends[lane] = it.end;
+    out.set(it.id, { lane, of: 1 });
+    group.push(it.id);
+  }
+  close();
+  return out;
+}

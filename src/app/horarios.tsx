@@ -7,7 +7,8 @@ import { DAY_NAMES, parseTime, WEEK_ORDER, weekProblems } from '@/domain/hours';
 import type { DayHours, Settings, Weekday } from '@/domain/types';
 import { supabaseConfigured } from '@/lib/supabase';
 import { useMimo } from '@/store/useMimo';
-import { Button, Card, Field, List, Page, Pill, Segmented, st, Toggle } from '@/ui/kit';
+import { useDense } from '@/ui/desktop';
+import { Button, Card, dk, Field, List, Page, Pill, Segmented, st, Toggle } from '@/ui/kit';
 import { toast } from '@/ui/Toast';
 import { Text } from '@/ui/Text';
 import { C, T } from '@/ui/theme';
@@ -61,6 +62,7 @@ function initial(hours: Settings['hours']) {
 }
 
 function TimeBox({ value, onChange, label, bad }: { value: string; onChange: (t: string) => void; label: string; bad?: boolean }) {
+  const dense = useDense();
   return (
     <TextInput
       accessibilityLabel={label}
@@ -73,7 +75,7 @@ function TimeBox({ value, onChange, label, bad }: { value: string; onChange: (t:
       inputMode="numeric"
       maxLength={5}
       selectTextOnFocus
-      style={[st.timeIn, bad && { borderColor: C.bad.fg }]}
+      style={[st.timeIn, dense && dk.input, bad && { borderColor: C.bad.fg }]}
     />
   );
 }

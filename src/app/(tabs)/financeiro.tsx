@@ -8,6 +8,8 @@ import { vouchersToServe } from '@/domain/vouchers';
 import { brl } from '@/domain/money';
 import { useMimo } from '@/store/useMimo';
 import { Button, Card, Empty, Hero, IconBox, List, Row, Section, Side, SumLine, TabScreen } from '@/ui/kit';
+import { FinanceiroDesk } from '@/ui/desk/Financeiro';
+import { useDesktop } from '@/ui/desktop';
 import { Text } from '@/ui/Text';
 import { C, F, T } from '@/ui/theme';
 
@@ -23,6 +25,10 @@ function confirmRemove(onYes: () => void) {
 }
 
 export default function Financeiro() {
+  return useDesktop() ? <FinanceiroDesk /> : <FinanceiroMobile />;
+}
+
+function FinanceiroMobile() {
   const { transactions, fixedCosts, vouchers, voucherUses, removeTransaction } = useMimo();
   const [month, setMonth] = useState(monthKey(today()));
   const toServe = vouchersToServe(vouchers, voucherUses, today());

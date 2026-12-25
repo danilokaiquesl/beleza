@@ -8,6 +8,7 @@ import { loyaltyCard, loyaltyMessage } from '@/domain/loyalty';
 import { receivedFor } from '@/domain/outcome';
 import { useMimo } from '@/store/useMimo';
 import { byTime, serviceNames, statusOf } from '@/ui/appt';
+import { useDense } from '@/ui/desktop';
 import { Button, Card, Columns, Empty, Kpis, List, Page, Row, Section, Side, Status } from '@/ui/kit';
 import { StampCard } from '@/ui/StampCard';
 import { Text } from '@/ui/Text';
@@ -16,6 +17,7 @@ import { C, T } from '@/ui/theme';
 export default function ClienteFicha() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { clients, appointments, services, transactions, settings, loyaltyRewards, giveReward, inactivateClient, reactivateClient } = useMimo();
+  const dense = useDense();
   const c = clients.find((x) => x.id === id);
   if (!c) return <Page><Empty text="Cliente não encontrada." /></Page>;
 
@@ -24,10 +26,10 @@ export default function ClienteFicha() {
   const hist = appointments.filter((a) => a.clientId === c.id).sort(byTime).reverse();
 
   return (
-    <Page wide>
-      <Columns gap={24}>
+    <Page wide title={c.name}>
+      <Columns gap={dense ? 20 : 24}>
         <View style={{ gap: 6 }}>
-          <Text style={T.display}>{c.name}</Text>
+          {dense ? null : <Text style={T.display}>{c.name}</Text>}
           <Text style={T.sub}>
             {c.phone}
             {c.instagram ? ` · @${c.instagram.replace(/^@/, '')}` : ''}

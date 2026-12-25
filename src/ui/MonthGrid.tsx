@@ -7,7 +7,7 @@ import { weekOf } from '@/domain/week';
 
 import { Icon } from './Icon';
 import { Text } from './Text';
-import { C, F, HAIR, R } from './theme';
+import { C, F, HAIR } from './theme';
 
 const HEAD = ['seg', 'ter', 'qua', 'qui', 'sex', 'sáb', 'dom'];
 
@@ -78,13 +78,13 @@ function Arrow({ label, next, onPress }: { label: string; next?: boolean; onPres
 }
 
 const s = StyleSheet.create({
-  box: { borderWidth: HAIR, borderColor: C.line, borderRadius: R.card, padding: 14, gap: 2, backgroundColor: C.surface },
+  box: { borderWidth: HAIR, borderColor: C.line, borderRadius: 14, padding: 12, gap: 2, backgroundColor: C.surface },
   top: { flexDirection: 'row', alignItems: 'center', paddingLeft: 8, marginBottom: 4 },
-  month: { flex: 1, fontFamily: F.title2, fontSize: 16, color: C.ink },
-  arrow: { width: 38, height: 38, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: C.surface },
+  month: { flex: 1, fontFamily: F.title2, fontSize: 15, color: C.ink },
+  arrow: { width: 32, height: 32, borderRadius: 9, alignItems: 'center', justifyContent: 'center', backgroundColor: C.surface },
   week: { flexDirection: 'row', gap: 2 },
   head: { flex: 1, textAlign: 'center', fontSize: 12, color: C.muted, paddingVertical: 4 },
-  cell: { flex: 1, height: 40, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
-  num: { fontFamily: F.semi, fontSize: 14.5, lineHeight: 18 },
+  cell: { flex: 1, height: 36, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
+  num: { fontFamily: F.semi, fontSize: 13.5, lineHeight: 17 },
   dot: { width: 5, height: 5, borderRadius: 3, marginTop: 2 },
 });

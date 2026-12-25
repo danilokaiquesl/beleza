@@ -7,7 +7,8 @@ import { buildCandidates, dddOf, searchable, type Candidate, type CandidateStatu
 import { hasContactPicker, openContactsFile, openInChrome, phoneKind, pickContacts } from '@/lib/contacts';
 import { useMimo } from '@/store/useMimo';
 import { Icon } from '@/ui/Icon';
-import { Avatar, Button, Card, Empty, Field, IconBox, List, Option, Page, Pill, Row, Section, Status, st } from '@/ui/kit';
+import { useDense } from '@/ui/desktop';
+import { Avatar, BigTitle, Button, Card, dk, Empty, Field, IconBox, List, Option, Page, Pill, Row, Section, st, Status } from '@/ui/kit';
 import { Text } from '@/ui/Text';
 import { toast } from '@/ui/Toast';
 import { C, T } from '@/ui/theme';
@@ -42,6 +43,7 @@ const HOW = {
 export default function ImportarContatos() {
   const { clients, addClients, settings } = useMimo();
   // false também quando o navegador diz que tem a lista, mas falha ao abrir
+  const dense = useDense();
   const [picker, setPicker] = useState(hasContactPicker);
   const [byFile, setByFile] = useState(!picker);
   const [kind] = useState(phoneKind);
@@ -119,7 +121,7 @@ export default function ImportarContatos() {
   if (!raw) {
     const toChrome = kind === 'android' && !picker;
     return (
-      <Page
+      <Page panel
         footer={
           <>
             {err ? <Text accessibilityRole="alert" style={[T.sub, { color: C.bad.fg }]}>{err}</Text> : null}
@@ -140,7 +142,7 @@ export default function ImportarContatos() {
         <View style={{ gap: 24 }}>
           <View style={{ gap: 12 }}>
             <IconBox name="users" />
-            <Text style={T.display}>Traga suas clientes dos contatos</Text>
+            <BigTitle>Traga suas clientes dos contatos</BigTitle>
             <Text style={T.body}>
               {!byFile
                 ? 'Seu celular abre a lista de contatos e você marca quem é cliente.'
@@ -209,7 +211,7 @@ export default function ImportarContatos() {
             accessibilityLabel="Buscar nos contatos"
             placeholder="Buscar por nome ou telefone"
             placeholderTextColor={C.faint}
-            style={st.input}
+            style={[st.input, dense && dk.input]}
           />
         ) : null}
         <View style={[st.secH, { minHeight: 24 }]}>

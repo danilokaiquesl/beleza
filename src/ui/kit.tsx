@@ -1,6 +1,6 @@
-import { router } from 'expo-router';
+import { router, useNavigation } from 'expo-router';
 import type React from 'react';
-import { Children, createContext, isValidElement, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
+import { Children, createContext, isValidElement, useContext, useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import {
   Animated,
   Modal,
@@ -21,12 +21,31 @@ import { useMimo } from '@/store/useMimo';
 
 import { Icon, Wordmark } from './Icon';
 import { InnerMenu } from './InnerMenu';
-import { useDesktop } from './desktop';
+import { setHeadAction } from './deskHead';
+import { useDense, useDesktop } from './desktop';
 import { DUR, EASE, NATIVE, STAGGER, usePressScale, useReducedMotion, useToggleAnim } from './motion';
 import type { IconName } from './svgData';
 import { Text } from './Text';
 import { C, F, HAIR, MAX_W, R, T } from './theme';
 import { watchUnsaved } from './unsaved';
+
+/** No computador o botão tem a largura do texto; dentro de coluna estreita ou janela, ocupa a linha. */
+const Fill = createContext(false);
+export const Wide = ({ children }: { children: ReactNode }) => <Fill.Provider value>{children}</Fill.Provider>;
+
+/** Rodapé do computador: os botões ficam em fila, com o de apagar longe do principal. */
+const Bar = createContext(false);
+const APART = { order: -1, marginRight: 'auto' } as unknown as ViewStyle;
+
+/** Botões lado a lado que dividem a largura; no computador, cada um fica com a sua. */
+export function Share({ children, flex = 1 }: { children: ReactNode; flex?: number }) {
+  return <View style={useDense() ? undefined : { flex }}>{children}</View>;
+}
+
+/** Nome grande no alto de uma tela interna. */
+export function BigTitle({ children }: { children: ReactNode }) {
+  return <Text style={useDense() ? dk.big : T.display}>{children}</Text>;
+}
 
 const APress = Animated.createAnimatedComponent(Pressable);
 
@@ -113,6 +132,7 @@ export function Side({ children }: { children: ReactNode; sticky?: boolean }) {
 /** Conteúdo empilhado no celular; no computador, os {@link Side} vão para a direita. */
 export function Columns({ children, gap, sideWidth = 340, even }: { children: ReactNode; gap: number; sideWidth?: number; even?: boolean }) {
   const desktop = useDesktop();
+  const dense = useDense();
   if (!desktop) return <View style={{ gap }}>{children}</View>;
   const all = Children.toArray(children);
   const isSide = (c: ReactNode) => isValidElement(c) && c.type === Side;
@@ -121,10 +141,12 @@ export function Columns({ children, gap, sideWidth = 340, even }: { children: Re
   if (!side.length || !main.length) return <View style={{ gap }}>{all}</View>;
   const sticky = side.some((c) => isValidElement<{ sticky?: boolean }>(c) && c.props.sticky);
   return (
-    <View style={{ flexDirection: 'row', gap: 32 }}>
+    <View style={{ flexDirection: 'row', gap: dense ? 24 : 32 }}>
       <View style={{ flex: 1, minWidth: 0, gap }}>{main}</View>
       <View style={even ? { flex: 1, minWidth: 0 } : { width: sideWidth }}>
-        <View style={[{ gap }, sticky && ({ position: 'sticky', top: 24 } as unknown as ViewStyle)]}>{side}</View>
+        <View style={[{ gap }, sticky && ({ position: 'sticky', top: 24 } as unknown as ViewStyle)]}>
+          <Fill.Provider value>{side}</Fill.Provider>
+        </View>
       </View>
     </View>
   );
@@ -151,16 +173,16 @@ export function TabScreen({ title, subtitle, children, action, avatarRef }: { ti
   if (desktop) {
     // o logo, os avisos e os ajustes ficam no menu lateral
     return (
-      <View style={st.root}>
-        <ScrollView contentContainerStyle={st.wide}>
-          <View style={st.titleRow}>
-            <View style={st.titleBox}>
-              <Text accessibilityRole="header" style={T.display}>{title}</Text>
-              {subtitle ? <Text style={[T.sub, st.subtitle]}>{subtitle}</Text> : null}
+      <View style={dk.root}>
+        <ScrollView contentContainerStyle={dk.wide}>
+          <View style={dk.head}>
+            <View style={{ flex: 1, minWidth: 0 }}>
+              <Text accessibilityRole="header" style={dk.title}>{title}</Text>
+              {subtitle ? <Text style={T.sub}>{subtitle}</Text> : null}
             </View>
             {action}
           </View>
-          <Columns gap={28}>{children}</Columns>
+          {children}
         </ScrollView>
       </View>
     );
@@ -197,8 +219,8 @@ export function TabScreen({ title, subtitle, children, action, avatarRef }: { ti
   );
 }
 
-const WIDE = 1080;
-const FORM = 640;
+export const WIDE = 1080;
+export const FORM = 640;
 
 /** Avisa a tela que ela começou a preencher alguma coisa. */
 const Touched = createContext<() => void>(() => {});
@@ -208,8 +230,10 @@ const Touched = createContext<() => void>(() => {});
  * da pilha. `draft`: o que ela preenche só vale depois de salvar, então o menu
  * pergunta antes de sair. `saves`: muda a cada salvar, nas telas que continuam
  * abertas depois disso. `wide`: no computador, usa duas colunas (com Columns).
+ * `headAction`: no computador, os botões do rodapé vão para o cabeçalho. `panel`:
+ * no computador, o conteúdo fica num painel branco (o `draft` já fica).
  */
-export function Page({ children, footer, draft, saves, wide }: { children: ReactNode; footer?: ReactNode; draft?: boolean; saves?: number; wide?: boolean }) {
+export function Page({ children, footer, draft, saves, wide, headAction, panel = draft, title }: { children: ReactNode; footer?: ReactNode; draft?: boolean; saves?: number; wide?: boolean; headAction?: boolean; panel?: boolean; title?: string }) {
   const touched = useRef(false);
   const [touch] = useState(() => () => {
     touched.current = true;
@@ -220,15 +244,26 @@ export function Page({ children, footer, draft, saves, wide }: { children: React
   useEffect(() => watchUnsaved(() => !!draft && touched.current), [draft]);
   const desktop = useDesktop();
   const col: ViewStyle = desktop ? { ...COL, maxWidth: wide ? WIDE : FORM } : COL;
+  // o cabeçalho do computador alinha o título com a coluna da tela
+  const nav = useNavigation();
+  const headId = useId();
+  useLayoutEffect(() => {
+    if (desktop) nav.setOptions({ wide: !!wide, headId, ...(title ? { title } : {}) } as object);
+  }, [desktop, nav, wide, headId, title]);
+  const inHead = desktop && headAction;
+  useLayoutEffect(() => {
+    if (inHead) setHeadAction(headId, footer);
+  });
+  useEffect(() => () => setHeadAction(headId, null), [headId]);
   return (
     <Touched.Provider value={touch}>
-      <View style={st.root}>
-        <ScrollView style={{ flex: 1 }} contentContainerStyle={[st.scroll, { paddingTop: 16 }, desktop && { paddingHorizontal: 32 }]} keyboardShouldPersistTaps="handled">
-          <Appear style={col}>{children}</Appear>
+      <View style={[st.root, desktop && dk.root]}>
+        <ScrollView style={{ flex: 1 }} contentContainerStyle={[st.scroll, { paddingTop: 16 }, desktop && dk.page]} keyboardShouldPersistTaps="handled">
+          {desktop ? <View style={panel && !wide ? [col, dk.panel] : col}>{children}</View> : <Appear style={col}>{children}</Appear>}
         </ScrollView>
-        {footer ? (
-          <View style={st.footer}>
-            <View style={[col, { gap: 8 }]}>{footer}</View>
+        {footer && !inHead ? (
+          <View style={[st.footer, desktop && dk.footer]}>
+            <View style={[col, { gap: 8 }, desktop && dk.footerRow]}>{desktop ? <Bar.Provider value>{footer}</Bar.Provider> : footer}</View>
           </View>
         ) : null}
         <InnerMenu unsaved={() => !!draft && touched.current} />
@@ -238,14 +273,15 @@ export function Page({ children, footer, draft, saves, wide }: { children: React
 }
 
 export function Section({ title, link, onLink, children }: { title?: string; link?: string; onLink?: () => void; children: ReactNode }) {
+  const dense = useDense();
   return (
-    <View style={{ gap: 12 }}>
+    <View style={{ gap: dense ? 10 : 12 }}>
       {title ? (
         <View style={st.secH}>
-          <Text style={T.title}>{title}</Text>
+          <Text accessibilityRole={dense ? 'header' : undefined} style={dense ? dk.section : T.title}>{title}</Text>
           {link ? (
             <Pressable onPress={onLink} hitSlop={12} style={({ pressed }) => pressed && { opacity: 0.5 }}>
-              <Text style={st.link}>{link}</Text>
+              <Text style={[st.link, dense && { fontSize: 13.5 }]}>{link}</Text>
             </Pressable>
           ) : null}
         </View>
@@ -256,11 +292,13 @@ export function Section({ title, link, onLink, children }: { title?: string; lin
 }
 
 export function Card({ children, style }: { children: ReactNode; style?: ViewStyle }) {
-  return <View style={[st.card, style]}>{children}</View>;
+  const dense = useDense();
+  return <View style={[st.card, dense && dk.card, style]}>{children}</View>;
 }
 
 export function List({ children }: { children: ReactNode }) {
-  return <View style={st.list}>{children}</View>;
+  const dense = useDense();
+  return <View style={[st.list, dense && dk.list]}>{children}</View>;
 }
 
 export function Row({
@@ -280,24 +318,26 @@ export function Row({
   first?: boolean;
   chevron?: boolean;
 }) {
+  const dense = useDense();
   return (
     <Pressable
       onPress={onPress}
       disabled={!onPress}
-      style={({ pressed }) => [st.row, !first && st.rowBorder, pressed && { backgroundColor: C.press }]}
+      style={({ pressed }) => [st.row, dense && dk.row, !first && st.rowBorder, pressed && { backgroundColor: C.press }]}
     >
       {left}
       <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
-        <Text style={st.rowT} numberOfLines={1}>{title}</Text>
-        {sub ? <Text style={T.sub}>{sub}</Text> : null}
+        <Text style={[st.rowT, dense && dk.rowT]} numberOfLines={1}>{title}</Text>
+        {sub ? <Text style={[T.sub, dense && dk.sub]}>{sub}</Text> : null}
       </View>
-      {value ? <Text style={st.rowV}>{value}</Text> : null}
-      {chevron ? <Icon name="chev" size={18} color={C.faint} /> : null}
+      {value ? <Text style={[st.rowV, dense && dk.rowV]}>{value}</Text> : null}
+      {chevron ? <Icon name="chev" size={dense ? 15 : 18} color={C.faint} /> : null}
     </Pressable>
   );
 }
 
 export function Avatar({ name }: { name: string }) {
+  const dense = useDense();
   const ini = name
     .split(' ')
     .filter(Boolean)
@@ -305,16 +345,17 @@ export function Avatar({ name }: { name: string }) {
     .map((p) => p[0].toUpperCase())
     .join('');
   return (
-    <View style={st.av}>
-      <Text style={st.avT}>{ini}</Text>
+    <View style={[st.av, dense && dk.av]}>
+      <Text style={[st.avT, dense && dk.avT]}>{ini}</Text>
     </View>
   );
 }
 
 export function IconBox({ name }: { name: IconName }) {
+  const dense = useDense();
   return (
-    <View style={st.ic}>
-      <Icon name={name} size={20} color={C.lipText} stroke={1.7} />
+    <View style={[st.ic, dense && dk.ic]}>
+      <Icon name={name} size={dense ? 17 : 20} color={C.lipText} stroke={1.7} />
     </View>
   );
 }
@@ -332,7 +373,7 @@ export function Status({ label, tone = 'neutral' }: { label: string; tone?: Tone
 export function Button({
   label,
   onPress,
-  kind = 'primary',
+  kind: asked = 'primary',
   small,
   icon,
   disabled,
@@ -344,9 +385,14 @@ export function Button({
   icon?: IconName;
   disabled?: boolean;
 }) {
+  const dense = useDense();
+  // no fundo rosado do computador, o botão claro precisa da borda para aparecer
+  const kind = dense && asked === 'ghost' ? 'secondary' : asked;
   const bg = { primary: C.lip, secondary: C.surface, ghost: C.soft, danger: C.bad.bg }[kind];
   const fg = { primary: C.onLip, secondary: C.ink, ghost: C.ink, danger: C.bad.fg }[kind];
   const press = usePressScale(0.96);
+  const fill = useContext(Fill);
+  const bar = useContext(Bar);
   return (
     <APress
       accessibilityRole="button"
@@ -358,13 +404,14 @@ export function Button({
       style={[
         st.btn,
         small && st.btnSm,
+        dense && [dk.btn, small && dk.btnSm, !fill && dk.hug, bar && kind === 'danger' && APART],
         { backgroundColor: bg, opacity: disabled ? 0.4 : 1 },
-        kind === 'secondary' && { borderWidth: 1.5, borderColor: C.line },
+        kind === 'secondary' && { borderWidth: dense ? 1 : 1.5, borderColor: dense ? C.fill2 : C.line },
         press.style,
       ]}
     >
-      {icon ? <Icon name={icon} size={18} color={fg} stroke={1.8} /> : null}
-      <Text style={{ color: fg, fontWeight: '700', textAlign: 'center', flexShrink: 1, fontSize: small ? 14 : 15.5 }}>{label}</Text>
+      {icon ? <Icon name={icon} size={dense ? 16 : 18} color={fg} stroke={1.8} /> : null}
+      <Text style={{ color: fg, fontWeight: dense ? '600' : '700', textAlign: 'center', flexShrink: 1, fontSize: dense ? (small ? 13.5 : 14) : small ? 14 : 15.5 }}>{label}</Text>
     </APress>
   );
 }
@@ -372,6 +419,7 @@ export function Button({
 export function Pill({ label, selected, onPress }: { label: string; selected?: boolean; onPress: () => void }) {
   const touch = useContext(Touched);
   const press = usePressScale(0.95);
+  const dense = useDense();
   return (
     <APress
       accessibilityRole="button"
@@ -382,9 +430,9 @@ export function Pill({ label, selected, onPress }: { label: string; selected?: b
       }}
       onPressIn={press.onPressIn}
       onPressOut={press.onPressOut}
-      style={[st.pill, selected && st.pillSel, press.style]}
+      style={[st.pill, dense && dk.pill, selected && st.pillSel, press.style]}
     >
-      <Text style={{ fontSize: 14, fontWeight: '600', color: selected ? C.onWine : C.ink }}>{label}</Text>
+      <Text style={{ fontSize: dense ? 13.5 : 14, fontWeight: dense ? '500' : '600', color: selected ? C.onWine : C.ink }}>{label}</Text>
     </APress>
   );
 }
@@ -392,6 +440,7 @@ export function Pill({ label, selected, onPress }: { label: string; selected?: b
 export function Option({ label, sub, selected, onPress, multi }: { label: string; sub?: string; selected: boolean; onPress: () => void; multi?: boolean }) {
   const touch = useContext(Touched);
   const press = usePressScale(0.98);
+  const dense = useDense();
   // marcar dá um "pop" no check (1 → 1,15 → 1): feedback sem atrapalhar a lista
   const pop = useToggleAnim(selected, DUR.base);
   const popScale = pop.interpolate({ inputRange: [0, 0.6, 1], outputRange: [1, 1.15, 1] });
@@ -405,14 +454,14 @@ export function Option({ label, sub, selected, onPress, multi }: { label: string
       }}
       onPressIn={press.onPressIn}
       onPressOut={press.onPressOut}
-      style={[st.opt, selected && st.optSel, press.style]}
+      style={[st.opt, dense && dk.opt, selected && st.optSel, press.style]}
     >
       <Animated.View style={[multi ? st.ck : st.rd, selected && (multi ? st.ckSel : st.rdSel), { transform: [{ scale: popScale }] }]}>
         {multi && selected ? <Icon name="check" size={13} color={C.onWine} stroke={2.4} /> : null}
       </Animated.View>
       <View style={{ flex: 1 }}>
-        <Text style={{ fontSize: 15, fontWeight: '600', color: C.ink }}>{label}</Text>
-        {sub ? <Text style={T.sub}>{sub}</Text> : null}
+        <Text style={{ fontSize: dense ? 14 : 15, fontWeight: '600', color: C.ink }}>{label}</Text>
+        {sub ? <Text style={[T.sub, dense && dk.sub]}>{sub}</Text> : null}
       </View>
     </APress>
   );
@@ -421,6 +470,7 @@ export function Option({ label, sub, selected, onPress, multi }: { label: string
 /** Escolha entre poucas opções. O fundo branco desliza até a escolhida (ease-in-out). */
 export function Segmented<T extends string>({ value, options, onChange }: { value: T; options: { value: T; label: string }[]; onChange: (v: T) => void }) {
   const touch = useContext(Touched);
+  const dense = useDense();
   const idx = Math.max(0, options.findIndex((o) => o.value === value));
   const [w, setW] = useState(0);
   const segW = w ? (w - 6 - 3 * (options.length - 1)) / options.length : 0;
@@ -438,8 +488,8 @@ export function Segmented<T extends string>({ value, options, onChange }: { valu
     Animated.timing(x, { toValue: to, duration: DUR.base, easing: EASE.inOut, useNativeDriver: NATIVE }).start();
   }, [idx, segW, still, x]);
   return (
-    <View style={st.seg} accessibilityRole="tablist" onLayout={(e) => setW(e.nativeEvent.layout.width)}>
-      {segW ? <Animated.View pointerEvents="none" style={[st.segInd, { width: segW, transform: [{ translateX: x }] }]} /> : null}
+    <View style={[st.seg, dense && [dk.seg, { width: options.length * Math.max(96, Math.max(...options.map((o) => o.label.length)) * 7.5 + 28) }]]} accessibilityRole="tablist" onLayout={(e) => setW(e.nativeEvent.layout.width)}>
+      {segW ? <Animated.View pointerEvents="none" style={[st.segInd, dense && dk.segInd, { width: segW, transform: [{ translateX: x }] }]} /> : null}
       {options.map((o) => (
         <Pressable
           key={o.value}
@@ -449,9 +499,9 @@ export function Segmented<T extends string>({ value, options, onChange }: { valu
             touch();
             onChange(o.value);
           }}
-          style={[st.segB, !segW && value === o.value && st.segSel]}
+          style={[st.segB, dense && dk.segB, !segW && value === o.value && (dense ? dk.segSel : st.segSel)]}
         >
-          <Text style={{ fontSize: 14, fontWeight: '600', textAlign: 'center', color: value === o.value ? C.onWine : C.muted }}>{o.label}</Text>
+          <Text style={{ fontSize: dense ? 13.5 : 14, fontWeight: '600', textAlign: 'center', color: value === o.value ? (dense ? C.ink : C.onWine) : C.muted }}>{o.label}</Text>
         </Pressable>
       ))}
     </View>
@@ -465,6 +515,7 @@ export function Segmented<T extends string>({ value, options, onChange }: { valu
 export function Field({ label, hint, error, onFocus, onBlur, onChangeText, ...props }: TextInputProps & { label: string; hint?: string; error?: string }) {
   const touch = useContext(Touched);
   const [focus, setFocus] = useState(false);
+  const dense = useDense();
   return (
     <View style={{ gap: 6 }}>
       <Text style={[T.label, error ? { color: C.bad.fg } : null]}>{label}</Text>
@@ -486,6 +537,7 @@ export function Field({ label, hint, error, onFocus, onBlur, onChangeText, ...pr
         }}
         style={[
           st.input,
+          dense && dk.input,
           props.multiline && { minHeight: 88, paddingTop: 12, textAlignVertical: 'top' },
           focus && st.inputFocus,
           error ? st.inputBad : null,
@@ -500,6 +552,7 @@ export function Field({ label, hint, error, onFocus, onBlur, onChangeText, ...pr
 export function TimeField({ value, onChange, label }: { value: string; onChange: (t: string) => void; label: string }) {
   const touch = useContext(Touched);
   const bad = parseTime(value) == null;
+  const dense = useDense();
   return (
     <TextInput
       accessibilityLabel={label}
@@ -515,7 +568,7 @@ export function TimeField({ value, onChange, label }: { value: string; onChange:
       inputMode="numeric"
       maxLength={5}
       selectTextOnFocus
-      style={[st.timeIn, bad && { borderColor: C.bad.fg }]}
+      style={[st.timeIn, dense && dk.input, bad && { borderColor: C.bad.fg }]}
     />
   );
 }
@@ -581,15 +634,15 @@ export function Sheet({ visible, onClose, title, sub, children }: { visible: boo
             <ScrollView contentContainerStyle={[st.col, { gap: 14, padding: desktop ? 24 : 16 }]} keyboardShouldPersistTaps="handled">
               {desktop ? null : <View style={st.grab} />}
               <View style={[{ gap: 4 }, desktop && { paddingRight: 44 }]}>
-                <Text style={[T.title, { fontSize: 22, lineHeight: 28 }]}>{title}</Text>
+                <Text style={[T.title, desktop ? { fontSize: 18, lineHeight: 24 } : { fontSize: 22, lineHeight: 28 }]}>{title}</Text>
                 {sub ? <Text style={T.sub}>{sub}</Text> : null}
               </View>
-              {children}
+              <Fill.Provider value>{children}</Fill.Provider>
             </ScrollView>
           </SafeAreaView>
           {desktop ? (
             <Pressable accessibilityRole="button" accessibilityLabel="Fechar" onPress={onClose} style={st.close}>
-              <Icon name="x" size={20} color={C.ink2} />
+              <Icon name="x" size={18} color={C.ink2} />
             </Pressable>
           ) : null}
         </Animated.View>
@@ -599,12 +652,13 @@ export function Sheet({ visible, onClose, title, sub, children }: { visible: boo
 }
 
 export function Kpis({ items }: { items: { label: string; value: string }[] }) {
+  const dense = useDense();
   return (
-    <View style={st.kpis}>
+    <View style={[st.kpis, dense && dk.kpis]}>
       {items.map((k, i) => (
         <View key={k.label} style={[st.kpi, i > 0 && { borderLeftWidth: HAIR, borderLeftColor: C.line }]}>
           {/* valores longos descem um tamanho para caber sem cortar */}
-          <Text style={[st.kpiV, k.value.length > 7 && st.kpiVLong]} numberOfLines={1} adjustsFontSizeToFit>{k.value}</Text>
+          <Text style={[st.kpiV, k.value.length > 7 && !dense && st.kpiVLong]} numberOfLines={1} adjustsFontSizeToFit>{k.value}</Text>
           <Text style={T.sub}>{k.label}</Text>
         </View>
       ))}
@@ -659,7 +713,6 @@ export const st = StyleSheet.create({
   titleBox: { flexGrow: 1, flexShrink: 1, flexBasis: 'auto', maxWidth: '100%' },
   // largura 0 + mínimo de 100%: quem mede a coluna é o título, não o subtítulo
   subtitle: { marginTop: 3, fontSize: 14.5, width: 0, minWidth: '100%' },
-  wide: { width: '100%', maxWidth: 1240, alignSelf: 'center', paddingHorizontal: 32, paddingTop: 30, paddingBottom: 56, gap: 26 },
   footer: { backgroundColor: C.bg, borderTopWidth: HAIR, borderTopColor: C.line, padding: 16 },
   secH: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: 12 },
   link: { fontSize: 14, fontWeight: '600', color: C.lipText },
@@ -701,8 +754,42 @@ export const st = StyleSheet.create({
   swKnob: { position: 'absolute', top: 3, width: 22, height: 22, borderRadius: 11, backgroundColor: '#FFFFFF' },
   scrim: { backgroundColor: C.scrim },
   sheet: { backgroundColor: C.bg, borderTopLeftRadius: 24, borderTopRightRadius: 24, maxHeight: '88%', overflow: 'hidden' },
-  dialog: { width: 520, alignSelf: 'center', borderRadius: 24 },
-  close: { position: 'absolute', top: 16, right: 16, width: 40, height: 40, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: C.bg },
+  dialog: { width: 480, alignSelf: 'center', borderTopLeftRadius: 18, borderTopRightRadius: 18, borderBottomLeftRadius: 18, borderBottomRightRadius: 18, boxShadow: '0 24px 60px rgba(42,10,20,0.28)' },
+  close: { position: 'absolute', top: 18, right: 18, width: 34, height: 34, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: C.bg },
   grab: { alignSelf: 'center', width: 40, height: 4, borderRadius: 2, backgroundColor: C.fill2 },
   timeIn: { flex: 1, minWidth: 0, minHeight: 48, borderRadius: R.input, borderWidth: 1.5, borderColor: C.line, paddingHorizontal: 10, fontFamily: F.semi, fontSize: 16, color: C.ink, backgroundColor: C.surface, textAlign: 'center' },
+});
+
+/** Tamanhos de computador, por cima dos de celular (que não mudam). */
+export const dk = StyleSheet.create({
+  root: { flex: 1, backgroundColor: C.ground },
+  wide: { width: '100%', maxWidth: 1480, alignSelf: 'center', paddingHorizontal: 32, paddingTop: 24, paddingBottom: 48, gap: 20 },
+  head: { flexDirection: 'row', alignItems: 'center', gap: 16, minHeight: 44 },
+  title: { fontFamily: F.title, fontSize: 25, lineHeight: 30, letterSpacing: -0.5, color: C.ink },
+  section: { fontFamily: F.title2, fontSize: 16, lineHeight: 21, letterSpacing: -0.1, color: C.ink },
+  page: { paddingHorizontal: 32, paddingTop: 8, paddingBottom: 40 },
+  panel: { backgroundColor: C.surface, borderWidth: HAIR, borderColor: C.line, borderRadius: 16, padding: 24 },
+  footer: { backgroundColor: C.surface, paddingVertical: 12, paddingHorizontal: 32 },
+  footerRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: 12 },
+  card: { borderRadius: 14 },
+  big: { fontFamily: F.title, fontSize: 20, lineHeight: 26, letterSpacing: -0.3, color: C.ink },
+  kpis: { backgroundColor: C.surface, borderWidth: HAIR, borderColor: C.line, borderRadius: 14, paddingHorizontal: 6 },
+  list: { borderRadius: 14 },
+  row: { minHeight: 54, gap: 12, paddingHorizontal: 14, paddingVertical: 8 },
+  rowT: { fontSize: 14.5, lineHeight: 19 },
+  rowV: { fontSize: 14.5 },
+  sub: { fontSize: 13, lineHeight: 18 },
+  av: { width: 34, height: 34, borderRadius: 17 },
+  avT: { fontSize: 12.5 },
+  ic: { width: 34, height: 34, borderRadius: 10 },
+  btn: { minHeight: 40, paddingHorizontal: 16, paddingVertical: 6, borderRadius: 10, gap: 7 },
+  btnSm: { minHeight: 36, paddingHorizontal: 13 },
+  hug: { width: 'fit-content' } as unknown as ViewStyle,
+  pill: { minHeight: 36, paddingHorizontal: 13, borderRadius: 10, borderWidth: 1 },
+  opt: { minHeight: 48, paddingVertical: 8, borderRadius: 10, borderWidth: 1 },
+  seg: { maxWidth: '100%', borderRadius: 10, backgroundColor: C.doneBg },
+  segB: { minHeight: 32, borderRadius: 8 },
+  segInd: { borderRadius: 8, backgroundColor: C.surface, boxShadow: '0 1px 3px rgba(42,10,20,0.16)' },
+  segSel: { backgroundColor: C.surface },
+  input: { minHeight: 42, borderRadius: 10, borderWidth: 1, fontSize: 14.5, paddingHorizontal: 12, borderColor: C.fill2 },
 });

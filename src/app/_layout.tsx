@@ -1,5 +1,5 @@
 import { useFonts } from 'expo-font';
-import { router } from 'expo-router';
+import { router, usePathname } from 'expo-router';
 import { Stack } from 'expo-router/stack';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
@@ -14,11 +14,14 @@ import { useWelcome } from '@/store/usePrefs';
 import { retrySignIn, startAccount, useAccount } from '@/sync/engine';
 import { APP_FONTS } from '@/ui/fonts';
 import { MarkLogo, Icon } from '@/ui/Icon';
+import { DeskHeader } from '@/ui/DeskHeader';
+import { Dense, useDesktop } from '@/ui/desktop';
 import { Button } from '@/ui/kit';
 import { Intro } from '@/ui/Intro';
 import { NoticeHost } from '@/ui/NoticeHost';
 import { Sidebar } from '@/ui/Sidebar';
 import { ToastHost } from '@/ui/Toast';
+import { hasSidebar } from '@/ui/tabs';
 import { Text } from '@/ui/Text';
 import { C, F, isDark, onPublicPage, T } from '@/ui/theme';
 
@@ -53,6 +56,11 @@ export default function RootLayout() {
   const [fontsLoaded, fontError] = useFonts(APP_FONTS);
   const allReady = ready && hydrated && (fontsLoaded || !!fontError);
 
+  // tamanhos de computador só nas telas dela, que têm o menu ao lado
+  const desktop = useDesktop();
+  const path = usePathname();
+  const dense = desktop && signedIn && !starting && hasSidebar(path);
+
   // abriu o endereço do painel numa TV sem login: depois de entrar, volta para ele
   const inApp = allReady && signedIn && !starting && !firstSync;
   useEffect(() => {
@@ -67,13 +75,18 @@ export default function RootLayout() {
   if (!allReady) return null;
 
   return (
-    <>
+    <Dense.Provider value={dense}>
       <StatusBar style={isDark ? 'light' : 'dark'} />
       <View style={s.shell}>
         {signedIn && !starting ? <Sidebar /> : null}
         <View style={s.main}>
           <Stack
             screenOptions={({ navigation }) => ({
+              ...(desktop
+                ? {
+                    header: ({ back, options, navigation: nav }) => <DeskHeader options={options} onBack={back ? nav.goBack : undefined} />,
+                  }
+                : {}),
               // página aberta direto (ou recarregada ao trocar o tema): a seta leva ao início
               ...(navigation.canGoBack() ? {} : { headerLeft: () => <HomeArrow /> }),
               headerTintColor: C.ink,
@@ -81,7 +94,7 @@ export default function RootLayout() {
               headerShadowVisible: false,
               headerTitleStyle: { fontFamily: F.title, fontSize: 19 },
               headerBackButtonDisplayMode: 'minimal',
-              contentStyle: { backgroundColor: C.bg },
+              contentStyle: { backgroundColor: desktop ? C.ground : C.bg },
             })}
           >
             <Stack.Protected guard={!signedIn}>
@@ -152,7 +165,7 @@ export default function RootLayout() {
       <NoticeHost />
       <ToastHost />
       {intro ? <Intro onDone={() => setIntro(false)} /> : null}
-    </>
+    </Dense.Provider>
   );
 }
 

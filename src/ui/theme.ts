@@ -7,6 +7,7 @@ import { Platform } from 'react-native';
 const LIGHT = {
   bg: '#FFFFFF',
   surface: '#FFFFFF',
+  ground: '#FAF5F5', // fundo atrás dos painéis brancos, no computador
   soft: '#FBF1F1', // blocos de apoio
   ink: '#2A0A14',
   ink2: '#4E2B36',
@@ -19,6 +20,8 @@ const LIGHT = {
   press: '#FDF6F6',
   wine: '#5C0A24',
   wine2: '#7D1232',
+  side: '#5C0A24', // menu do computador
+  sideOn: '#7B3249',
   onWine: '#FFFFFF',
   onWine2: '#F2C9CE', // texto de apoio sobre o vinho
   lip: '#CF1238',
@@ -26,6 +29,16 @@ const LIGHT = {
   lipText: '#B80F31', // vermelho em letra pequena, com contraste no branco
   blush: '#FFC9C4',
   onBlush: '#5C0A24',
+  apptBg: '#FBDDDE', // horário confirmado, na agenda do computador
+  apptFg: '#5C0A24',
+  apptBar: '#B80F31',
+  doneBg: '#F1EAEB',
+  thead: '#FDF9F9', // cabeçalho de tabela
+  tip: '#2A0A14', // etiqueta que aparece com o mouse
+  onTip: '#FFFFFF',
+  // entrou e saiu, no gráfico do Financeiro: par conferido para daltonismo
+  chartIn: '#A3163F',
+  chartOut: '#DB7683',
   scrim: 'rgba(42,10,20,0.45)',
   ok: { bg: '#E3F3EA', fg: '#1D6B46' },
   warn: { bg: '#FDEED8', fg: '#8A4B00' },
@@ -37,6 +50,7 @@ const LIGHT = {
 const DARK: typeof LIGHT = {
   bg: '#17070C',
   surface: '#1F0C13',
+  ground: '#13060A',
   soft: '#28101A',
   ink: '#FFF1F0',
   ink2: '#EBD0D4',
@@ -49,6 +63,8 @@ const DARK: typeof LIGHT = {
   press: '#28101A',
   wine: '#6B0F2C',
   wine2: '#8A1A3C',
+  side: '#2C0914',
+  sideOn: '#4A1C2B',
   onWine: '#FFFFFF',
   onWine2: '#F2C9CE',
   lip: '#D81C44',
@@ -56,6 +72,15 @@ const DARK: typeof LIGHT = {
   lipText: '#FF8B96',
   blush: '#FFC9C4',
   onBlush: '#5C0A24',
+  apptBg: '#5A1F31',
+  apptFg: '#FFE3E2',
+  apptBar: '#FF8B96',
+  doneBg: '#301821',
+  thead: '#250F18',
+  tip: '#FFF1F0',
+  onTip: '#2A0A14',
+  chartIn: '#B92448',
+  chartOut: '#DB6F88',
   scrim: 'rgba(0,0,0,0.6)',
   ok: { bg: '#12382A', fg: '#8FDCB4' },
   warn: { bg: '#432A10', fg: '#FFC987' },

@@ -24,7 +24,7 @@ export default function Vales() {
   const list = tab === 'abertos' ? open : rows.filter((r) => r.state !== 'ativo');
 
   return (
-    <Page footer={<Button icon="gift" label="Vender um Vale-mimo" onPress={() => router.push('/vales/novo')} />}>
+    <Page headAction footer={<Button icon="gift" label="Vender um Vale-mimo" onPress={() => router.push('/vales/novo')} />}>
       <View style={{ gap: 24 }}>
         <Hero style={{ gap: 4 }}>
           <Text style={{ fontSize: 14, color: C.onWine2 }}>Vendido e a atender</Text>
