@@ -16,6 +16,7 @@ import {
   type BookingResult,
   type PublicPage,
 } from '@/domain/publicBooking';
+import { CATEGORY_LABEL } from '@/domain/stories';
 import { clientMessage, readFutureDay, readStart } from '@/domain/special';
 import {
   addressKey,
@@ -30,14 +31,17 @@ import {
   type HomeAddress,
 } from '@/domain/travel';
 import { normalizeCode } from '@/domain/vouchers';
-import { fetchBookingPage, fetchBookingPhotos, fetchMyBooking, fetchSpecialOpen, myBookingUrl, requestBooking, requestSpecial } from '@/lib/booking';
+import { hasHome, type PublicSite } from '@/domain/site';
+import { fetchBookingPage, fetchBookingPhotos, fetchBookingSite, fetchMyBooking, fetchSpecialOpen, myBookingUrl, requestBooking, requestSpecial } from '@/lib/booking';
 import { drivingKm, geocodeAddress } from '@/lib/geo';
 import { AddressForm } from '@/ui/AddressForm';
 import { Icon } from '@/ui/Icon';
 import { useDesktop } from '@/ui/desktop';
 import { Button, Card, Field, Option, OptionGrid, Pill, Section, Segmented, st, SumLine } from '@/ui/kit';
 import { MonthGrid } from '@/ui/MonthGrid';
+import { PaintProvider, paintFor } from '@/ui/paint';
 import { PublicHero, PublicScreen, PublicState } from '@/ui/public';
+import { Mosaic, SiteHero, siteImage, SiteTitle, WhereAndWhen } from '@/ui/site';
 import { SlotPicker } from '@/ui/SlotPicker';
 import { Text } from '@/ui/Text';
 import { C, T } from '@/ui/theme';
@@ -45,17 +49,52 @@ import { C, T } from '@/ui/theme';
 // Link público de agendamento (o que a cliente vê). Sem login: lê tudo pela
 // função booking_page e pede o horário pela request_booking, que confere de
 // novo no banco.
+//
+// Se a dona montou a página dela (capa, foto, redes...), o link abre na
+// apresentação, com os serviços para marcar ali mesmo, e o botão leva ao resto do
+// agendamento (?marcar=1). Sem isso, abre direto no agendamento.
+
+/** O que já foi buscado: a apresentação abre o agendamento sem esperar de novo. */
+const seen = new Map<string, { page?: PublicPage; gallery?: string[]; site?: PublicSite | null }>();
+const keep = (slug: string, part: { page?: PublicPage; gallery?: string[]; site?: PublicSite | null }) => seen.set(slug, { ...seen.get(slug), ...part });
 
 export default function AgendarCliente() {
+  const { slug = '' } = useLocalSearchParams<{ slug: string }>();
+  const [site, setSite] = useState<PublicSite | null | undefined>(() => seen.get(String(slug))?.site);
+  useEffect(() => {
+    let alive = true;
+    fetchBookingSite(String(slug)).catch(() => null).then((v) => {
+      keep(String(slug), { site: v });
+      if (alive) setSite(v);
+    });
+    return () => {
+      alive = false;
+    };
+  }, [slug]);
+  // as cores dela entram antes de a página aparecer, para não trocar de cor na frente da cliente
+  if (site === undefined) return <PublicState />;
+  return (
+    <PaintProvider value={paintFor(site?.color)}>
+      <Booking site={site} />
+    </PaintProvider>
+  );
+}
+
+function Booking({ site }: { site: PublicSite | null }) {
   const desktop = useDesktop();
-  const { slug = '', vale, servico } = useLocalSearchParams<{ slug: string; vale?: string; servico?: string }>();
+  const { slug = '', vale, servico, cupom, marcar } = useLocalSearchParams<{ slug: string; vale?: string; servico?: string; cupom?: string; marcar?: string }>();
+  const home = hasHome(site) ? site : null;
+  // presente, cupom e serviço já escolhido vão direto para o agendamento
+  const showHome = !marcar && !vale && !servico && !cupom ? home : null;
   // veio da página do presente: o serviço já vem marcado e o código vai no pedido
   const gift = vale ? normalizeCode(String(vale)) : '';
-  const [gallery, setGallery] = useState<string[]>([]);
-  const [page, setPage] = useState<PublicPage | null | undefined>(undefined);
+  const [gallery, setGallery] = useState<string[]>(() => seen.get(String(slug))?.gallery ?? []);
+  const [page, setPage] = useState<PublicPage | null | undefined>(() => seen.get(String(slug))?.page);
   const [loadErr, setLoadErr] = useState(false);
 
-  const [sel, setSel] = useState<string[]>(servico ? [String(servico)] : []);
+  const [sel, setSel] = useState<string[]>(servico ? String(servico).split(',') : []);
+  // veio da apresentação com os serviços marcados: mostra só o resumo
+  const [picking, setPicking] = useState(!(marcar && servico));
   const [place, setPlace] = useState<'salao' | 'domicilio'>('salao');
   const [zoneId, setZoneId] = useState<string>('');
   const [addr, setAddr] = useState<HomeAddress>(EMPTY_ADDRESS);
@@ -92,6 +131,7 @@ export default function AgendarCliente() {
       .then((p) => {
         if (!alive) return;
         setPage(p);
+        if (p) keep(String(slug), { page: p });
         setLoadErr(false);
       })
       .catch(() => alive && setLoadErr(true));
@@ -101,7 +141,10 @@ export default function AgendarCliente() {
   }, [slug, reload]);
   useEffect(() => {
     let alive = true;
-    fetchBookingPhotos(String(slug)).then((u) => alive && setGallery(u)).catch(() => undefined);
+    fetchBookingPhotos(String(slug)).then((u) => {
+      keep(String(slug), { gallery: u });
+      if (alive) setGallery(u);
+    }).catch(() => undefined);
     fetchSpecialOpen(String(slug)).then((on) => alive && setSpecialOpen(on)).catch(() => undefined);
     return () => {
       alive = false;
@@ -119,9 +162,9 @@ export default function AgendarCliente() {
   const chosen = page?.services.filter((s) => sel.includes(s.id)) ?? [];
   const price = chosen.reduce((a, s) => a + s.price_cents, 0);
   const min = chosen.reduce((a, s) => a + s.duration_min, 0);
-  const home = page ? offersHome(page) : false;
+  const atHome = page ? offersHome(page) : false;
   const km = page ? kmTravel(page) : null;
-  const zones = home && !km && page ? page.zones : [];
+  const zones = atHome && !km && page ? page.zones : [];
   const zone = place === 'domicilio' && !km ? zones.find((z) => z.id === zoneId) : undefined;
   // por km: só vale o cálculo feito para o endereço que está escrito agora
   const q = place === 'domicilio' && km && quote && quote.key === addressKey(addr) ? quote : null;
@@ -255,16 +298,90 @@ export default function AgendarCliente() {
     }
   }
 
+  if (showHome) {
+    const where = !!page.address || (showHome.show_hours && page.hours.length > 0);
+    const groups = [...new Set(page.services.map((v) => v.category))];
+    const book = () => router.push({ pathname: '/agendar/[slug]', params: { slug: String(slug), marcar: '1', ...(sel.length ? { servico: sel.join(',') } : {}) } });
+    return (
+      <PublicScreen
+        title={page.name}
+        header={
+          <SiteHero
+            name={page.name}
+            about={page.about}
+            site={showHome}
+            cover={siteImage(showHome.cover_path)}
+            avatar={siteImage(showHome.avatar_path)}
+            onBack={router.canGoBack() ? () => router.back() : undefined}
+          />
+        }
+        footer={
+          <View style={desktop ? { gap: 14 } : { flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+            {chosen.length ? (
+              <View style={desktop ? undefined : { flex: 1 }}>
+                <Text style={T.sub}>{chosen.length === 1 ? '1 serviço' : `${chosen.length} serviços`}, {inMinutes(min)}</Text>
+                <Text style={[T.title, { fontSize: 21 }]}>{brl(price)}</Text>
+              </View>
+            ) : desktop ? (
+              <Text style={T.sub}>Marque os serviços ou vá direto para a agenda.</Text>
+            ) : null}
+            <View style={chosen.length || desktop ? undefined : { flex: 1 }}>
+              <Button icon="cal" label={chosen.length ? 'Escolher horário' : 'Agendar horário'} onPress={book} />
+            </View>
+          </View>
+        }
+      >
+        {gallery.length ? (
+          <View style={{ gap: 14 }}>
+            <SiteTitle font={showHome.font}>Trabalhos</SiteTitle>
+            <Mosaic urls={gallery} name={page.name} />
+          </View>
+        ) : null}
+        {page.services.length ? (
+          <View style={{ gap: 14 }}>
+            <SiteTitle font={showHome.font}>Serviços</SiteTitle>
+            {groups.map((g) => (
+              <View key={g} style={{ gap: 10 }}>
+                {groups.length > 1 ? <Text style={T.label}>{CATEGORY_LABEL[g as keyof typeof CATEGORY_LABEL] ?? g}</Text> : null}
+                <OptionGrid>
+                  {page.services.filter((v) => v.category === g).map((v) => (
+                    <Option key={v.id} multi label={v.name} sub={`${brl(v.price_cents)}, ${inMinutes(v.duration_min)}`} selected={sel.includes(v.id)} onPress={() => toggle(v.id)} />
+                  ))}
+                </OptionGrid>
+              </View>
+            ))}
+            {atHome ? <Text style={T.sub}>Também atende na sua casa.</Text> : null}
+          </View>
+        ) : null}
+        {showHome.bio ? (
+          <View style={{ gap: 10 }}>
+            <SiteTitle font={showHome.font}>Sobre</SiteTitle>
+            <Text style={[T.body, { fontSize: 16, lineHeight: 25, maxWidth: 620 }]}>{showHome.bio}</Text>
+          </View>
+        ) : null}
+        {where ? (
+          <View style={{ gap: 10 }}>
+            <SiteTitle font={showHome.font}>{page.address ? 'Onde fica' : 'Horários'}</SiteTitle>
+            <WhereAndWhen page={page} showHours={showHome.show_hours} />
+          </View>
+        ) : null}
+      </PublicScreen>
+    );
+  }
+
+  const paint = paintFor(site?.color);
+  const back = router.canGoBack() ? () => router.back() : home ? () => router.replace({ pathname: '/agendar/[slug]', params: { slug: String(slug) } }) : undefined;
   const header = (
     <PublicHero
       name={page.name}
-      about={page.about}
-      address={page.address}
+      avatar={siteImage(site?.avatar_path)}
+      about={home ? undefined : page.about}
+      address={home ? undefined : page.address}
       left={
-        router.canGoBack() ? (
-          <Pressable accessibilityRole="button" onPress={() => router.back()} hitSlop={10} style={{ alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 4, marginBottom: 8 }}>
-            <Icon name="back" size={18} color={C.onWine2} />
-            <Text style={{ fontSize: 14, color: C.onWine2 }}>Voltar</Text>
+        back ? (
+          <Pressable accessibilityRole="button" onPress={back} hitSlop={10} style={{ alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 4, marginBottom: 8 }}>
+            <Icon name="back" size={18} color={paint.onWine2} />
+            <Text style={{ fontSize: 14, color: paint.onWine2 }}>Voltar</Text>
           </Pressable>
         ) : undefined
       }
@@ -369,17 +486,24 @@ export default function AgendarCliente() {
     >
           {gift ? (
             <Card style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-              <Icon name="gift" size={22} color={C.lipText} />
+              <Icon name="gift" size={22} color={paint.lipText} />
               <Text style={[T.body, { flex: 1 }]}>Seu vale {gift} vai junto com o pedido.</Text>
             </Card>
           ) : null}
-          {gallery.length ? (
+          {gallery.length && !home ? (
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={desktop ? { gap: 12, flexWrap: 'wrap', width: '100%' } : { gap: 10 }} style={desktop ? undefined : { marginHorizontal: -20, paddingHorizontal: 20 }}>
               {gallery.map((u, i) => (
                 <Image key={u} source={{ uri: u }} accessibilityLabel={`Trabalho ${i + 1} de ${page.name}`} style={{ width: 150, height: 188, borderRadius: 18, backgroundColor: C.soft }} />
               ))}
             </ScrollView>
           ) : null}
+          {!picking && chosen.length ? (
+            <Section title={chosen.length === 1 ? 'Seu serviço' : 'Seus serviços'} link="Trocar" onLink={() => setPicking(true)}>
+              <Card style={{ gap: 6 }}>
+                {chosen.map((x) => <SumLine key={x.id} label={x.name} value={brl(x.price_cents)} />)}
+              </Card>
+            </Section>
+          ) : (
           <View style={{ gap: 12 }}>
             <View style={st.secH}>
               <Text style={T.title}>Escolha os serviços</Text>
@@ -400,8 +524,9 @@ export default function AgendarCliente() {
             ))}
             </OptionGrid>
           </View>
+          )}
 
-          {home ? (
+          {atHome ? (
             <View style={{ gap: 12 }}>
               <Text style={T.title}>Onde</Text>
               <Segmented<'salao' | 'domicilio'>

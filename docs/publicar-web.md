@@ -13,6 +13,7 @@ Cloudflare publica junto (100 mil acessos por dia no grátis).
 O que o repositório já traz para o Cloudflare:
 
 - `functions/agenda/[file].ts`: o link da agenda para o Google Agenda.
+- `functions/agendar/[slug].ts`: nome, frase e capa na prévia do link das clientes.
 - `.node-version`: usa o Node 22 no build.
 - Sem `404.html` no site, o Cloudflare abre o `index.html` em qualquer endereço
   (como `/agendar/mihmakeups`) e o app mostra a tela certa.

@@ -88,7 +88,7 @@ export function mostBookedService(services: Service[], appointments: Appointment
   return [...active].sort((a, b) => (count.get(b.id) ?? 0) - (count.get(a.id) ?? 0))[0];
 }
 
-const CATEGORY_LABEL: Record<Service['category'], string> = {
+export const CATEGORY_LABEL: Record<Service['category'], string> = {
   maquiagem: 'Maquiagem',
   sobrancelha: 'Sobrancelhas',
   unhas: 'Unhas',

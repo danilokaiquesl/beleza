@@ -151,7 +151,7 @@ export default function Ajustes() {
         <Section title="Faça suas clientes voltarem">
           <List>
             <Row first left={<IconBox name="send" />} title="Meu link de agendamento" sub="A cliente marca sozinha, só nos horários livres" onPress={() => router.push('/link')} />
-            <Row left={<IconBox name="photo" />} title="Fotos do link" sub="Seus melhores trabalhos na página da cliente" onPress={() => router.push('/fotos')} />
+            <Row left={<IconBox name="globe" />} title="Minha página" sub="Capa, cor, fotos e redes sociais no seu link" onPress={() => router.push('/pagina')} />
             <Row left={<IconBox name="gift" />} title="Vale-mimo" sub="Vale-presente com o nome do seu espaço" onPress={() => router.push('/vales')} />
             <Row
               left={<IconBox name="star" />}
