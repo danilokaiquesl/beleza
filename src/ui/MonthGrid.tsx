@@ -6,6 +6,7 @@ import type { ISODate } from '@/domain/types';
 import { weekOf } from '@/domain/week';
 
 import { Icon } from './Icon';
+import { usePaint } from './paint';
 import { Text } from './Text';
 import { C, F, HAIR } from './theme';
 
@@ -19,6 +20,7 @@ export function MonthGrid({ value, onChange, canPick = () => true, count }: {
   /** quantos atendimentos o dia tem: vira um ponto embaixo do número */
   count?: (d: ISODate) => number;
 }) {
+  const P = usePaint();
   const [month, setMonth] = useState(monthKey(value));
   // a data mudou por fora (ex.: "Hoje"): mostra o mês dela
   const [seen, setSeen] = useState(value);
@@ -56,9 +58,9 @@ export function MonthGrid({ value, onChange, canPick = () => true, count }: {
                 accessibilityState={{ selected: on, disabled: !ok }}
                 disabled={!ok}
                 onPress={() => onChange(d)}
-                style={[s.cell, on && { backgroundColor: C.wine }]}
+                style={[s.cell, on && { backgroundColor: P.wine }]}
               >
-                <Text style={[s.num, { color: on ? C.onWine : !ok ? C.faint : d === today() ? C.lipText : C.ink }, !ok && { fontFamily: F.text, opacity: 0.6 }]}>{Number(d.slice(8))}</Text>
+                <Text style={[s.num, { color: on ? P.onWine : !ok ? C.faint : d === today() ? P.lipText : C.ink }, !ok && { fontFamily: F.text, opacity: 0.6 }]}>{Number(d.slice(8))}</Text>
                 {count ? <View style={[s.dot, n > 0 && { backgroundColor: on ? C.blush : C.lip }]} /> : null}
               </Pressable>
             );
