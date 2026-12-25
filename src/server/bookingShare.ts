@@ -37,7 +37,7 @@ export function shareTags(html: string, site: ShareSite, url: string, storage: s
     ...(image ? [`<meta property="og:image" content="${image}" />`, `<meta name="twitter:card" content="${site.cover_path ? 'summary_large_image' : 'summary'}" />`] : []),
   ].join('\n    ');
   // função no replace: "$&" no nome dela não pode virar comando
-  return html.replace(/<title>[^<]*<\/title>/, () => `<title>${title}</title>`).replace('</head>', () => `  ${tags}\n  </head>`);
+  return html.replace(/<meta name="description"[^>]*>\s*/, '').replace(/<title>[^<]*<\/title>/, () => `<title>${title}</title>`).replace('</head>', () => `  ${tags}\n  </head>`);
 }
 
 export async function handleBookingShare(req: Request, slug: string | undefined, next: () => Promise<Response>, env: ShareEnv = {}): Promise<Response> {

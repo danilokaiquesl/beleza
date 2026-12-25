@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { handleBookingShare } from './bookingShare';
 
-const HTML = '<html><head><title>Me Mimei</title></head><body></body></html>';
+const HTML = '<html><head><title>Me Mimei</title><meta name="description" content="app"></head><body></body></html>';
 const next = async () => new Response(HTML, { headers: { 'Content-Type': 'text/html; charset=utf-8', ETag: '"a"' } });
 const site = { name: 'Studio "Lia" $& <b>', about: null, bio: 'Maquiagem\nde festa', cover_path: 'id/capa-1.jpg', avatar_path: null };
 const run = (answer: () => Promise<Response>, slug = 'studio-lia', method = 'GET') =>
@@ -13,6 +13,7 @@ describe('prévia do link', () => {
     const r = await run(async () => Response.json(site));
     const html = await r.text();
     expect(html).toContain('<title>Studio &#34;Lia&#34; $&#38; &#60;b&#62;</title>');
+    expect(html.match(/name="description"/g)).toHaveLength(1);
     expect(html).toContain('og:description" content="Maquiagem de festa"');
     expect(html).toContain('og:image" content="https://db.co/storage/v1/object/public/link-fotos/id/capa-1.jpg"');
     expect(html).toContain('og:url" content="https://x.dev/agendar/studio-lia"');
