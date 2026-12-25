@@ -14,7 +14,7 @@ const EXTRAS = {
 };
 
 function sample(): AppData {
-  const client: Client = { id: 'cl-1', name: 'Ana', phone: '11999990000', createdAt: '2026-12-01', active: true, allergies: 'látex' };
+  const client: Client = { id: 'cl-1', name: 'Ana', phone: '11999990000', createdAt: '2026-12-01', active: true, allergies: 'látex', tags: ['Noiva', 'VIP'] };
   const appt: Appointment = {
     id: 'ag-1', clientId: 'cl-1', serviceIds: ['sv-henna', 'sv-buco'], date: '2026-12-18', startMin: 600, durationMin: 60,
     place: 'salao', travelMin: 0, servicesCents: 5700, travelFeeCents: 0, discountCents: 0, depositCents: 1710,
@@ -57,6 +57,30 @@ function sample(): AppData {
 
 const BIZ = '11111111-1111-4111-8111-111111111111';
 const OWNER = '22222222-2222-4222-8222-222222222222';
+
+describe('etiquetas', () => {
+  const dump = (d: AppData) => {
+    const snap = toSnapshot(d, BIZ, OWNER);
+    return Object.fromEntries(Object.entries(snap).map(([t, rows]) => [t, Object.values(rows)])) as Record<string, Row[]>;
+  };
+
+  it('trocar a etiqueta grava a nova e apaga a antiga, sem reenviar a cliente', () => {
+    const d = sample();
+    const after = { ...d, clients: d.clients.map((c) => ({ ...c, tags: ['Madrinha', 'VIP'] })) };
+    const [c, ...others] = diff(toSnapshot(d, BIZ, OWNER), toSnapshot(after, BIZ, OWNER));
+    expect(others).toEqual([]);
+    expect(c.def.table).toBe('client_tags');
+    expect(c.upserts.map((r) => r.tag)).toEqual(['Madrinha']);
+    expect(c.deletes.map((r) => r.tag)).toEqual(['Noiva']);
+  });
+
+  it('sem a migração 0016, valem as do aparelho; com ela, as do banco', () => {
+    const d = sample();
+    const { client_tags: _, ...old } = dump(d);
+    expect(fromRows(old, d.settings, d).clients[0].tags).toEqual(['Noiva', 'VIP']);
+    expect(fromRows({ ...old, client_tags: [] }, d.settings, d).clients[0].tags).toBeUndefined();
+  });
+});
 
 describe('ids', () => {
   it('troca ids legíveis por uuid e mantém as referências', () => {

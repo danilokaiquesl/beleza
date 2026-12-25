@@ -77,6 +77,10 @@ let deleting = false;
 
 const set = useAccount.setState;
 
+/** As tabelas da 0008. Faltar uma mais nova não desliga a página da cliente. */
+const PAGE_TABLES = ['business_extras', 'gift_vouchers', 'voucher_uses', 'loyalty_rewards'];
+const hasExtras = (missing: Iterable<string>) => ![...missing].some((t) => PAGE_TABLES.includes(t));
+
 export function currentData(): AppData {
   const s = useMimo.getState();
   return {
@@ -134,7 +138,7 @@ function fail(e: unknown) {
 
 /** O que dá para oferecer, conforme as tabelas que o banco ainda não tem. */
 const features = (missing: string[]) => ({
-  extras: !['business_extras', 'gift_vouchers', 'voucher_uses', 'loyalty_rewards'].some((t) => missing.includes(t)),
+  extras: hasExtras(missing),
   coupons: !missing.includes('coupons'),
 });
 

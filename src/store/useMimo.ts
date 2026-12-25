@@ -8,6 +8,7 @@ import { couponDiscount } from '@/domain/coupons';
 import { nowMin, today } from '@/domain/dates';
 import { remapIds } from '@/domain/ids';
 import { dueNow, heldDeposit, LOST_DAY, rescheduleNote } from '@/domain/outcome';
+import { applyTag, dropTag } from '@/domain/tags';
 import { addQty, materialsFor } from '@/domain/stock';
 import { blankData } from '@/domain/seed';
 import { newVoucherCode, voucherBalance, voucherCover, voucherTitle } from '@/domain/vouchers';
@@ -97,6 +98,10 @@ interface MimoState {
   addClients: (list: { name: string; phone: string }[]) => void;
   inactivateClient: (id: string, reason?: string) => void;
   reactivateClient: (id: string) => void;
+  /** Cria ou muda uma etiqueta e quem fica com ela */
+  saveTag: (from: string | undefined, name: string, clientIds: string[]) => void;
+  /** Apaga a etiqueta de todas as clientes */
+  removeTag: (tag: string) => void;
 
   book: (a: NewAppointment) => Appointment;
   confirm: (id: string) => void;
@@ -201,6 +206,9 @@ export const useMimo = create<MimoState>()(
               c.id === id ? { ...c, active: true, inactivatedAt: undefined, inactivationReason: undefined } : c,
             ),
           })),
+
+        saveTag: (from, name, ids) => set((s) => ({ clients: applyTag(s.clients, from, name, ids) })),
+        removeTag: (tag) => set((s) => ({ clients: dropTag(s.clients, tag) })),
 
         book: (a) => {
           const appt: Appointment = { ...a, id: uid('ag'), status: 'agendado', createdAt: today() };

@@ -5,10 +5,12 @@ import { Linking, Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { clientStats, plural, whatsappLink } from '@/domain/clients';
 import { dayMonth, daysBetween, hhmm, today } from '@/domain/dates';
 import { brl } from '@/domain/money';
+import { plain } from '@/domain/text';
 import { canImport } from '@/lib/contacts';
 import { useMimo } from '@/store/useMimo';
 import { Icon } from '@/ui/Icon';
 import { Avatar, Button, dk, Segmented, st, TabScreen } from '@/ui/kit';
+import { TagChip, useTagFilter } from '@/ui/tags';
 import { Text } from '@/ui/Text';
 import { C, F, T } from '@/ui/theme';
 
@@ -16,9 +18,6 @@ import { IconButton, p } from './parts';
 
 type Key = 'nome' | 'visitas' | 'ultima' | 'proximo' | 'media' | 'total';
 type Filter = 'ativas' | 'inativas';
-
-/** Sem acento e em minúsculas, para a busca achar de qualquer jeito. */
-const plain = (t: string) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 
 /** Clientes, no computador: tabela que ordena clicando no título da coluna. */
 export function ClientesDesk() {
@@ -39,8 +38,8 @@ export function ClientesDesk() {
       media: r.s.ticketCents,
       total: r.s.ltvCents,
     })[sort.key];
-  const rows = clients
-    .filter((c) => (filter === 'ativas' ? c.active : !c.active))
+  const { shown, bar: byTag, on: tagged } = useTagFilter(clients.filter((c) => (filter === 'ativas' ? c.active : !c.active)));
+  const rows = shown
     .filter((c) => !q || plain(c.name).includes(plain(q)) || (digits.length > 2 && c.phone.replace(/\D/g, '').includes(digits)))
     .map((c) => ({ c, name: c.name, s: clientStats(c.id, appointments, day) }))
     .sort((a, b) => {
@@ -103,8 +102,9 @@ export function ClientesDesk() {
               { value: 'inativas', label: 'Inativas' },
             ]}
           />
-          <Text style={[T.sub, { marginLeft: 'auto' }]}>{q ? plural(rows.length, 'encontrada', 'encontradas') : ''}</Text>
+          <Text style={[T.sub, { marginLeft: 'auto' }]}>{q || tagged ? plural(rows.length, 'encontrada', 'encontradas') : ''}</Text>
         </View>
+        <View style={{ paddingHorizontal: 18, paddingBottom: 14 }}>{byTag}</View>
 
         <View style={p.th}>
           {head('nome', 'Nome', s.name)}
@@ -119,7 +119,7 @@ export function ClientesDesk() {
 
         {rows.length === 0 ? (
           <Text style={[T.sub, { padding: 28, textAlign: 'center' }]}>
-            {q ? `Ninguém com "${q}" em ${filter}. Confira o nome ou limpe a busca.` : filter === 'ativas' ? 'Nenhuma cliente ainda. Clique em Nova cliente para cadastrar.' : 'Nenhuma cliente inativa.'}
+            {q ? `Ninguém com "${q}" em ${tagged ? 'clientes desta etiqueta' : filter}. Confira o nome ou limpe a busca.` : filter === 'ativas' ? 'Nenhuma cliente ainda. Clique em Nova cliente para cadastrar.' : 'Nenhuma cliente inativa.'}
           </Text>
         ) : null}
         {rows.map(({ c, s: x }, i) => (
@@ -132,7 +132,13 @@ export function ClientesDesk() {
             <Pressable accessibilityRole="link" onPress={() => router.push(`/cliente/${c.id}`)} style={s.link}>
               <View style={[s.name, { flexDirection: 'row', alignItems: 'center', gap: 10 }]}>
                 <Avatar name={c.name} />
-                <Text style={[p.tdName, { flex: 1 }]} numberOfLines={1}>{c.name}</Text>
+                <Text style={[p.tdName, { flexShrink: 1 }]} numberOfLines={1}>{c.name}</Text>
+                {c.tags?.length ? (
+                  <View style={{ flexShrink: 0, maxWidth: '50%', flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+                    <View style={{ flexShrink: 1 }}><TagChip label={c.tags[0]} /></View>
+                    {c.tags.length > 1 ? <Text style={T.sub} accessibilityLabel={c.tags.slice(1).join(', ')}>+{c.tags.length - 1}</Text> : null}
+                  </View>
+                ) : null}
               </View>
               <Text style={[p.tdSoft, s.phone]} numberOfLines={1}>{c.phone}</Text>
               <Text style={[p.tdNum, s.num]}>{x.visits || '–'}</Text>
