@@ -272,6 +272,8 @@ e a tela Minha página avisa que falta a migração.
 
 - `link_sites`: uma linha por negócio. Só a dona lê e grava; a cliente recebe pela
   função pública `booking_site(slug)`, e o WhatsApp só sai se a dona ligar.
+- A mensagem do botão de WhatsApp é editável com a migração `0017_mensagem_whatsapp.sql`
+  (depois da `0014`). Sem ela, o campo não aparece e o botão usa a mensagem padrão.
 - Das redes fica só o nome do perfil; quem monta o endereço é o app.
 - Capa e foto de perfil vão no bucket `link-fotos`, na pasta do negócio. Ao trocar, a
   imagem antiga é apagada.

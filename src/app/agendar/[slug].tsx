@@ -308,6 +308,7 @@ function Booking({ site }: { site: PublicSite | null }) {
         header={
           <SiteHero
             name={page.name}
+            owner={page.owner_name}
             about={page.about}
             site={showHome}
             cover={siteImage(showHome.cover_path)}
