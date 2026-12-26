@@ -7,7 +7,7 @@ import { noticePath, noticeText, noticeTitle, type NoticeKind } from '@/domain/n
 import { phoneKind } from '@/lib/contacts';
 import { useInstallWay } from '@/lib/install';
 import { useNotices } from '@/lib/notices';
-import { pushSupported, subscribePush, unsubscribePush, usePush } from '@/lib/push';
+import { isBrave, pushSupported, subscribePush, unsubscribePush, usePush } from '@/lib/push';
 import { enableNotify, notifySupported } from '@/lib/webNotify';
 import { usePrefs } from '@/store/usePrefs';
 import { useAccount } from '@/sync/engine';
@@ -67,6 +67,12 @@ export default function Avisos() {
                 ? `Chega mesmo com o Me Mimei fechado${isDesktop() ? ', com o navegador aberto' : ''}: pedido novo, sinal avisado, troca, desmarque e horário especial. Quem só confirmou aparece na lista, sem tocar o ${device}.`
                 : 'Funciona enquanto o Me Mimei está aberto, mesmo atrás de outro app. Com ele fechado, os avisos esperam aqui.'}
             </Text>
+            {canPush && notify ? (
+              <Text style={T.sub}>
+                Não chegou? Veja nas configurações do {device} se as notificações do {isBrave ? 'Brave' : 'navegador'} estão ligadas.
+                {isBrave ? ' No Brave, ligue também os serviços do Google para mensagens push, em Privacidade.' : ''}
+              </Text>
+            ) : null}
             {denied ? <Text style={[T.sub, { color: C.bad.fg }]}>As notificações estão bloqueadas para este site. Libere nas configurações do navegador.</Text> : null}
           </Card>
         ) : iphone ? (
