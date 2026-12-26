@@ -58,6 +58,7 @@ export const TABLES: TableDef[] = [
   { table: 'client_tags', key: ['client_id', 'tag'], optional: true },
   { table: 'message_templates', key: ['business_id', 'kind'], optional: true },
   { table: 'appointment_reminders', key: ['appointment_id'], optional: true },
+  { table: 'deposit_claims', key: ['appointment_id'], optional: true },
 ];
 
 /** Linhas de cada tabela, indexadas pela chave primária. */
@@ -292,6 +293,7 @@ export function toSnapshot(data: AppData, businessId: string, ownerId: string): 
     appointment_reminders: data.appointments.flatMap((a) =>
       a.remindedFor ? [{ appointment_id: a.id, business_id: b, date: dReq(a.remindedFor.date), start_min: a.remindedFor.startMin }] : [],
     ),
+    deposit_claims: data.appointments.flatMap((a) => (a.depositClaimedAt ? [{ appointment_id: a.id, business_id: b, claimed_at: a.depositClaimedAt }] : [])),
   };
 
   const snap: Snapshot = {};
@@ -437,6 +439,12 @@ export function fromRows(raw: Record<string, Row[]>, fallback: Settings, local: 
       : (local.appointments ?? []).map((a) => [a.id, a.remindedFor]),
   );
 
+  const claimed = new Map<string, string | undefined>(
+    raw.deposit_claims
+      ? raw.deposit_claims.map((r) => [String(r.appointment_id), String(r.claimed_at)])
+      : (local.appointments ?? []).map((a) => [a.id, a.depositClaimedAt]),
+  );
+
   const appointments: Appointment[] = (raw.appointments ?? []).map((a) => ({
     id: String(a.id),
     clientId: String(a.client_id),
@@ -459,6 +467,7 @@ export function fromRows(raw: Record<string, Row[]>, fallback: Settings, local: 
     createdAt: String(a.created_at),
     ...(a.source === 'link' && { source: 'link' as const }),
     ...(reminded.get(String(a.id)) && { remindedFor: reminded.get(String(a.id)) }),
+    ...(claimed.get(String(a.id)) && { depositClaimedAt: claimed.get(String(a.id)) }),
   }));
 
   const blocks: Block[] = (raw.blocks ?? []).map((x) => ({

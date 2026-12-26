@@ -267,6 +267,7 @@ const ERRORS: Record<string, string> = {
   horario_nao_encontrado: 'Não encontramos esse horário.',
   horario_fechado: 'Esse horário não pode mais ser mudado por aqui. Fale com ela pelo WhatsApp.',
   fora_do_prazo: 'Como o sinal já foi pago e falta pouco tempo, a troca precisa ser combinada com ela pelo WhatsApp.',
+  sinal_fechado: 'Esse sinal não está mais em aberto. Atualize a página para ver como ficou.',
   falta_a_dona: 'Seu pedido já chegou. Quem confirma agora é a profissional.',
   especial_fechado: 'Os pedidos de horário especial não estão abertos agora.',
   sugestao_invalida: 'Escolha um dia e uma hora que ainda vão chegar, em até um ano.',

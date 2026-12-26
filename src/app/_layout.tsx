@@ -48,6 +48,9 @@ export default function RootLayout() {
   // sem Supabase configurado o app roda só no aparelho, sem login
   const signedIn = !supabaseConfigured || !!session;
   const starting = blank || welcoming;
+  // a tela de quem não pode ver a que pediu. Sem isto, o roteador escolhe a primeira página
+  // aberta a todos, e quem entrava numa conta caía nos Termos de Uso
+  const home = !signedIn ? 'entrar' : starting ? 'comecar' : '(tabs)';
   // conta em branco no aparelho: antes dos primeiros passos, confere se ela já existe na nuvem
   const checking = signedIn && blank && supabaseConfigured && !known;
   const stuck = checking && !firstSync && (status === 'offline' || status === 'error');
@@ -100,13 +103,13 @@ export default function RootLayout() {
               contentStyle: { backgroundColor: desktop ? C.ground : C.bg },
             })}
           >
-            <Stack.Protected guard={!signedIn}>
+            <Stack.Protected guard={!signedIn} redirectTo={home}>
               <Stack.Screen name="entrar" options={{ headerShown: false }} />
             </Stack.Protected>
-            <Stack.Protected guard={signedIn && starting}>
+            <Stack.Protected guard={signedIn && starting} redirectTo={home}>
               <Stack.Screen name="comecar" options={{ headerShown: false, title: 'Bem-vinda' }} />
             </Stack.Protected>
-            <Stack.Protected guard={signedIn && !starting}>
+            <Stack.Protected guard={signedIn && !starting} redirectTo={home}>
               <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
               <Stack.Screen name="novo-horario" options={{ title: 'Novo horário', presentation: 'modal' }} />
               <Stack.Screen name="ja-atendi" options={{ title: 'Atendi sem marcar', presentation: 'modal' }} />

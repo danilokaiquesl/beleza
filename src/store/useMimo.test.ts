@@ -310,4 +310,26 @@ describe('responder e lembrar', () => {
     useMimo.getState().markReminded(a.id);
     expect(get(a.id).remindedFor).toEqual({ date: '2026-12-17', startMin: 600 });
   });
+
+  const waiting = () => {
+    const a = bookHenna();
+    useMimo.setState((s) => ({
+      appointments: s.appointments.map((x) => (x.id === a.id ? { ...x, depositCents: 1350, depositStatus: 'aguardando', depositClaimedAt: '2026-12-17T12:05:00Z' } : x)),
+    }));
+    return a.id;
+  };
+
+  it('o Pix do sinal caiu: entra no caixa e confirma o horário no mesmo toque', () => {
+    const id = waiting();
+    useMimo.getState().depositArrived(id);
+    expect(get(id)).toMatchObject({ status: 'confirmado', depositStatus: 'pago', depositClaimedAt: undefined });
+    expect(useMimo.getState().transactions).toEqual([expect.objectContaining({ kind: 'entrada', amountCents: 1350, method: 'pix' })]);
+  });
+
+  it('o Pix não caiu: o sinal volta para em aberto e o horário continua guardado', () => {
+    const id = waiting();
+    useMimo.getState().depositMissing(id);
+    expect(get(id)).toMatchObject({ status: 'agendado', depositStatus: 'aguardando', depositClaimedAt: undefined });
+    expect(useMimo.getState().transactions).toEqual([]);
+  });
 });

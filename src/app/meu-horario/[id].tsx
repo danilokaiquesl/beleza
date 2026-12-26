@@ -9,6 +9,7 @@ import { brl } from '@/domain/money';
 import { bookableDays, bookingError, publicSlots, type MyBooking } from '@/domain/publicBooking';
 import { cancelMyBooking, confirmMyBooking, fetchMyBooking, moveMyBooking, publicLinkUrl } from '@/lib/booking';
 import { confirmAction } from '@/ui/confirm';
+import { DepositClaim } from '@/ui/DepositClaim';
 import { Button, Card, IconBox, List, Row, Section, Side, Status, SumLine } from '@/ui/kit';
 import { PaintProvider, paintFor } from '@/ui/paint';
 import { PublicHero, PublicScreen, PublicState } from '@/ui/public';
@@ -192,6 +193,7 @@ export default function MeuHorario() {
             ) : (
               <Text style={T.sub}>{first} manda a chave Pix pelo WhatsApp.</Text>
             )}
+            <DepositClaim id={b.id} first={first} whatsapp={b.whatsapp} />
           </Card>
         ) : null}
 

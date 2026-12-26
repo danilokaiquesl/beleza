@@ -145,6 +145,20 @@ export async function moveMyBooking(id: string, date: ISODate, startMin: number)
   return data as MyBooking;
 }
 
+/** A cliente avisou que pagou o sinal? undefined = o banco ainda não tem a migração 0019. */
+export async function fetchDepositClaim(id: string): Promise<string | null | undefined> {
+  const { data, error } = await db().rpc('deposit_claim', { p_id: id });
+  if (error || !data) return undefined;
+  return (data as { claimed_at: string | null }).claimed_at;
+}
+
+/** "Já paguei o sinal", ou desfazer. */
+export async function claimDeposit(id: string, paid: boolean): Promise<string | null> {
+  const { data, error } = await db().rpc('deposit_claim', { p_id: id, p_paid: paid });
+  if (error) throw new Error(errorText(error));
+  return (data as { claimed_at: string | null } | null)?.claimed_at ?? null;
+}
+
 export async function fetchGift(id: string): Promise<GiftPage | null> {
   const { data, error } = await db().rpc('gift_page', { p_id: id });
   if (error) throw new Error(errorText(error));

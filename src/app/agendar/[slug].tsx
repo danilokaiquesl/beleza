@@ -39,6 +39,7 @@ import { drivingKm, geocodeAddress } from '@/lib/geo';
 import { AddressForm } from '@/ui/AddressForm';
 import { Icon } from '@/ui/Icon';
 import { asCoupon, CouponField, useCoupon } from '@/ui/CouponField';
+import { DepositClaim } from '@/ui/DepositClaim';
 import { useDesktop } from '@/ui/desktop';
 import { Button, Card, Field, Option, OptionGrid, Pill, Section, Segmented, st, SumLine } from '@/ui/kit';
 import { TextLink } from '@/ui/Legal';
@@ -452,6 +453,7 @@ function Booking({ site }: { site: PublicSite | null }) {
               <Text style={T.sub}>{first} manda a chave Pix pelo WhatsApp.</Text>
             )}
             <Text style={T.sub}>O valor é descontado no dia. Desmarcando {noticeText(done.refund_notice_hours)}, ele é devolvido.</Text>
+            <DepositClaim id={done.id} first={first} />
           </Card>
         ) : null}
         {hasPage ? (

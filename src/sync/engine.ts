@@ -12,6 +12,7 @@ import { finishOAuth } from '@/lib/auth';
 import { deleteCloudAccount } from '@/lib/deleteAccount';
 import { useFeedback } from '@/lib/feedback';
 import { useNotices } from '@/lib/notices';
+import { dropPush } from '@/lib/webNotify';
 import { useSpecials } from '@/lib/special';
 import { supabase } from '@/lib/supabase';
 import { freshData, useMimo } from '@/store/useMimo';
@@ -307,6 +308,7 @@ function onSignedOut() {
 /** Sair: envia o que falta, apaga os dados deste aparelho e desloga. */
 export async function signOutAndClear() {
   if (meta) await run(false);
+  await dropPush(); // os avisos são da conta que está saindo
   onSignedOut();
   await saveMeta(null);
   useMimo.setState(freshData());
@@ -315,6 +317,7 @@ export async function signOutAndClear() {
 
 /** A conta não existe mais: tira deste aparelho tudo o que era dela. */
 async function forgetAccount() {
+  await dropPush();
   onSignedOut();
   await saveMeta(null);
   useMimo.setState(freshData());

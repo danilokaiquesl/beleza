@@ -245,3 +245,26 @@ describe('datas digitadas à mão', () => {
     expect(rows.map((r) => r.birthday)).toEqual(['1904-11-04', null]);
   });
 });
+
+describe('sinal avisado pela cliente (migração 0019)', () => {
+  const at = '2026-12-17T12:05:00+00:00';
+  const withClaim = () => {
+    const d = sample();
+    return { ...d, appointments: d.appointments.map((a) => ({ ...a, depositStatus: 'aguardando' as const, depositClaimedAt: at })) };
+  };
+
+  it('"Ainda não caiu" só apaga o aviso, sem reenviar o horário', () => {
+    const d = withClaim();
+    const after = { ...d, appointments: d.appointments.map((a) => ({ ...a, depositClaimedAt: undefined })) };
+    const ch = diff(toSnapshot(d, BIZ, OWNER), toSnapshot(after, BIZ, OWNER));
+    expect(ch.map((c) => [c.def.table, c.upserts.length, c.deletes.length])).toEqual([['deposit_claims', 0, 1]]);
+  });
+
+  it('com a tabela, vale o aviso que está no banco', () => {
+    const d = withClaim();
+    const snap = toSnapshot(d, BIZ, OWNER);
+    const dump = Object.fromEntries(Object.entries(snap).map(([t, rows]) => [t, Object.values(rows)])) as Record<string, Row[]>;
+    expect(fromRows(dump, d.settings, sample()).appointments[0].depositClaimedAt).toBe(at);
+    expect(fromRows({ ...dump, deposit_claims: [] }, d.settings, d).appointments[0].depositClaimedAt).toBeUndefined();
+  });
+});

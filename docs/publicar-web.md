@@ -14,6 +14,9 @@ O que o repositório já traz para o Cloudflare:
 
 - `functions/agenda/[file].ts`: o link da agenda para o Google Agenda.
 - `functions/agendar/[slug].ts`: nome, frase e capa na prévia do link das clientes.
+- `functions/push.ts`: manda para o celular da profissional os avisos com o app
+  fechado. Quem chama é o banco. Se o endereço do site mudar, ajuste a regra de
+  `p_site` em `save_push` (migração 0019).
 - `.node-version`: usa o Node 22 no build.
 - Sem `404.html` no site, o Cloudflare abre o `index.html` em qualquer endereço
   (como `/agendar/mihmakeups`) e o app mostra a tela certa.
