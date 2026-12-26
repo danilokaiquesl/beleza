@@ -152,10 +152,12 @@ export default function RootLayout() {
               <Stack.Screen name="feedback" options={{ title: 'Enviar feedback' }} />
               <Stack.Screen name="feedbacks" options={{ title: 'Feedbacks recebidos' }} />
             </Stack.Protected>
-            {/* páginas da cliente: abrem com ou sem login */}
+            {/* páginas da cliente e textos legais: abrem com ou sem login */}
             <Stack.Screen name="agendar/[slug]" options={{ headerShown: false, title: 'Agendar' }} />
             <Stack.Screen name="meu-horario/[id]" options={{ headerShown: false, title: 'Seu horário' }} />
             <Stack.Screen name="vale/[id]" options={{ headerShown: false, title: 'Um mimo para você' }} />
+            <Stack.Screen name="termos" options={{ title: 'Termos de Uso' }} />
+            <Stack.Screen name="privacidade" options={{ title: 'Política de Privacidade' }} />
           </Stack>
         </View>
       </View>

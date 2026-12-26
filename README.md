@@ -103,6 +103,10 @@ Expo Router. Banco: Supabase (Postgres) — esquema em `supabase/migrations`.
   (`src/lib/exportSheets.ts`). **Excluir minha conta** apaga na hora as fotos, os
   dados e o login; é o único caminho que apaga clientes de verdade.
 
+- **Termos e privacidade**: `/termos` e `/privacidade` abrem com ou sem login. O texto e
+  o e-mail de contato ficam em `src/domain/legal.ts`; mudou o que o app guarda ou envia,
+  mude lá também.
+
 ## Site de apresentação
 
 `public/conheca/index.html` é a página que apresenta o Me Mimei para outras

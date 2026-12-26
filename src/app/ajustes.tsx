@@ -224,6 +224,8 @@ export default function Ajustes() {
                 onPress={() => router.push('/feedbacks')}
               />
             ) : null}
+            <Row left={<IconBox name="doc" />} title="Termos de Uso" sub="O combinado entre você e o Me Mimei" onPress={() => router.push('/termos')} />
+            <Row left={<IconBox name="lock" />} title="Política de Privacidade" sub="Os seus dados e os das suas clientes" onPress={() => router.push('/privacidade')} />
             {way ? <Row left={<IconBox name="download" />} title="Instalar na tela inicial" sub="Abra o Me Mimei pelo ícone, como um app" onPress={() => setInstalling(true)} /> : null}
           </List>
           <InstallSheet visible={installing} onClose={() => setInstalling(false)} />

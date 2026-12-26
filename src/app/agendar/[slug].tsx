@@ -41,6 +41,7 @@ import { Icon } from '@/ui/Icon';
 import { asCoupon, CouponField, useCoupon } from '@/ui/CouponField';
 import { useDesktop } from '@/ui/desktop';
 import { Button, Card, Field, Option, OptionGrid, Pill, Section, Segmented, st, SumLine } from '@/ui/kit';
+import { TextLink } from '@/ui/Legal';
 import { MonthGrid } from '@/ui/MonthGrid';
 import { PaintProvider, paintFor } from '@/ui/paint';
 import { PublicHero, PublicScreen, PublicState } from '@/ui/public';
@@ -714,7 +715,8 @@ function Booking({ site }: { site: PublicSite | null }) {
                 : deposit > 0
                 ? `Para garantir o horário, o sinal é de ${brl(deposit)} (${page.deposit_percent}%) via Pix, descontado no dia. Cancelando ${noticeText(page.refund_notice_hours)}, o sinal é devolvido.`
                 : `Você paga no dia do atendimento. Se precisar desmarcar, avise ${page.refund_notice_hours > 0 ? noticeText(page.refund_notice_hours) : 'antes do horário'}.`}{' '}
-              Seu nome e WhatsApp são usados só para este {special ? 'pedido' : 'agendamento'} e ficam com {first}.
+              Seu nome e WhatsApp são usados só para este {special ? 'pedido' : 'agendamento'} e ficam com {first}. O Me Mimei os guarda para ela, como explica a{' '}
+              <TextLink href="/privacidade">Política de Privacidade</TextLink>.
             </Text>
           </Card>
     </PublicScreen>

@@ -37,7 +37,7 @@ export function currentTab(pathname: string): TabName | null {
   return TABS.find((t) => t.href === pathname)?.name ?? parentTab(pathname);
 }
 
-/** O painel de TV e as páginas da cliente ocupam a tela toda, sem o menu lateral. */
+/** O painel de TV, as páginas da cliente e os textos legais ocupam a tela toda, sem o menu lateral. */
 export function hasSidebar(pathname: string): boolean {
-  return !/^\/(painel|(agendar|meu-horario|vale)\/.*)$/.test(pathname);
+  return !/^\/(painel|termos|privacidade|(agendar|meu-horario|vale)\/.*)$/.test(pathname);
 }

@@ -17,7 +17,7 @@
     <!-- instalar na tela inicial: guarda a oferta do navegador até ela tocar em Instalar
          (src/lib/install.ts). Nas páginas da cliente, o navegador segue como sempre. -->
     <script>
-      if (!/^\/(agendar|meu-horario|vale)\//.test(location.pathname)) {
+      if (!/^\/((agendar|meu-horario|vale)\/|(termos|privacidade)\/?$)/.test(location.pathname)) {
         addEventListener('beforeinstallprompt', function (e) {
           e.preventDefault();
           window.mimoInstall = e;
@@ -31,7 +31,7 @@
       try {
         var t = localStorage.getItem('mimo-tema');
         var dark = t === 'escuro' || (t === 'celular' && matchMedia('(prefers-color-scheme: dark)').matches);
-        if (dark && !/^\/(agendar|meu-horario|vale)\//.test(location.pathname)) {
+        if (dark && !/^\/((agendar|meu-horario|vale)\/|(termos|privacidade)\/?$)/.test(location.pathname)) {
           document.documentElement.classList.add('escuro');
           document.querySelector('meta[name="theme-color"]').content = '#17070C';
         }

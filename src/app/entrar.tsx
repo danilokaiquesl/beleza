@@ -9,6 +9,7 @@ import { useFreshLoginOptions } from '@/store/useLoginOptions';
 import { usePrefs } from '@/store/usePrefs';
 import { Brand, Icon, Mark, Wordmark } from '@/ui/Icon';
 import { Button, Collapse, Field, Segmented, Tap } from '@/ui/kit';
+import { TextLink } from '@/ui/Legal';
 import { useDesktop } from '@/ui/desktop';
 import { useToggleAnim } from '@/ui/motion';
 import { Text } from '@/ui/Text';
@@ -188,7 +189,8 @@ export default function Entrar() {
 
             <Text style={[T.sub, { textAlign: 'center', fontSize: 12 }]}>
               {others && !open ? `Primeira vez? ${newAccountHint(options)}\n` : ''}
-              Ao continuar você concorda com os Termos de uso e a Política de privacidade do Me Mimei.
+              Ao continuar você concorda com os <TextLink href="/termos">Termos de Uso</TextLink> e a{' '}
+              <TextLink href="/privacidade">Política de Privacidade</TextLink> do Me Mimei.
             </Text>
           </View>
         </ScrollView>
