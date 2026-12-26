@@ -20,6 +20,8 @@ export interface Service {
   durationMin: number;
   materials: MaterialUse[];
   aftercare?: string; // cuidados pós, enviados depois do atendimento
+  /** dias para chamar de volta; null = não chamar; ausente = sugestão da categoria (tabela service_returns, migração 0020) */
+  returnDays?: number | null;
   active: boolean; // serviço "excluído" fica inativo para não quebrar o histórico
 }
 
@@ -31,6 +33,8 @@ export interface Client {
   birthday?: ISODate;
   notes?: string;
   tags?: string[]; // etiquetas que a dona criou (tabela client_tags, migração 0016)
+  /** última vez que a dona chamou de volta, e quantas seguidas (tabela client_calls, migração 0020) */
+  called?: { date: ISODate; times: number };
   allergies?: string; // dado sensível (LGPD): só aparece na ficha
   isMinor?: boolean;
   guardianName?: string;
@@ -174,6 +178,8 @@ export interface Settings {
   msgConfirm?: string;
   /** modelo da mensagem de pós-atendimento (vazio: texto padrão) */
   msgAftercare?: string;
+  /** modelo da mensagem de retorno (tabela return_messages, migração 0020) */
+  msgWinback?: string;
   /** modelos das outras mensagens (tabela message_templates, migração 0018) */
   messages?: Partial<Record<ReplyKind, string>>;
 

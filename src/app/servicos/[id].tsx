@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { View } from 'react-native';
 
 import { brl, parseBRL } from '@/domain/money';
+import { MAX_RETURN_DAYS, RETURN_OPTIONS, returnDays } from '@/domain/returns';
 import { fmtQty, materialCost, parseQty } from '@/domain/stock';
 import type { Service } from '@/domain/types';
 import { uid, useMimo } from '@/store/useMimo';
@@ -34,6 +35,12 @@ export default function EditarServico() {
   );
   const [price, setPrice] = useState(existing ? (existing.priceCents / 100).toFixed(2).replace('.', ',') : '');
   const [otherMin, setOtherMin] = useState(DURATIONS.includes(s.durationMin) ? '' : String(s.durationMin));
+  const back = returnDays(s);
+  const [otherBack, setOtherBack] = useState(back && !RETURN_OPTIONS.includes(back) ? String(back) : '');
+  const setBack = (days: number | null) => {
+    setOtherBack('');
+    setS({ ...s, returnDays: days });
+  };
   const cents = parseBRL(price);
   // texto digitado da quantidade de cada material (vale o número quando é válido)
   const [matText, setMatText] = useState<Record<string, string>>(() =>
@@ -117,6 +124,27 @@ export default function EditarServico() {
               if (n > 0) setS({ ...s, durationMin: n });
             }}
           />
+        </View>
+        <View style={{ gap: 8 }}>
+          <Text style={T.label}>Chamar de volta depois de</Text>
+          <View style={st.wrap}>
+            {RETURN_OPTIONS.map((d) => (
+              <Pill key={d} label={`${d} dias`} selected={!otherBack && back === d} onPress={() => setBack(d)} />
+            ))}
+            <Pill label="Não chamar" selected={!otherBack && back === null} onPress={() => setBack(null)} />
+          </View>
+          <Field
+            label="Outro (dias)"
+            value={otherBack}
+            keyboardType="number-pad"
+            maxLength={3}
+            onChangeText={(t) => {
+              const n = parseInt(t.replace(/\D/g, ''), 10);
+              setOtherBack(n > 0 ? String(Math.min(n, MAX_RETURN_DAYS)) : '');
+              if (n > 0) setS({ ...s, returnDays: Math.min(n, MAX_RETURN_DAYS) });
+            }}
+          />
+          <Text style={T.sub}>Vale para quem fez uma vez. Da segunda em diante, o app usa o ritmo da própria cliente neste serviço.</Text>
         </View>
         <View style={{ gap: 8 }}>
           <Text style={T.label}>Categoria</Text>

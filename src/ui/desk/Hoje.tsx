@@ -1,8 +1,8 @@
 import { router } from 'expo-router';
-import { Linking, Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import { blockRange, blockTitle } from '@/domain/blocks';
-import { plural, whatsappLink, whoToCall, winBackMessage } from '@/domain/clients';
+import { plural } from '@/domain/clients';
 import { dayMonth, hhmm, inMinutes, longDay, nowMin, today, weekday } from '@/domain/dates';
 import { awaitsDeposit } from '@/domain/deposits';
 import { brl } from '@/domain/money';
@@ -16,6 +16,7 @@ import { usePushInvite } from '@/lib/push';
 import { useSpecials } from '@/lib/special';
 import { useMimo } from '@/store/useMimo';
 import { byTime, serviceNames, statusOf, timeRange } from '@/ui/appt';
+import { Calls } from '@/ui/Calls';
 import { FirstSteps } from '@/ui/FirstSteps';
 import { Avatar, Button, Columns, Side, Status, TabScreen, Wide } from '@/ui/kit';
 import { OpenDeposits } from '@/ui/OpenDeposits';
@@ -25,17 +26,15 @@ import { Reminders } from '@/ui/Reminders';
 import { Text } from '@/ui/Text';
 import { C, F, T } from '@/ui/theme';
 import { TourInvite, useTourInvite } from '@/ui/Tour';
-import { useWinBackOffer } from '@/ui/coupons';
 import { useClientMessages } from '@/ui/useClientMessages';
 
 import { DayRibbon } from './DayRibbon';
-import { IconButton, p, Panel, PanelLink } from './parts';
+import { p, Panel, PanelLink } from './parts';
 
 /** Hoje, no computador: o dia inteiro de uma vez, como no balcão do salão. */
 export function HojeDesk() {
   const s = useMimo();
   const { appointments, clients, services, transactions, voucherUses, settings, blocks } = s;
-  const offer = useWinBackOffer();
   const { remind } = useClientMessages();
   const invite = useTourInvite();
   const push = usePushInvite();
@@ -49,8 +48,6 @@ export function HojeDesk() {
   const received = transactions.filter((t) => t.date === day && t.kind === 'entrada').reduce((sum, t) => sum + t.amountCents, 0);
   const current = todays.find((a) => a.status === 'chegou');
   const next = current ?? todays.find((a) => (a.status === 'agendado' || a.status === 'confirmado') && !needsOutcome(a, day, now));
-  // quem recusou promoções pelo link não entra na reconquista (LGPD)
-  const calls = whoToCall(clients.filter((c) => !c.consentAt || c.marketingOptIn), appointments, day, 4);
   const name = (id: string) => clients.find((c) => c.id === id)?.name ?? 'Cliente';
   const requests = appointments.filter((a) => isRequest(a) && a.date >= day && !awaitsDeposit(a, day, now)).sort(byTime);
   const specials = useSpecials((x) => x.items).filter((r) => r.status === 'aberto' && r.date >= day);
@@ -144,29 +141,7 @@ export function HojeDesk() {
 
           <Reminders />
 
-          <Panel title="Quem chamar hoje">
-            {calls.length === 0 ? (
-              <Text style={[T.sub, { paddingHorizontal: 18, paddingBottom: 18 }]}>Todas as clientes estão em dia. Quando uma demorar a voltar, ela aparece aqui.</Text>
-            ) : (
-              <>
-                {calls.map((c) => (
-                  <View key={c.client.id} style={[p.tr, p.trLine, st.todo]}>
-                    <Avatar name={c.client.name} />
-                    <Pressable accessibilityRole="link" onPress={() => router.push(`/cliente/${c.client.id}`)} style={{ flex: 1, minWidth: 0 }}>
-                      <Text style={p.tdName} numberOfLines={1}>{c.client.name}</Text>
-                      <Text style={st.small} numberOfLines={2}>{c.reason}</Text>
-                    </Pressable>
-                    <IconButton
-                      icon="wa"
-                      label="Chamar no WhatsApp"
-                      onPress={() => Linking.openURL(whatsappLink(c.client.phone, winBackMessage(c.client, settings.businessName, offer(c.client.id))))}
-                    />
-                  </View>
-                ))}
-                <View style={{ height: 6 }} />
-              </>
-            )}
-          </Panel>
+          <Calls />
         </Side>
       </Columns>
     </TabScreen>

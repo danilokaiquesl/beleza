@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { amountDue, depositOnCancel, depositPercentOk, noticeText, refundNoticeOk, suggestedDeposit, sumServices, totalCents } from './booking';
-import { clientStats, whatsappLink, whoToCall } from './clients';
+import { clientStats, whatsappLink } from './clients';
 import { addMonths, hhmm, parseHHMM } from './dates';
 import { costPerUse, monthSummary, unpaidFixedCosts } from './finance';
 import { brl, parseBRL } from './money';
@@ -153,8 +153,6 @@ describe('agendamento e sinal', () => {
 
 describe('clientes', () => {
   const ana: Client = { id: 'c1', name: 'Ana Souza', phone: '(11) 98888-7777', createdAt: '2026-01-01', active: true };
-  const bia: Client = { id: 'c2', name: 'Bia', phone: '11977776666', createdAt: '2026-01-01', active: true };
-  const inativa: Client = { ...bia, id: 'c3', active: false };
 
   const hist = [
     appt({ clientId: 'c1', date: '2026-09-01', status: 'concluido', servicesCents: 3500 }),
@@ -172,13 +170,6 @@ describe('clientes', () => {
     expect(st.ticketCents).toBe(3833);
     expect(st.avgIntervalDays).toBe(30);
     expect(st.noShows).toBe(1);
-  });
-
-  it('quem chamar hoje: passou do ritmo, sem horário marcado, só ativas', () => {
-    const list = whoToCall([ana, bia, inativa], hist, WED);
-    expect(list.map((s) => s.client.id)).toEqual(['c1']);
-    const comHorario = [...hist, appt({ clientId: 'c1', date: '2026-12-20' })];
-    expect(whoToCall([ana], comHorario, WED)).toEqual([]);
   });
 
   it('link do WhatsApp com DDI', () => {

@@ -14,7 +14,7 @@ const EXTRAS = {
 };
 
 function sample(): AppData {
-  const client: Client = { id: 'cl-1', name: 'Ana', phone: '11999990000', createdAt: '2026-12-01', active: true, allergies: 'látex', tags: ['Noiva', 'VIP'] };
+  const client: Client = { id: 'cl-1', name: 'Ana', phone: '11999990000', createdAt: '2026-12-01', active: true, allergies: 'látex', tags: ['Noiva', 'VIP'], called: { date: '2026-12-15', times: 1 } };
   const appt: Appointment = {
     id: 'ag-1', clientId: 'cl-1', serviceIds: ['sv-henna', 'sv-buco'], date: '2026-12-18', startMin: 600, durationMin: 60,
     place: 'salao', travelMin: 0, servicesCents: 5700, travelFeeCents: 0, discountCents: 0, depositCents: 1710,
@@ -32,8 +32,8 @@ function sample(): AppData {
   const couponUse: CouponUse = { id: 'cu-1', couponId: 'cp-1', appointmentId: 'ag-1', date: '2026-12-17', amountCents: 570 };
   return remapIds(
     {
-      settings: { ...SEED_SETTINGS, ...EXTRAS, pixKey: 'mih@pix', autoStock: false, msgConfirm: 'Oi {nome}, confirmado {data} {hora}?', messages: { accepted: 'Fechado, {nome}!' } },
-      services: SEED_SERVICES,
+      settings: { ...SEED_SETTINGS, ...EXTRAS, pixKey: 'mih@pix', autoStock: false, msgConfirm: 'Oi {nome}, confirmado {data} {hora}?', messages: { accepted: 'Fechado, {nome}!' }, msgWinback: 'Volta, {nome}!' },
+      services: SEED_SERVICES.map((v) => (v.id === 'sv-henna' ? { ...v, returnDays: 25 } : v.id === 'sv-buco' ? { ...v, returnDays: null } : v)),
       stock: SEED_STOCK.map((i) => ({ ...i, active: i.id !== 'st-cera' })),
       stockMoves: [
         { id: 'mv-1', itemId: 'st-henna', date: '2026-12-17', kind: 'baixa' as const, qty: -0.1, appointmentId: 'ag-1' },
@@ -111,6 +111,40 @@ describe('mensagens e lembretes (migração 0018)', () => {
     const cloud = fromRows({ ...old, message_templates: [], appointment_reminders: [] }, d.settings, d);
     expect(cloud.settings.messages).toBeUndefined();
     expect(cloud.appointments[0].remindedFor).toBeUndefined();
+  });
+});
+
+describe('retorno por serviço (migração 0020)', () => {
+  const dump = (d: AppData) => {
+    const snap = toSnapshot(d, BIZ, OWNER);
+    return Object.fromEntries(Object.entries(snap).map(([t, rows]) => [t, Object.values(rows)])) as Record<string, Row[]>;
+  };
+
+  it('só guarda o prazo que ela escolheu, e "não chamar" vai como nulo', () => {
+    expect(dump(sample()).service_returns.map((r) => r.days)).toEqual([25, null]);
+  });
+
+  it('chamar e mudar o prazo não reenviam a cliente nem o serviço', () => {
+    const d = sample();
+    const after = {
+      ...d,
+      services: d.services.map((v) => ({ ...v, returnDays: v.returnDays === 25 ? 30 : v.returnDays })),
+      clients: d.clients.map((c) => ({ ...c, called: { date: '2026-12-26', times: 2 } })),
+    };
+    expect(diff(toSnapshot(d, BIZ, OWNER), toSnapshot(after, BIZ, OWNER)).map((c) => c.def.table)).toEqual(['service_returns', 'client_calls']);
+  });
+
+  it('sem a migração, vale o do aparelho; com ela, o do banco', () => {
+    const d = sample();
+    const { service_returns: _s, client_calls: _c, return_messages: _m, ...old } = dump(d);
+    const local = fromRows(old, d.settings, d);
+    expect(local.services).toEqual(d.services);
+    expect(local.clients[0].called).toEqual({ date: '2026-12-15', times: 1 });
+    expect(local.settings.msgWinback).toBe('Volta, {nome}!');
+    const cloud = fromRows({ ...old, service_returns: [], client_calls: [], return_messages: [] }, d.settings, d);
+    expect(cloud.services.every((v) => !('returnDays' in v))).toBe(true);
+    expect(cloud.clients[0].called).toBeUndefined();
+    expect(cloud.settings.msgWinback).toBeUndefined();
   });
 });
 

@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 
-import { winBackMessage } from './clients';
 import {
   codeTaken,
   couponDiscount,
@@ -14,7 +13,7 @@ import {
   normalizeCoupon,
   winBackCoupon,
 } from './coupons';
-import type { Appointment, Client, Coupon, CouponUse } from './types';
+import type { Appointment, Coupon, CouponUse } from './types';
 
 const DAY = '2026-12-25';
 const coupon = (p: Partial<Coupon> = {}): Coupon => ({
@@ -86,14 +85,11 @@ describe('resultado', () => {
 });
 
 describe('mensagens', () => {
-  const ana: Client = { id: 'c1', name: 'Ana Lima', phone: '1', createdAt: '2026-01-01', active: true };
   it('reconquista leva o cupom só para quem ainda pode usar', () => {
     const k = coupon({ winBack: true });
     expect(winBackCoupon('c1', [k], [], [], DAY)).toBe(k);
     expect(winBackCoupon('c1', [k], [use()], [appt()], DAY)).toBeUndefined();
     expect(winBackCoupon('c1', [coupon()], [], [], DAY)).toBeUndefined();
-    expect(winBackMessage(ana, 'MIH', { code: 'VOLTA10', label: '10% de desconto' })).toContain('cupom VOLTA10, com 10% de desconto');
-    expect(winBackMessage(ana, 'MIH')).not.toContain('cupom');
   });
   it('divulgação com e sem o link', () => {
     expect(couponMessage(coupon(), 'MIH', 'https://x/agendar/mih?cupom=VOLTA10')).toContain('https://x/agendar/mih?cupom=VOLTA10');

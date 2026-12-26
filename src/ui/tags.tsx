@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 
-import { plural, whoToCall } from '@/domain/clients';
+import { plural } from '@/domain/clients';
 import { today } from '@/domain/dates';
+import { lateClients } from '@/domain/returns';
 import { allTags, cleanTag, matchTag, TAG_MAX, TAG_SUGGESTIONS, toggleTag } from '@/domain/tags';
 import { plain } from '@/domain/text';
 import type { Client } from '@/domain/types';
@@ -16,7 +17,7 @@ import { toast } from './Toast';
 import { C, T } from './theme';
 
 // Etiquetas de clientes: a dona cria, marca e filtra. "Sumidas" não é etiqueta
-// guardada: sai da mesma conta do "Quem chamar hoje".
+// guardada: sai da mesma conta do "Quem chamar hoje", com quem já foi chamada.
 
 /** Começa com espaço: nenhuma etiqueta de verdade pode ter esse nome. */
 const AWAY = ' sumidas';
@@ -32,11 +33,12 @@ export function TagChip({ label }: { label: string }) {
 /** Filtro por etiqueta para a lista de clientes: quem aparece e a fila de botões. */
 export function useTagFilter(base: Client[]) {
   const appointments = useMimo((x) => x.appointments);
+  const services = useMimo((x) => x.services);
   const [picked, setPicked] = useState<string | null>(null);
   const [sheet, setSheet] = useState<{ tag?: string } | null>(null);
   const [open, setOpen] = useState(false);
 
-  const away = new Set(whoToCall(base, appointments, today(), Infinity).map((x) => x.client.id));
+  const away = new Set(lateClients(base, appointments, services, today()).map((x) => x.client.id));
   const tags = allTags(base);
   // a etiqueta escolhida pode ter sido apagada ou não ter ninguém nesta lista
   const on = picked === AWAY ? (away.size ? AWAY : null) : picked && tags.includes(picked) ? picked : null;

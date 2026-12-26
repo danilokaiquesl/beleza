@@ -8,6 +8,7 @@ import { couponDiscount } from '@/domain/coupons';
 import { nowMin, today } from '@/domain/dates';
 import { remapIds } from '@/domain/ids';
 import { dueNow, heldDeposit, LOST_DAY, rescheduleNote } from '@/domain/outcome';
+import { nextCall } from '@/domain/returns';
 import { applyTag, dropTag } from '@/domain/tags';
 import { addQty, materialsFor } from '@/domain/stock';
 import { blankData } from '@/domain/seed';
@@ -94,6 +95,8 @@ interface MimoState {
   archiveService: (id: string) => void;
 
   saveClient: (c: Client) => void;
+  /** Chamou de volta hoje, pelo WhatsApp ou por outro caminho */
+  markCalled: (id: string) => void;
   /** Várias de uma vez (importar dos contatos) */
   addClients: (list: { name: string; phone: string }[]) => void;
   inactivateClient: (id: string, reason?: string) => void;
@@ -197,6 +200,8 @@ export const useMimo = create<MimoState>()(
               ? s.clients.map((x) => (x.id === c.id ? c : x))
               : [...s.clients, c],
           })),
+        markCalled: (id) =>
+          set((s) => ({ clients: s.clients.map((c) => (c.id === id ? { ...c, called: nextCall(c, s.appointments, today()) } : c)) })),
         addClients: (list) =>
           set((s) => ({
             clients: [...s.clients, ...list.map((c) => ({ ...c, id: uid('cl'), createdAt: today(), active: true }))],
