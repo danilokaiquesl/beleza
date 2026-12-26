@@ -13,6 +13,9 @@ import { dropPush, notifySupported } from './webNotify';
 
 export const pushSupported = notifySupported && 'PushManager' in window;
 
+/** O Brave tem uma opção própria que pode segurar os avisos, e o site não consegue ver se está ligada. */
+export const isBrave = notifySupported && 'brave' in navigator;
+
 interface PushState {
   /** chave pública do Me Mimei; null = avisos com o app fechado ainda não configurados */
   key: string | null;
