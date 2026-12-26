@@ -9,7 +9,8 @@ import { brl } from '@/domain/money';
 import { codeInNotes, normalizeCode, voucherBalance, voucherState, voucherTitle } from '@/domain/vouchers';
 import { dueNow, isOpen, isRescheduled, LOST_DAY, needsOutcome, receivedFor, voucherPaid } from '@/domain/outcome';
 import { isRequest } from '@/domain/reminders';
-import type { PayMethod } from '@/domain/types';
+import { awaitsPrice, fromBrl, priceIn } from '@/domain/prices';
+import type { Appointment, PayMethod } from '@/domain/types';
 import { useMimo } from '@/store/useMimo';
 import { useAccount } from '@/sync/engine';
 import { confirmAction } from '@/ui/confirm';
@@ -17,6 +18,7 @@ import { DEPOSIT, METHODS, statusOf, timeRange } from '@/ui/appt';
 import { ApplyCoupon } from '@/ui/coupons';
 import { ClientSnapshot } from '@/ui/desk/ClientSnapshot';
 import { useDense } from '@/ui/desktop';
+import { FinalPriceFields, FinalPriceSheet, useFinalFields, useWithFinals } from '@/ui/FinalPrices';
 import { Icon } from '@/ui/Icon';
 import { BigTitle, Button, Card, Columns, Empty, Field, Page, Pill, Section, Side, Status, SumLine, st } from '@/ui/kit';
 import { DepositSheets, type DepositStep } from '@/ui/DepositSheets';
@@ -32,7 +34,7 @@ export default function Atendimento() {
   const a = s.appointments.find((x) => x.id === id);
   const { send, remind } = useClientMessages();
   const dense = useDense();
-  const [method, setMethod] = useState<PayMethod>('pix');
+  const [pricing, setPricing] = useState(false);
   const [reply, setReply] = useState<Reply | null>(null);
   const [deposit, setDeposit] = useState<DepositStep | null>(null);
   // aberto pela notificação: o pedido pode ainda não ter chegado neste aparelho
@@ -42,6 +44,8 @@ export default function Atendimento() {
 
   const client = s.clients.find((c) => c.id === a.clientId);
   const open = isOpen(a);
+  // falta combinar o valor final de algum serviço "a partir de"
+  const loose = awaitsPrice(a);
   const past = needsOutcome(a, today(), nowMin());
   // pedido do link: primeiro ela responde, depois vêm as ações do atendimento
   const request = isRequest(a) && !past;
@@ -120,17 +124,22 @@ export default function Atendimento() {
             </View>
           ) : null}
           {chosen.map((x) => (
-            <SumLine key={x.id} label={x.name} value={brl(x.priceCents)} />
+            <SumLine key={x.id} label={x.name} value={fromBrl(priceIn(a, x), loose && a.prices?.some((p) => p.serviceId === x.id && p.finalCents == null))} />
           ))}
           {a.travelFeeCents > 0 ? <SumLine label="Deslocamento" value={brl(a.travelFeeCents)} /> : null}
           {couponUse ? <SumLine label={`Cupom ${coupon?.code ?? ''}`.trim()} value={`−${brl(couponUse.amountCents)}`} /> : null}
           {otherDiscount < 0 ? <SumLine label="Acréscimo" value={brl(-otherDiscount)} /> : null}
           {otherDiscount > 0 ? <SumLine label="Desconto" value={`−${brl(otherDiscount)}`} /> : null}
-          <SumLine bold label="Total" value={brl(totalCents(a))} />
+          <SumLine bold label="Total" value={fromBrl(totalCents(a), loose)} />
           {a.depositStatus === 'pago' ? <SumLine label="Sinal já pago" value={`−${brl(a.depositCents)}`} /> : null}
           {lost > 0 ? <SumLine label={a.status === 'concluido' ? 'Já tinha pago' : 'Recebido pelo horário perdido'} value={brl(lost)} /> : null}
           {byVoucher > 0 ? <SumLine label="Pago com vale" value={`−${brl(byVoucher)}`} /> : null}
-          {open ? <SumLine bold label="Falta receber" value={brl(due)} /> : null}
+          {open ? <SumLine bold label="Falta receber" value={fromBrl(due, loose)} /> : null}
+          {open && a.prices?.length && !(loose && a.status === 'chegou') ? (
+            <View style={{ marginTop: 6 }}>
+              <Button small kind="secondary" label={loose ? 'Combinar valor final' : 'Mudar valor final'} onPress={() => setPricing(true)} />
+            </View>
+          ) : null}
           {a.notes ? <Text style={[T.sub, { marginTop: 4 }]}>{a.notes}</Text> : null}
         </Card>
 
@@ -209,20 +218,7 @@ export default function Atendimento() {
                 <Button label="Cliente chegou" onPress={() => s.checkIn(a.id)} />
               )
             ) : null}
-            {!past && a.status === 'chegou' ? (
-              <Card style={{ gap: 12 }}>
-                <Text style={T.title}>{due > 0 ? `Terminar e receber ${brl(due)}` : 'Já está tudo pago'}</Text>
-                {due > 0 ? (
-                  <View style={st.wrap}>
-                    {METHODS.map((m) => (
-                      <Pill key={m.value} label={m.label} selected={method === m.value} onPress={() => setMethod(m.value)} />
-                    ))}
-                  </View>
-                ) : null}
-                <Button label="Terminou" icon="check" onPress={() => s.finish(a.id, method)} />
-                <Button kind="ghost" label="Acertar horas ou valor" onPress={adjust} />
-              </Card>
-            ) : null}
+            {!past && a.status === 'chegou' ? <Closing a={a} onAdjust={adjust} /> : null}
             <Button kind={past ? 'secondary' : 'ghost'} label={request || a.date > today() ? 'Remarcar' : 'Não veio ou remarcou'} onPress={didNotCome} />
             {request ? null : <Button kind="danger" label="Desmarcar" onPress={() => setReply('desmarcar')} />}
           </Section>
@@ -263,6 +259,7 @@ export default function Atendimento() {
         </Side>
       </Columns>
       {a.depositStatus === 'aguardando' ? <DepositSheets appt={a} step={deposit} onStep={(x) => setDeposit(x === 'conferir' ? null : x)} /> : null}
+      {a.prices?.length ? <FinalPriceSheet appt={a} visible={pricing} onClose={() => setPricing(false)} /> : null}
       <ReplySheets
         appt={a}
         name={client?.name ?? 'cliente'}
@@ -280,6 +277,43 @@ const local = StyleSheet.create({
   allergy: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 9, paddingVertical: 4, borderRadius: 8, backgroundColor: C.warn.bg },
   allergyBox: { paddingHorizontal: 14, paddingVertical: 12, borderRadius: 14, backgroundColor: C.warn.bg },
 });
+
+/** Terminar e receber. Se falta o valor final de algum serviço, ele é dito aqui, já com o mínimo. */
+function Closing({ a, onAdjust }: { a: Appointment; onAdjust: () => void }) {
+  const finish = useMimo((s) => s.finish);
+  const [method, setMethod] = useState<PayMethod>('pix');
+  const loose = awaitsPrice(a);
+  const fields = useFinalFields((a.prices ?? []).filter((p) => p.finalCents == null));
+  const { appt, due } = useWithFinals(a, fields.finals);
+  return (
+    <Card style={{ gap: 12 }}>
+      <Text style={T.title}>{loose ? 'Terminar e receber' : due > 0 ? `Terminar e receber ${brl(due)}` : 'Já está tudo pago'}</Text>
+      {loose ? (
+        <>
+          <FinalPriceFields fields={fields} />
+          <View style={{ gap: 4 }}>
+            <SumLine label="Total" value={brl(totalCents(appt))} />
+            {a.depositStatus === 'pago' ? <SumLine label="Sinal já pago" value={`−${brl(a.depositCents)}`} /> : null}
+          </View>
+        </>
+      ) : null}
+      {due > 0 ? (
+        <View style={st.wrap}>
+          {METHODS.map((m) => (
+            <Pill key={m.value} label={m.label} selected={method === m.value} onPress={() => setMethod(m.value)} />
+          ))}
+        </View>
+      ) : null}
+      <Button
+        label={loose && due > 0 ? `Terminou, recebi ${brl(due)}` : 'Terminou'}
+        icon="check"
+        disabled={!fields.finals}
+        onPress={() => finish(a.id, method, fields.finals ?? {})}
+      />
+      <Button kind="ghost" label="Acertar horas ou valor" onPress={onAdjust} />
+    </Card>
+  );
+}
 
 /** Usar um Vale-mimo neste atendimento: escolhe pelo código ou aceita o que veio no pedido. */
 function PayWithVoucher({ id, suggested }: { id: string; suggested?: string }) {

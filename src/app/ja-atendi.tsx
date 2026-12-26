@@ -7,8 +7,10 @@ import { formatDateBR, hhmm, nowMin, today } from '@/domain/dates';
 import { parseTime } from '@/domain/hours';
 import { brl, parseBRL } from '@/domain/money';
 import { pastProblem } from '@/domain/outcome';
+import { pricesOf } from '@/domain/prices';
 import type { PayMethod, Place } from '@/domain/types';
 import { useMimo } from '@/store/useMimo';
+import { FinalPriceFields, useFinalFields } from '@/ui/FinalPrices';
 import { Button, Field, Page, Section, Segmented, SumLine } from '@/ui/kit';
 import { ClientPicker, LabeledTime, MethodPills, moneyText, PastDayField, readPastDay, ServicePicker } from '@/ui/pickers';
 import { toast } from '@/ui/Toast';
@@ -35,8 +37,10 @@ export default function JaAtendi() {
   const [notes, setNotes] = useState('');
 
   const { priceCents, durationMin } = sumServices(services.filter((s) => serviceIds.includes(s.id)));
+  const prices = pricesOf(services.filter((s) => serviceIds.includes(s.id)));
+  const fields = useFinalFields(prices);
   const fee = place === 'domicilio' ? parseBRL(feeText) ?? 0 : 0;
-  const total = priceCents + fee;
+  const total = priceCents + fee + prices.reduce((n, p) => n + (fields.finals?.[p.serviceId] ?? p.minCents) - p.minCents, 0);
 
   const date = readPastDay(dayText);
   const start = parseTime(startText);
@@ -56,7 +60,7 @@ export default function JaAtendi() {
         today: today(),
         now: came === 'sim' ? nowMin() : 1440,
       });
-  const ready = chosen && start != null && !problem && (came === 'nao' || (cents != null && cents >= 0));
+  const ready = chosen && start != null && !problem && (came === 'nao' || (!!fields.finals && cents != null && cents >= 0));
 
   const save = () => {
     if (!ready || !date || start == null) return;
@@ -70,6 +74,7 @@ export default function JaAtendi() {
       place,
       travelMin: 0,
       servicesCents: priceCents,
+      ...(prices.length && { prices }),
       travelFeeCents: fee,
       discountCents: 0,
       depositCents: 0,
@@ -80,7 +85,7 @@ export default function JaAtendi() {
       router.replace({ pathname: '/nao-veio', params: { id: a.id } });
       return;
     }
-    settle(a.id, { date, startMin: start, arrivedAtMin: start, finishedAtMin: finished, receivedCents: cents ?? 0, method });
+    settle(a.id, { date, startMin: start, arrivedAtMin: start, finishedAtMin: finished, finals: fields.finals ?? {}, receivedCents: cents ?? 0, method });
     router.replace(`/atendimento/${a.id}`);
     toast('Atendimento registrado');
   };
@@ -142,6 +147,7 @@ export default function JaAtendi() {
 
         {came === 'sim' ? (
           <Section title="Recebimento">
+            <FinalPriceFields fields={fields} />
             <Field
               label="Quanto recebeu"
               value={value}
@@ -149,7 +155,7 @@ export default function JaAtendi() {
               keyboardType="decimal-pad"
               selectTextOnFocus
               error={cents == null ? 'Use só números, como 45,00.' : undefined}
-              hint={cents != null && cents !== total ? `Pela tabela seriam ${brl(total)}. A diferença fica como ${cents < total ? 'desconto' : 'acréscimo'}.` : undefined}
+              hint={cents != null && cents !== total ? `${prices.length ? 'O total seria' : 'Pela tabela seriam'} ${brl(total)}. A diferença fica como ${cents < total ? 'desconto' : 'acréscimo'}.` : undefined}
             />
             <MethodPills value={method} onChange={setMethod} />
           </Section>

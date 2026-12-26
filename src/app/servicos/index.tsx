@@ -42,6 +42,7 @@ export default function Servicos() {
                 title={s.name}
                 sub={[`${s.durationMin} min`, back(s), mat ? `material ${brl(mat)}` : ''].filter(Boolean).join(' · ')}
                 value={brl(s.priceCents)}
+                valueNote={s.priceFrom ? 'a partir de' : undefined}
                 onPress={() => router.push(`/servicos/${s.id}`)}
               />
             );

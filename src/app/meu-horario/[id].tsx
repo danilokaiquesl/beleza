@@ -6,6 +6,7 @@ import { directionsUrl, eventIcs, googleEventUrl } from '@/domain/calendarEvent'
 import { whatsappLink } from '@/domain/clients';
 import { hhmm, inMinutes, longDay } from '@/domain/dates';
 import { brl } from '@/domain/money';
+import { fromBrl } from '@/domain/prices';
 import { bookableDays, bookingError, publicSlots, type MyBooking } from '@/domain/publicBooking';
 import { cancelMyBooking, confirmMyBooking, fetchMyBooking, moveMyBooking, publicLinkUrl } from '@/lib/booking';
 import { confirmAction } from '@/ui/confirm';
@@ -77,7 +78,8 @@ export default function MeuHorario() {
     setErr('');
     setOk('');
     try {
-      setB(await fn());
+      const next = await fn();
+      setB((old) => ({ ...old, ...next })); // price_state só vem na leitura
       setOk(done);
       setMoving(false);
       setTime(null);
@@ -166,7 +168,11 @@ export default function MeuHorario() {
             <Text style={T.body}>{services}, {inMinutes(b.duration_min)}</Text>
             {b.place === 'domicilio' ? <Text style={T.sub}>Atendimento na sua casa</Text> : b.address ? <Text style={T.sub}>{b.address}</Text> : null}
           </View>
-          <SumLine bold label="Total" value={brl(b.total_cents)} />
+          <SumLine bold label={b.price_state === 'combinado' ? 'Valor final combinado' : 'Total'} value={fromBrl(b.total_cents, b.price_state === 'aberto')} />
+          {b.price_state === 'aberto' ? <Text style={T.sub}>{first} combina o valor final com você.{b.deposit_cents > 0 ? ' O sinal não muda.' : ''}</Text> : null}
+          {b.price_state === 'combinado' && b.deposit_status === 'pago' && !off && !over ? (
+            <SumLine label="Para pagar no dia" value={brl(Math.max(0, b.total_cents - b.deposit_cents))} />
+          ) : null}
           {b.deposit_status === 'pago' && !off ? <Status label={`Sinal de ${brl(b.deposit_cents)} pago`} tone="ok" /> : null}
           {b.deposit_status === 'pago' && off ? <Status label={`${first} vai devolver o sinal de ${brl(b.deposit_cents)}`} tone="warn" /> : null}
           {b.deposit_status === 'devolvido' ? <Status label="Sinal devolvido" tone="ok" /> : null}

@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { ScrollView, TextInput, View } from 'react-native';
 
 import { addDays, dayMonth, formatDateBR, hhmm, parseDateBR, shortWeekday, today } from '@/domain/dates';
-import { brl } from '@/domain/money';
+import { fromBrl } from '@/domain/prices';
 import type { ISODate, PayMethod } from '@/domain/types';
 import { useMimo } from '@/store/useMimo';
 
@@ -56,7 +56,7 @@ export function ServicePicker({ serviceIds, onToggle }: { serviceIds: string[]; 
             key={s.id}
             multi
             label={s.name}
-            sub={`${brl(s.priceCents)} · ${s.durationMin} min`}
+            sub={`${fromBrl(s.priceCents, s.priceFrom)} · ${s.durationMin} min`}
             selected={serviceIds.includes(s.id)}
             onPress={() => onToggle(s.id)}
           />

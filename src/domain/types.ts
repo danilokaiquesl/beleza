@@ -16,7 +16,11 @@ export interface Service {
   id: ID;
   name: string;
   category: 'sobrancelha' | 'maquiagem' | 'unhas' | 'cabelo' | 'cilios' | 'depilacao' | 'spa' | 'curso' | 'outro';
-  priceCents: Cents;
+  priceCents: Cents; // com priceFrom, o mínimo
+  /** mostra "a partir de": o valor final é dito no atendimento (tabela service_details, migração 0021) */
+  priceFrom?: boolean;
+  /** o que está incluso, embaixo do nome no link (tabela service_details, migração 0021) */
+  about?: string;
   durationMin: number;
   materials: MaterialUse[];
   aftercare?: string; // cuidados pós, enviados depois do atendimento
@@ -65,6 +69,13 @@ export type DepositStatus = 'sem_sinal' | 'aguardando' | 'pago' | 'devolvido' | 
 
 export type PayMethod = 'pix' | 'dinheiro' | 'credito' | 'debito';
 
+/** Serviço "a partir de" num atendimento. Sem finalCents, o valor ainda não foi combinado. */
+export interface AppointmentPrice {
+  serviceId: ID;
+  minCents: Cents; // o preço da tabela quando foi marcado
+  finalCents?: Cents;
+}
+
 export interface Appointment {
   id: ID;
   clientId: ID;
@@ -76,6 +87,8 @@ export interface Appointment {
   address?: string;
   travelMin: number; // ida (a volta é igual) — só domicílio
   servicesCents: Cents;
+  /** só os serviços "a partir de" (tabela appointment_prices, migração 0021) */
+  prices?: AppointmentPrice[];
   travelFeeCents: Cents;
   discountCents: Cents;
   depositCents: Cents;

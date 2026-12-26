@@ -10,9 +10,11 @@ import { brl, parseBRL } from '@/domain/money';
 import { freeSlots } from '@/domain/slots';
 import { phoneKey } from '@/domain/publicBooking';
 import { isPast, readFutureDay, readStart, slotWarnings } from '@/domain/special';
+import { fromBrl, pricesOf, priceWith } from '@/domain/prices';
 import type { Place } from '@/domain/types';
 import { useSpecials } from '@/lib/special';
 import { uid, useMimo } from '@/store/useMimo';
+import { FinalPriceFields, useFinalFields } from '@/ui/FinalPrices';
 import { Button, Card, Field, Option, Page, Pill, Section, Segmented, SumLine, st } from '@/ui/kit';
 import { ClientPicker, LabeledTime, NextDays, ServicePicker, SlotPills } from '@/ui/pickers';
 import { toast } from '@/ui/Toast';
@@ -57,9 +59,15 @@ export default function NovoHorario() {
   const { priceCents, durationMin } = sumServices(chosen);
   const fee = place === 'domicilio' ? (feeOther ? parseBRL(feeOther) ?? 0 : feeCents) : 0;
   const coupon = coupons.find((c) => c.id === couponId);
-  const off = coupon ? couponDiscount(coupon, priceCents) : 0;
-  const total = priceCents + fee - off;
-  const deposit = withDeposit ? suggestedDeposit(total, settings) : 0;
+  // "a partir de": ela já pode dizer o valor final, ou deixar para combinar depois
+  const fields = useFinalFields(pricesOf(chosen), true);
+  const loose = fields.prices.some((p) => fields.finals?.[p.serviceId] === undefined);
+  const priced = priceWith(priceCents, fields.prices, fields.finals ?? {});
+  const charged = priced.servicesCents - priced.discountCents;
+  const off = coupon ? couponDiscount(coupon, charged) : 0;
+  const total = charged + fee - off;
+  // o sinal é sempre sobre o mínimo
+  const deposit = withDeposit ? Math.min(total, suggestedDeposit(priceCents + fee - (coupon ? couponDiscount(coupon, priceCents) : 0), settings)) : 0;
 
   const offers = coupons.filter((c) => couponState(c, couponUses, appointments, today()) === 'ativo');
   const warn = coupon && clientId ? couponProblem(coupon, clientId, couponUses, appointments, today()) : null;
@@ -86,7 +94,7 @@ export default function NovoHorario() {
   const start = custom ? readStart(timeText) : startMin;
   const past = custom && !!customDay && start != null && isPast(customDay, start, today(), nowMin());
   const ready =
-    (!!client || guest) && chosen.length > 0 && start != null && (custom ? !!customDay && !past : slots.includes(start));
+    (!!client || guest) && chosen.length > 0 && !!fields.finals && start != null && (custom ? !!customDay && !past : slots.includes(start));
   const warnings =
     custom && customDay && start != null && durationMin > 0 && !past
       ? slotWarnings({
@@ -136,9 +144,8 @@ export default function NovoHorario() {
       place,
       address: place === 'domicilio' ? address : undefined,
       travelMin: place === 'domicilio' ? travelMin : 0,
-      servicesCents: priceCents,
+      ...priced,
       travelFeeCents: fee,
-      discountCents: 0,
       depositCents: deposit,
       depositStatus: deposit > 0 ? 'aguardando' : 'sem_sinal',
       notes: notes || undefined,
@@ -155,7 +162,7 @@ export default function NovoHorario() {
     <Page draft
       footer={
         <>
-          <SumLine label={chosen.length ? `${plural(chosen.length, 'serviço', 'serviços')} · ${inMinutes(durationMin)}` : 'Nenhum serviço'} value={brl(total)} bold />
+          <SumLine label={chosen.length ? `${plural(chosen.length, 'serviço', 'serviços')} · ${inMinutes(durationMin)}` : 'Nenhum serviço'} value={fromBrl(total, loose)} bold />
           {coupon && off > 0 ? <Text style={T.sub}>Já com {brl(off)} de desconto do cupom {coupon.code}</Text> : null}
           {deposit > 0 ? <Text style={T.sub}>Sinal de {settings.depositPercent}%: {brl(deposit)}, descontado no final</Text> : null}
           <Button label={ready ? `Marcar ${dayMonth(custom ? customDay! : date)} às ${hhmm(start!)}` : 'Escolha cliente, serviço e horário'} onPress={save} disabled={!ready} />
@@ -171,6 +178,7 @@ export default function NovoHorario() {
           <ClientPicker clientId={clientId} onChange={setClientId} />
         )}
         <ServicePicker serviceIds={serviceIds} onToggle={toggle} />
+        <FinalPriceFields fields={fields} />
 
         <Section title="Onde">
           <Segmented<Place>

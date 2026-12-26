@@ -11,6 +11,9 @@ export interface PublicService {
   name: string;
   category: string;
   price_cents: Cents;
+  /** vêm de booking_details; ausentes em bancos sem a migração 0021 */
+  price_from?: boolean;
+  about?: string | null;
   duration_min: number;
 }
 
@@ -101,6 +104,8 @@ export interface MyBooking {
   address: string | null;
   services: string[];
   total_cents: Cents;
+  /** valor final dos serviços "a partir de": falta combinar ou já combinado (booking_price_state, migração 0021) */
+  price_state?: 'aberto' | 'combinado' | null;
   deposit_cents: Cents;
   deposit_status: DepositStatus;
   pix_key: string | null;

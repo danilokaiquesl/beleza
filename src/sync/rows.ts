@@ -1,5 +1,6 @@
 import type {
   Appointment,
+  AppointmentPrice,
   Block,
   Client,
   Coupon,
@@ -31,7 +32,7 @@ export interface TableDef {
   table: string;
   /** colunas da chave primária */
   key: string[];
-  /** criada por uma migração mais nova (0008, 0015, 0016, 0018, 0019, 0020): sem ela, os dados ficam só no aparelho */
+  /** criada por uma migração mais nova (0008, 0015, 0016, 0018, 0019, 0020, 0021): sem ela, os dados ficam só no aparelho */
   optional?: boolean;
 }
 
@@ -62,6 +63,8 @@ export const TABLES: TableDef[] = [
   { table: 'service_returns', key: ['service_id'], optional: true },
   { table: 'client_calls', key: ['client_id'], optional: true },
   { table: 'return_messages', key: ['business_id'], optional: true },
+  { table: 'service_details', key: ['service_id'], optional: true },
+  { table: 'appointment_prices', key: ['appointment_id', 'service_id'], optional: true },
 ];
 
 /** Linhas de cada tabela, indexadas pela chave primária. */
@@ -300,6 +303,12 @@ export function toSnapshot(data: AppData, businessId: string, ownerId: string): 
     service_returns: data.services.flatMap((v) => (v.returnDays === undefined ? [] : [{ service_id: v.id, business_id: b, days: v.returnDays }])),
     client_calls: data.clients.flatMap((c) => (c.called ? [{ client_id: c.id, business_id: b, called_on: dReq(c.called.date), times: c.called.times }] : [])),
     return_messages: s.msgWinback?.trim() ? [{ business_id: b, body: s.msgWinback }] : [],
+    service_details: data.services.flatMap((v) =>
+      v.priceFrom || v.about ? [{ service_id: v.id, business_id: b, price_from: !!v.priceFrom, about: n(v.about || undefined) }] : [],
+    ),
+    appointment_prices: data.appointments.flatMap((a) =>
+      (a.prices ?? []).map((p) => ({ appointment_id: a.id, service_id: p.serviceId, business_id: b, min_cents: p.minCents, final_cents: n(p.finalCents) })),
+    ),
   };
 
   const snap: Snapshot = {};
@@ -408,11 +417,19 @@ export function fromRows(raw: Record<string, Row[]>, fallback: Settings, local: 
       : (local.services ?? []).map((v) => [v.id, v.returnDays]),
   );
 
+  const details = new Map<string, Pick<Service, 'priceFrom' | 'about'>>(
+    raw.service_details
+      ? raw.service_details.map((r) => [String(r.service_id), { priceFrom: Boolean(r.price_from), about: str(r.about) }])
+      : (local.services ?? []).map((v) => [v.id, v]),
+  );
+
   const services: Service[] = (raw.services ?? []).map((v) => ({
     id: String(v.id),
     name: String(v.name),
     category: v.category as Service['category'],
     priceCents: num(v.price_cents),
+    ...(details.get(String(v.id))?.priceFrom && { priceFrom: true }),
+    ...(details.get(String(v.id))?.about && { about: details.get(String(v.id))!.about }),
     durationMin: num(v.duration_min),
     materials: materials.get(String(v.id)) ?? [],
     aftercare: str(v.aftercare),
@@ -469,6 +486,16 @@ export function fromRows(raw: Record<string, Row[]>, fallback: Settings, local: 
       : (local.appointments ?? []).map((a) => [a.id, a.depositClaimedAt]),
   );
 
+  const prices = new Map<string, AppointmentPrice[]>();
+  if (raw.appointment_prices) {
+    for (const r of raw.appointment_prices) {
+      const p: AppointmentPrice = { serviceId: String(r.service_id), minCents: num(r.min_cents), ...(r.final_cents != null && { finalCents: num(r.final_cents) }) };
+      prices.set(String(r.appointment_id), [...(prices.get(String(r.appointment_id)) ?? []), p]);
+    }
+  } else {
+    for (const a of local.appointments ?? []) if (a.prices) prices.set(a.id, a.prices);
+  }
+
   const appointments: Appointment[] = (raw.appointments ?? []).map((a) => ({
     id: String(a.id),
     clientId: String(a.client_id),
@@ -480,6 +507,7 @@ export function fromRows(raw: Record<string, Row[]>, fallback: Settings, local: 
     address: str(a.address),
     travelMin: num(a.travel_min),
     servicesCents: num(a.services_cents),
+    ...(prices.get(String(a.id))?.length && { prices: prices.get(String(a.id)) }),
     travelFeeCents: num(a.travel_fee_cents),
     discountCents: num(a.discount_cents),
     depositCents: num(a.deposit_cents),

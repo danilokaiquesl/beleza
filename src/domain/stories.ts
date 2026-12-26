@@ -123,9 +123,10 @@ export interface PriceLine {
 /** Linhas da tabela. Promoção: percentual de desconto, arredondado para baixo no real. */
 export function priceLines(services: Service[], promoPercent = 0): PriceLine[] {
   return services.map((s) => {
-    if (promoPercent <= 0) return { name: s.name, price: storyPrice(s.priceCents) };
+    const from = s.priceFrom ? 'a partir de ' : '';
+    if (promoPercent <= 0) return { name: s.name, price: from + storyPrice(s.priceCents) };
     const off = Math.floor((s.priceCents * (100 - promoPercent)) / 100 / 100) * 100;
-    return { name: s.name, price: storyPrice(off), was: storyPrice(s.priceCents) };
+    return { name: s.name, price: from + storyPrice(off), was: storyPrice(s.priceCents) };
   });
 }
 

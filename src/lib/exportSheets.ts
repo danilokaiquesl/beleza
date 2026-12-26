@@ -121,8 +121,8 @@ export function exportSheets(data: AppData, cloud: CloudData, email: string | un
     },
     services: {
       name: 'Serviços',
-      head: ['Nome', 'Categoria', 'Preço (R$)', 'Duração (min)', 'Situação', 'Materiais por uso', 'Cuidados pós', 'Chamar de volta (dias)'],
-      rows: data.services.map((x) => [x.name, x.category, money(x.priceCents), x.durationMin, x.active ? 'Ativo' : 'Inativo', x.materials.map((m) => `${items.get(m.itemId)?.name ?? 'Material'}: ${String(m.qtyPerUse).replace('.', ',')} ${items.get(m.itemId)?.unit ?? ''}`.trim()).join('; '), x.aftercare, returnDays(x) ?? 'Não chamar']),
+      head: ['Nome', 'Categoria', 'Preço (R$)', 'A partir de', 'O que está incluso', 'Duração (min)', 'Situação', 'Materiais por uso', 'Cuidados pós', 'Chamar de volta (dias)'],
+      rows: data.services.map((x) => [x.name, x.category, money(x.priceCents), yes(x.priceFrom), x.about, x.durationMin, x.active ? 'Ativo' : 'Inativo', x.materials.map((m) => `${items.get(m.itemId)?.name ?? 'Material'}: ${String(m.qtyPerUse).replace('.', ',')} ${items.get(m.itemId)?.unit ?? ''}`.trim()).join('; '), x.aftercare, returnDays(x) ?? 'Não chamar']),
     },
     fixedCosts: {
       name: 'Custos fixos',
