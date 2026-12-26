@@ -85,6 +85,8 @@ export interface Appointment {
   source?: 'link';
   /** dia e hora para os quais ela já abriu o lembrete (tabela appointment_reminders, migração 0018) */
   remindedFor?: { date: ISODate; startMin: number };
+  /** quando a cliente avisou que pagou o sinal (tabela deposit_claims, migração 0019) */
+  depositClaimedAt?: string;
 }
 
 export type TxKind = 'entrada' | 'saida';

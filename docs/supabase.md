@@ -342,3 +342,30 @@ sobem sozinhos quando as tabelas existirem.
   de `src/domain/messages.ts`. Confirmação e pós-atendimento continuam em `businesses`.
 - `appointment_reminders` guarda para qual dia e hora ela abriu o lembrete. Se o
   horário mudar, a cliente volta a aparecer como não lembrada.
+
+## Sinal avisado e avisos com o app fechado
+
+Precisa da migração `0019_sinal_e_avisos.sql`. Pode rodar antes ou depois de publicar
+a versão nova do app: sem ela, "Já paguei o sinal" e os avisos com o app fechado não
+aparecem.
+
+- `deposit_claims`: a cliente avisou que pagou, pela página do horário. Isso não muda
+  o sinal; só a dona marca como pago. São no máximo 3 avisos por horário por dia.
+- `push_devices`: aparelhos em que a dona ligou os avisos. Ninguém lê pela API.
+- Quando entra um aviso em `client_notices` (menos `confirmou`), o banco chama
+  `<site>/push` com um código que vale uma vez (`pg_net`). O site troca o código pelo
+  aviso (`take_push`), cifra e envia. Detalhes em `src/server/push.ts`.
+- Na tela bloqueada vão só primeiro nome, dia e hora.
+
+Falta uma chave, posta uma vez só no SQL Editor. Gere o par no computador:
+
+```bash
+npx web-push generate-vapid-keys
+```
+
+```sql
+insert into public.push_key (public_key, private_key) values ('PÚBLICA', 'PRIVADA');
+```
+
+A parte privada nunca vai para o repositório. Trocar a chave desliga os aparelhos até
+cada um abrir o app de novo.

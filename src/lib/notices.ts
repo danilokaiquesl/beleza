@@ -1,24 +1,13 @@
 import { create } from 'zustand';
 
-import { dayMonth, hhmm } from '@/domain/dates';
-import type { ISODate } from '@/domain/types';
+import type { NoticeInfo } from '@/domain/notices';
 
 import { supabase } from './supabase';
 
 // Avisos do que a cliente fez sozinha (tabela client_notices, migração 0008).
 // O banco escreve; aqui só lê e marca como visto. Sem a migração, fica vazio.
 
-export interface Notice {
-  id: string;
-  appointment_id: string | null;
-  kind: 'pedido' | 'confirmou' | 'remarcou' | 'desmarcou' | 'especial';
-  /** pedido de horário especial (migração 0010) */
-  special_request_id?: string | null;
-  client_name: string;
-  date: ISODate;
-  start_min: number;
-  old_date: ISODate | null;
-  old_start_min: number | null;
+export interface Notice extends NoticeInfo {
   created_at: string;
   read_at: string | null;
 }
@@ -57,22 +46,3 @@ export const useNotices = create<NoticesState>()((set, get) => ({
   clearFresh: () => set({ fresh: [] }),
   clear: () => set({ items: [], fresh: [], loaded: false }),
 }));
-
-export function noticeTitle(n: Notice): string {
-  const who = n.client_name.split(' ')[0] || 'Cliente';
-  return {
-    pedido: `${who} pediu um horário`,
-    confirmou: `${who} confirmou`,
-    remarcou: `${who} trocou o horário`,
-    desmarcou: `${who} desmarcou`,
-    especial: `${who} sugeriu um horário especial`,
-  }[n.kind];
-}
-
-export function noticeText(n: Notice): string {
-  const when = `${dayMonth(n.date)} às ${hhmm(n.start_min)}`;
-  if (n.kind === 'remarcou' && n.old_date && n.old_start_min != null) {
-    return `Era ${dayMonth(n.old_date)} às ${hhmm(n.old_start_min)}, agora é ${when}`;
-  }
-  return when;
-}

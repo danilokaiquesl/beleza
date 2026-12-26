@@ -4,6 +4,7 @@ import { Linking, Pressable, StyleSheet, View } from 'react-native';
 import { blockRange, blockTitle } from '@/domain/blocks';
 import { plural, whatsappLink, whoToCall, winBackMessage } from '@/domain/clients';
 import { dayMonth, hhmm, inMinutes, longDay, nowMin, today, weekday } from '@/domain/dates';
+import { awaitsDeposit } from '@/domain/deposits';
 import { brl } from '@/domain/money';
 import { dueNow, needsOutcome } from '@/domain/outcome';
 import { totalCents } from '@/domain/booking';
@@ -11,12 +12,15 @@ import { isRequest } from '@/domain/reminders';
 import { freeSlots } from '@/domain/slots';
 import { requestServices } from '@/domain/special';
 import type { Appointment, Block } from '@/domain/types';
+import { usePushInvite } from '@/lib/push';
 import { useSpecials } from '@/lib/special';
 import { useMimo } from '@/store/useMimo';
 import { byTime, serviceNames, statusOf, timeRange } from '@/ui/appt';
 import { FirstSteps } from '@/ui/FirstSteps';
 import { Avatar, Button, Columns, Side, Status, TabScreen, Wide } from '@/ui/kit';
+import { OpenDeposits } from '@/ui/OpenDeposits';
 import { PasskeyInvite } from '@/ui/PasskeyInvite';
+import { PushInvite } from '@/ui/PushInvite';
 import { Reminders } from '@/ui/Reminders';
 import { Text } from '@/ui/Text';
 import { C, F, T } from '@/ui/theme';
@@ -34,6 +38,7 @@ export function HojeDesk() {
   const offer = useWinBackOffer();
   const { remind } = useClientMessages();
   const invite = useTourInvite();
+  const push = usePushInvite();
   const day = today();
   const now = nowMin();
   const todays = appointments.filter((a) => a.date === day && a.status !== 'desmarcado').sort(byTime);
@@ -47,7 +52,7 @@ export function HojeDesk() {
   // quem recusou promoções pelo link não entra na reconquista (LGPD)
   const calls = whoToCall(clients.filter((c) => !c.consentAt || c.marketingOptIn), appointments, day, 4);
   const name = (id: string) => clients.find((c) => c.id === id)?.name ?? 'Cliente';
-  const requests = appointments.filter((a) => isRequest(a) && a.date >= day).sort(byTime);
+  const requests = appointments.filter((a) => isRequest(a) && a.date >= day && !awaitsDeposit(a, day, now)).sort(byTime);
   const specials = useSpecials((x) => x.items).filter((r) => r.status === 'aberto' && r.date >= day);
   const pending = appointments.filter((a) => needsOutcome(a, day, now)).sort(byTime).reverse();
   const free = freeSlots({ date: day, durationMin: 30, place: 'salao', travelMin: 0, settings, appointments, blocks, notBeforeMin: now });
@@ -113,7 +118,8 @@ export function HojeDesk() {
         />
 
         <Side>
-          {invite ? <TourInvite /> : <PasskeyInvite />}
+          {invite ? <TourInvite /> : push ? <PushInvite /> : <PasskeyInvite />}
+          <OpenDeposits />
           {todo.length ? (
             <Panel title="Para resolver" note={String(todo.length)}>
               {todo.slice(0, 6).map((x) => (

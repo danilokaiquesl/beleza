@@ -19,7 +19,7 @@ import { useBookingUrl, useClientMessages } from './useClientMessages';
 
 export type Reply = 'aceito' | 'mudou' | 'recusar' | 'desmarcar';
 
-function Message({ text }: { text: string }) {
+export function Message({ text }: { text: string }) {
   return (
     <View style={{ backgroundColor: C.fill, borderWidth: HAIR, borderColor: C.line, borderRadius: 18, paddingHorizontal: 16, paddingVertical: 14 }}>
       <Text style={[T.body, { fontSize: 15, lineHeight: 22 }]}>{text}</Text>

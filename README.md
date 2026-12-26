@@ -80,8 +80,11 @@ Expo Router. Banco: Supabase (Postgres) — esquema em `supabase/migrations`.
 - **Página do horário** (`/meu-horario/<id>`): a cliente confirma, troca,
   desmarca, põe na agenda do celular e vê como chegar. O link vai na mensagem de
   confirmação. As regras (prazo do sinal, horário livre) valem no banco.
-- **Avisos**: pedidos, trocas e desmarques no sino, e notificação do navegador
-  enquanto o Me Mimei está aberto (com ele fechado, não chega).
+- **Sinais em aberto**: a cliente toca em "Já paguei o sinal" na página do horário e a
+  dona confere no Hoje. "Caiu" marca como pago e confirma o horário; quem não pagou dá
+  para cobrar pelo WhatsApp ou liberar (`src/domain/deposits.ts`).
+- **Avisos**: pedidos, sinais avisados, trocas e desmarques no sino e, se ela ligar, no
+  celular mesmo com o Me Mimei fechado (`src/server/push.ts`, `src/lib/push.ts`).
 - **Cartão fidelidade**, **fotos do trabalho** e **QR code** do link.
 - **Enviar feedback**: em Ajustes, a profissional manda uma ideia, um problema ou um
   elogio e diz se quer resposta no WhatsApp. Quem cuida do Me Mimei lê tudo em

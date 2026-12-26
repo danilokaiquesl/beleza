@@ -227,6 +227,10 @@ export const PRIVACY: LegalDoc = {
                   name: 'Google Agenda',
                   text: 'Horário, serviço, primeiro nome e endereço do atendimento em casa, se a profissional ligar a agenda. Ela pode esconder o nome',
                 },
+                {
+                  name: 'Google, Apple e Mozilla',
+                  text: 'Entrega dos avisos no celular, com o conteúdo protegido por criptografia, se a profissional ligar',
+                },
                 { name: 'WhatsApp', text: 'A mensagem pronta e o número, quando alguém toca para enviar' },
               ],
             },

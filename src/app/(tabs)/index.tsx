@@ -4,6 +4,7 @@ import { Linking, Pressable, StyleSheet, View } from 'react-native';
 import { blockRange, blockTitle } from '@/domain/blocks';
 import { whatsappLink, whoToCall, winBackMessage } from '@/domain/clients';
 import { dayMonth, dayTitle, hhmm, inMinutes, longDay, nowMin, today, weekday } from '@/domain/dates';
+import { awaitsDeposit } from '@/domain/deposits';
 import { brl } from '@/domain/money';
 import { dueNow, needsOutcome } from '@/domain/outcome';
 import { isRequest } from '@/domain/reminders';
@@ -11,6 +12,7 @@ import { freeSlots } from '@/domain/slots';
 import { requestServices } from '@/domain/special';
 import type { Appointment } from '@/domain/types';
 import { useInstallInvite } from '@/lib/install';
+import { usePushInvite } from '@/lib/push';
 import { useSpecials } from '@/lib/special';
 import { useMimo } from '@/store/useMimo';
 import { byTime, DEPOSIT, serviceNames, statusOf } from '@/ui/appt';
@@ -19,7 +21,9 @@ import { useDesktop } from '@/ui/desktop';
 import { FirstSteps } from '@/ui/FirstSteps';
 import { Avatar, Button, Card, Hero, IconBox, List, Row, Section, Side, Status, TabScreen } from '@/ui/kit';
 import { InstallInvite } from '@/ui/InstallInvite';
+import { OpenDeposits } from '@/ui/OpenDeposits';
 import { PasskeyInvite } from '@/ui/PasskeyInvite';
+import { PushInvite } from '@/ui/PushInvite';
 import { Reminders } from '@/ui/Reminders';
 import { Text } from '@/ui/Text';
 import { C, F, HAIR, T } from '@/ui/theme';
@@ -38,6 +42,7 @@ function HojeMobile() {
   const offer = useWinBackOffer();
   const { remind } = useClientMessages();
   const invite = useTourInvite();
+  const push = usePushInvite();
   const install = useInstallInvite();
   const day = today();
   const now = nowMin();
@@ -53,7 +58,7 @@ function HojeMobile() {
   const calls = whoToCall(clients.filter((c) => !c.consentAt || c.marketingOptIn), appointments, day, 3);
   const name = (id: string) => clients.find((c) => c.id === id)?.name ?? 'Cliente';
   // pedidos que chegaram pelo link e ainda não foram confirmados
-  const requests = appointments.filter((a) => isRequest(a) && a.date >= day).sort(byTime);
+  const requests = appointments.filter((a) => isRequest(a) && a.date >= day && !awaitsDeposit(a, day, now)).sort(byTime);
   // sugestões de horário fora da agenda, ainda a combinar
   const specials = useSpecials((x) => x.items).filter((r) => r.status === 'aberto' && r.date >= day);
   // horários que já passaram e ela ainda não contou como foram (mais recentes primeiro)
@@ -81,9 +86,11 @@ function HojeMobile() {
         <Quiet open={!!settings.hours[weekday(day)]} had={todays.length} free={free} />
       )}
 
-      <Side>{invite ? <TourInvite /> : install ? <InstallInvite /> : <PasskeyInvite />}</Side>
+      <Side>{invite ? <TourInvite /> : install ? <InstallInvite /> : push ? <PushInvite /> : <PasskeyInvite />}</Side>
 
       {clients.length && appointments.length ? null : <FirstSteps />}
+
+      <OpenDeposits />
 
       {requests.length ? (
         <Section title="Pedidos pelo link">

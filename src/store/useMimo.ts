@@ -121,6 +121,10 @@ interface MimoState {
   cancel: (id: string, by: CancelledBy) => void;
   /** Abriu o lembrete no WhatsApp para o dia e a hora de agora */
   markReminded: (id: string) => void;
+  /** O Pix do sinal caiu: entra no caixa e o horário fica confirmado. */
+  depositArrived: (id: string) => void;
+  /** Ela conferiu e o Pix não caiu: o sinal volta a ficar em aberto. */
+  depositMissing: (id: string) => void;
   /** A cliente desmarcou sozinha com o sinal pago: devolveu ou ficou com ele */
   resolveDeposit: (id: string, outcome: 'devolvido' | 'retido') => void;
 
@@ -224,7 +228,7 @@ export const useMimo = create<MimoState>()(
         depositReceived: (id, method) => {
           const a = find(id);
           if (!a || a.depositStatus === 'pago' || a.depositCents <= 0) return;
-          patchAppt(id, { depositStatus: 'pago' });
+          patchAppt(id, { depositStatus: 'pago', depositClaimedAt: undefined });
           get().addTransaction({
             date: today(),
             kind: 'entrada',
@@ -235,6 +239,12 @@ export const useMimo = create<MimoState>()(
             appointmentId: id,
           });
         },
+
+        depositArrived: (id) => {
+          get().depositReceived(id, 'pix');
+          if (find(id)?.status === 'agendado') get().confirm(id);
+        },
+        depositMissing: (id) => patchAppt(id, { depositClaimedAt: undefined }),
 
         checkIn: (id, atMin) => patchAppt(id, { status: 'chegou', arrivedAtMin: atMin ?? nowMin() }),
 

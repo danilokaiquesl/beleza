@@ -11,6 +11,7 @@ import { dueNow, isOpen, isRescheduled, LOST_DAY, needsOutcome, receivedFor, vou
 import { isRequest } from '@/domain/reminders';
 import type { PayMethod } from '@/domain/types';
 import { useMimo } from '@/store/useMimo';
+import { useAccount } from '@/sync/engine';
 import { confirmAction } from '@/ui/confirm';
 import { DEPOSIT, METHODS, statusOf, timeRange } from '@/ui/appt';
 import { ApplyCoupon } from '@/ui/coupons';
@@ -18,6 +19,7 @@ import { ClientSnapshot } from '@/ui/desk/ClientSnapshot';
 import { useDense } from '@/ui/desktop';
 import { Icon } from '@/ui/Icon';
 import { BigTitle, Button, Card, Columns, Empty, Field, Page, Pill, Section, Side, Status, SumLine, st } from '@/ui/kit';
+import { DepositSheets, type DepositStep } from '@/ui/DepositSheets';
 import { ReplySheets, type Reply } from '@/ui/ReplySheets';
 import { Text } from '@/ui/Text';
 import { toast } from '@/ui/Toast';
@@ -32,14 +34,19 @@ export default function Atendimento() {
   const dense = useDense();
   const [method, setMethod] = useState<PayMethod>('pix');
   const [reply, setReply] = useState<Reply | null>(null);
+  const [deposit, setDeposit] = useState<DepositStep | null>(null);
+  // aberto pela notificação: o pedido pode ainda não ter chegado neste aparelho
+  const loading = useAccount((x) => !x.ready || (!!x.session && (x.status === 'syncing' || (!x.lastSyncAt && x.status === 'off'))));
   const [allergyOpen, setAllergyOpen] = useState(false);
-  if (!a) return <Page><Empty text="Atendimento não encontrado." /></Page>;
+  if (!a) return <Page><Empty text={loading ? 'Buscando o atendimento…' : 'Atendimento não encontrado.'} /></Page>;
 
   const client = s.clients.find((c) => c.id === a.clientId);
   const open = isOpen(a);
   const past = needsOutcome(a, today(), nowMin());
   // pedido do link: primeiro ela responde, depois vêm as ações do atendimento
   const request = isRequest(a) && !past;
+  // ela avisou pela página do horário; falta conferir no banco
+  const claimed = a.depositStatus === 'aguardando' && !!a.depositClaimedAt;
   const allergies = client?.allergies?.trim();
   const status = statusOf(a);
   const due = dueNow(a, s.transactions, s.voucherUses);
@@ -64,7 +71,7 @@ export default function Atendimento() {
           <View style={st.wrap}>
             <Status label={status.label} tone={status.tone} />
             {a.source === 'link' ? <Status label="Pedido pelo link" tone="info" /> : null}
-            {a.depositCents > 0 ? <Status label={`${DEPOSIT[a.depositStatus]} ${brl(a.depositCents)}`} tone={a.depositStatus === 'pago' ? 'ok' : 'warn'} /> : null}
+            {a.depositCents > 0 ? <Status label={claimed ? `Avisou que pagou ${brl(a.depositCents)}` : `${DEPOSIT[a.depositStatus]} ${brl(a.depositCents)}`} tone={a.depositStatus === 'pago' ? 'ok' : 'warn'} /> : null}
             {late > 0 ? <Status label={`Chegou ${late} min atrasada`} tone="warn" /> : null}
             {allergies && !dense ? (
               <Pressable
@@ -149,11 +156,24 @@ export default function Atendimento() {
         {open ? (
           <Section title={past ? 'Como foi?' : request ? 'Responder ao pedido' : 'Ações'}>
             {a.depositStatus === 'aguardando' ? (
-              <Button kind="secondary" icon="check" label={`Recebi o Pix do sinal (${brl(a.depositCents)})`} onPress={() => s.depositReceived(a.id, 'pix')} />
+              <Button
+                kind={claimed && !past ? 'primary' : 'secondary'}
+                icon="check"
+                label={`Recebi o Pix do sinal (${brl(a.depositCents)})`}
+                onPress={() => {
+                  if (past) return s.depositReceived(a.id, 'pix');
+                  s.depositArrived(a.id);
+                  if (a.status === 'agendado') setReply('aceito');
+                }}
+              />
+            ) : null}
+            {claimed && !past ? (
+              <Button kind="secondary" label="O Pix ainda não caiu" onPress={() => setDeposit('faltou')} />
             ) : null}
             {request ? (
               <>
                 <Button
+                  kind={claimed ? 'secondary' : 'primary'}
                   icon="check"
                   label="Aceitar pedido"
                   onPress={() => {
@@ -242,6 +262,7 @@ export default function Atendimento() {
         {client && !dense ? <Button kind="ghost" label="Ver ficha da cliente" onPress={() => router.push(`/cliente/${client.id}`)} /> : null}
         </Side>
       </Columns>
+      {a.depositStatus === 'aguardando' ? <DepositSheets appt={a} step={deposit} onStep={(x) => setDeposit(x === 'conferir' ? null : x)} /> : null}
       <ReplySheets
         appt={a}
         name={client?.name ?? 'cliente'}

@@ -1,8 +1,10 @@
 import { Platform } from 'react-native';
 
-// Notificação do celular pelo navegador (ou pelo app na Tela de Início). Funciona
-// com o Me Mimei aberto, na frente ou atrás de outro app. Com ele fechado seria
-// preciso um serviço de push, que ainda não existe.
+import { supabase } from './supabase';
+
+// Notificação do celular pelo navegador (ou pelo app na Tela de Início). Daqui, só
+// com o Me Mimei aberto, na frente ou atrás de outro app. Com ele fechado, quem
+// avisa é o web push (lib/push.ts).
 
 export const notifySupported =
   Platform.OS === 'web' && typeof window !== 'undefined' && 'Notification' in window && 'serviceWorker' in navigator;
@@ -14,6 +16,20 @@ export async function enableNotify(): Promise<boolean> {
   if (p !== 'granted') return false;
   await navigator.serviceWorker.register('/sw.js');
   return true;
+}
+
+/** Tira este aparelho dos avisos com o app fechado: ela desligou ou saiu da conta. */
+export async function dropPush() {
+  if (!notifySupported) return;
+  try {
+    const reg = await navigator.serviceWorker.getRegistration('/');
+    const sub = await reg?.pushManager?.getSubscription();
+    if (!sub) return;
+    await supabase?.rpc('drop_push', { p_endpoint: sub.endpoint });
+    await sub.unsubscribe();
+  } catch {
+    // o site tira o aparelho da lista quando o serviço de avisos disser que não existe mais
+  }
 }
 
 export async function showNotify(title: string, body: string) {
