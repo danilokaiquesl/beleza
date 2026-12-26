@@ -2,7 +2,7 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 
-import { addDays, dayMonth, fromISODate, hhmm, longDay, monthName, today, weekday } from '@/domain/dates';
+import { addDays, dayMonth, fromISODate, hhmm, longDay, monthName, nowMin, today, weekday } from '@/domain/dates';
 import { brl } from '@/domain/money';
 import { receivedFor } from '@/domain/outcome';
 import { totalCents } from '@/domain/booking';
@@ -45,7 +45,7 @@ export function AgendaDesk() {
     .filter((a) => a.date === day && a.status === 'desmarcado' && (day <= today() || receivedFor(a.id, transactions) > 0))
     .sort(byTime);
   const hours = settings.hours[weekday(day)];
-  const free = freeSlots({ date: day, durationMin: 30, place: 'salao', travelMin: 0, settings, appointments, blocks });
+  const free = freeSlots({ date: day, durationMin: 30, place: 'salao', travelMin: 0, settings, appointments, blocks, notBeforeMin: day === today() ? nowMin() : undefined });
   const step = view === 'semana' ? 7 : 1;
   const week = weekOf(day);
 
@@ -124,7 +124,7 @@ export function AgendaDesk() {
                 <SumLine label="Valor marcado" value={brl(list.reduce((n, a) => n + totalCents(a), 0))} />
                 <SumLine label="Expediente" value={hours ? `${hhmm(hours.openMin)} às ${hhmm(hours.closeMin)}` : 'Fechado'} />
                 {hours && day >= today() ? (
-                  <Text style={[T.sub, { marginTop: 4 }]}>{free.length ? `Livre para 30 min: ${free.map(hhmm).join(', ')}` : 'Dia cheio.'}</Text>
+                  <Text style={[T.sub, { marginTop: 4 }]}>{free.length ? `Livre para 30 min: ${free.map(hhmm).join(', ')}` : day === today() ? 'Sem mais horário livre hoje.' : 'Dia cheio.'}</Text>
                 ) : null}
                 {hours ? null : <Text style={T.sub}>Dia {dayMonth(day)} sem expediente. Os dias de trabalho ficam em Ajustes.</Text>}
               </View>

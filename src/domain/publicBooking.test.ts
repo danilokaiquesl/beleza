@@ -27,6 +27,14 @@ describe('link de agendamento', () => {
     expect(bookableDays(page)).toEqual(['2026-12-16', '2026-12-17', '2026-12-18', '2026-12-19', '2026-12-21']);
   });
 
+  it('não mostra o primeiro dia se a antecedência só cai depois de fechar', () => {
+    // 12h de antecedência pedida às 10:50: só a partir das 22:50
+    const late = bookableDays({ ...page, earliest_min: 22 * 60 + 50 });
+    expect(late[0]).toBe('2026-12-17');
+    // ainda dá tempo do último horário (17:30), então o dia aparece
+    expect(bookableDays({ ...page, earliest_min: 17 * 60 + 20 })[0]).toBe('2026-12-16');
+  });
+
   it('no primeiro dia respeita a antecedência', () => {
     const s = publicSlots(page, '2026-12-16', 60, 0);
     expect(s[0]).toBe(14 * 60 + 30);
