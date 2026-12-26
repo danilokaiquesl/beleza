@@ -3,7 +3,7 @@ import { useRef, useState } from 'react';
 import { ScrollView, View, type ScrollViewInstance } from 'react-native';
 
 import { blockRange, blockTitle } from '@/domain/blocks';
-import { addDays, dayMonth, hhmm, longDay, shortWeekday, today, weekday } from '@/domain/dates';
+import { addDays, dayMonth, hhmm, longDay, nowMin, shortWeekday, today, weekday } from '@/domain/dates';
 import { brl } from '@/domain/money';
 import { receivedFor } from '@/domain/outcome';
 import { weekOf } from '@/domain/week';
@@ -51,7 +51,7 @@ function AgendaMobile() {
     ...dayBlocks.map((b) => ({ kind: 'block' as const, at: b.startMin, b })),
   ].sort((x, y) => x.at - y.at);
   const hours = settings.hours[weekday(day)];
-  const free = freeSlots({ date: day, durationMin: 30, place: 'salao', travelMin: 0, settings, appointments, blocks });
+  const free = freeSlots({ date: day, durationMin: 30, place: 'salao', travelMin: 0, settings, appointments, blocks, notBeforeMin: day === today() ? nowMin() : undefined });
   const name = (id: string) => clients.find((c) => c.id === id)?.name ?? 'Cliente';
 
   const week = weekOf(day);
@@ -81,7 +81,7 @@ function AgendaMobile() {
               {hours.lunchStartMin != null ? ` · almoço ${hhmm(hours.lunchStartMin)}–${hhmm(hours.lunchEndMin ?? hours.lunchStartMin)}` : ''}
             </Text>
             <Text style={T.sub}>
-              {free.length ? `Livre para 30 min: ${free.map(hhmm).join(', ')}` : 'Dia cheio.'}
+              {free.length ? `Livre para 30 min: ${free.map(hhmm).join(', ')}` : day === today() ? 'Sem mais horário livre hoje.' : 'Dia cheio.'}
             </Text>
           </Card>
           </>

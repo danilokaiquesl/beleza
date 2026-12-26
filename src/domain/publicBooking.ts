@@ -172,12 +172,17 @@ export function pageHours(page: Pick<PublicPage, 'hours'>): Settings['hours'] {
   return out;
 }
 
-/** Dias que aparecem no link: da antecedência mínima até o limite, só dias abertos. */
+/**
+ * Dias que aparecem no link: da antecedência mínima até o limite, só dias abertos.
+ * O primeiro só entra se a antecedência ainda deixa algum horário antes de fechar.
+ */
 export function bookableDays(page: SlotSource): ISODate[] {
   const hours = pageHours(page);
   const out: ISODate[] = [];
   for (let d = page.earliest_date; d <= page.last_date; d = addDays(d, 1)) {
-    if (hours[weekday(d)]) out.push(d);
+    if (!hours[weekday(d)]) continue;
+    if (d === page.earliest_date && !publicSlots({ ...page, busy: [] }, d, 5, 0).length) continue;
+    out.push(d);
   }
   return out;
 }
