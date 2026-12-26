@@ -23,7 +23,7 @@ describe('menu lateral do computador', () => {
     expect(currentTab('/ajustes')).toBeNull();
   });
   it('some no painel e nas páginas da cliente', () => {
-    expect(['/painel', '/agendar/lia', '/meu-horario/1', '/vale/1'].map(hasSidebar)).toEqual([false, false, false, false]);
+    expect(['/painel', '/agendar/lia', '/meu-horario/1', '/vale/1', '/termos', '/privacidade'].map(hasSidebar)).toEqual([false, false, false, false, false, false]);
     expect(['/', '/painel-link', '/vales', '/vales/1'].map(hasSidebar)).toEqual([true, true, true, true]);
   });
 });

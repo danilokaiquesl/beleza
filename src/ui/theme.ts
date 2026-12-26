@@ -95,8 +95,8 @@ const THEME_KEY = 'mimo-tema';
 /** O tema só muda na web, onde dá para ler a escolha antes de desenhar a tela. */
 export const canChooseTheme = Platform.OS === 'web' && typeof window !== 'undefined';
 
-/** Páginas que a cliente abre: sempre claras, qualquer que seja o tema da dona. */
-const PUBLIC_PATH = /^\/(agendar|meu-horario|vale)\//;
+/** Páginas que a cliente abre, com os termos: sempre claras, qualquer que seja o tema da dona. */
+const PUBLIC_PATH = /^\/((agendar|meu-horario|vale)\/|(termos|privacidade)\/?$)/;
 
 export function onPublicPage(): boolean {
   return canChooseTheme && PUBLIC_PATH.test(window.location.pathname);
