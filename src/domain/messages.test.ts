@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { buildMessage, DEFAULT_MESSAGES, fillTemplate, isCustom, messageTemplate, usesVar } from './messages';
+import { buildMessage, DEFAULT_MESSAGES, fillTemplate, isCustom, messageTemplate, saveTemplate, usesVar, type MessageKind, type MessageLinks } from './messages';
 import { brl } from './money';
 import { SEED_SERVICES, SEED_SETTINGS } from './seed';
 import type { Appointment } from './types';
@@ -26,7 +26,7 @@ describe('modelos de mensagem', () => {
   });
 
   it('com a página da cliente, o link entra no fim', () => {
-    const msg = buildMessage('confirm', appt, client, SEED_SERVICES, SEED_SETTINGS, 'https://x/meu-horario/1');
+    const msg = buildMessage('confirm', appt, client, SEED_SERVICES, SEED_SETTINGS, { link: 'https://x/meu-horario/1' });
     expect(msg.endsWith('confirme ou troque por aqui: https://x/meu-horario/1')).toBe(true);
   });
 
@@ -55,5 +55,49 @@ describe('modelos de mensagem', () => {
     expect(usesVar(DEFAULT_MESSAGES.aftercare, 'cuidados')).toBe(true);
     expect(usesVar('Obrigada {nome}', 'cuidados')).toBe(false);
     expect(fillTemplate('{ nome } e {nada}', { nome: 'Bia' })).toBe('Bia e {nada}');
+  });
+});
+
+describe('mensagens de resposta', () => {
+  const links = { link: 'https://x/meu-horario/1', agendar: 'https://x/agendar/mih' };
+  const paid = { ...appt, depositCents: 1350, depositStatus: 'pago' as const };
+  const say = (kind: MessageKind, a = appt, l: MessageLinks = links) => buildMessage(kind, a, client, SEED_SERVICES, SEED_SETTINGS, l);
+
+  it('pedido aceito leva a página do horário', () => {
+    expect(say('accepted')).toBe(
+      'Oi, Ana! Seu horário está confirmado: Design de sobrancelha, sexta, 18 de dez, às 14:00. Te espero!\n\nPara ver, trocar ou desmarcar: https://x/meu-horario/1',
+    );
+  });
+
+  it('recusa com sinal pago fala da devolução', () => {
+    expect(say('declined', paid)).toBe(
+      `Oi, Ana! Vi seu pedido para sexta, 18 de dez, às 14:00, mas não consigo atender nesse horário. O sinal de ${brl(1350)} vai ser devolvido.\n\nQuer escolher outro? https://x/agendar/mih`,
+    );
+  });
+
+  it('sem sinal pago, a frase do sinal sai', () => {
+    expect(say('cancelled')).toBe(
+      'Oi, Ana! Precisei desmarcar seu horário de sexta, 18 de dez, às 14:00. Desculpa pelo transtorno!\n\nVamos achar outro dia? https://x/agendar/mih',
+    );
+    expect(say('declined', { ...paid, depositStatus: 'aguardando' })).not.toContain('sinal');
+  });
+
+  it('sem link, a linha dele sai', () => {
+    expect(say('moved', appt, {})).toBe('Oi, Ana! Seu horário mudou: agora é sexta, 18 de dez, às 14:00.');
+    expect(say('declined', appt, {})).toBe('Oi, Ana! Vi seu pedido para sexta, 18 de dez, às 14:00, mas não consigo atender nesse horário.');
+  });
+
+  it('usa o texto que ela salvou', () => {
+    const s = { ...SEED_SETTINGS, messages: { moved: 'Mudou para {hora}!' } };
+    expect(isCustom(s, 'moved')).toBe(true);
+    expect(isCustom(s, 'accepted')).toBe(false);
+    expect(buildMessage('moved', appt, client, SEED_SERVICES, s)).toBe('Mudou para 14:00!');
+  });
+
+  it('salvar e voltar ao padrão', () => {
+    const own = saveTemplate(SEED_SETTINGS, 'moved', 'Oi');
+    expect(own).toEqual({ messages: { moved: 'Oi' } });
+    expect(saveTemplate({ ...SEED_SETTINGS, ...own }, 'moved', DEFAULT_MESSAGES.moved)).toEqual({ messages: undefined });
+    expect(saveTemplate(SEED_SETTINGS, 'confirm', 'Oi')).toEqual({ msgConfirm: 'Oi' });
   });
 });

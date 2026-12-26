@@ -7,6 +7,7 @@ import type {
   DayHours,
   FixedCost,
   LoyaltyReward,
+  ReplyKind,
   Service,
   Settings,
   StockItem,
@@ -30,7 +31,7 @@ export interface TableDef {
   table: string;
   /** colunas da chave primária */
   key: string[];
-  /** criada por uma migração mais nova (0008, 0015, 0016): sem ela, os dados ficam só no aparelho */
+  /** criada por uma migração mais nova (0008, 0015, 0016, 0018): sem ela, os dados ficam só no aparelho */
   optional?: boolean;
 }
 
@@ -55,6 +56,8 @@ export const TABLES: TableDef[] = [
   { table: 'coupons', key: ['id'], optional: true },
   { table: 'coupon_uses', key: ['id'], optional: true },
   { table: 'client_tags', key: ['client_id', 'tag'], optional: true },
+  { table: 'message_templates', key: ['business_id', 'kind'], optional: true },
+  { table: 'appointment_reminders', key: ['appointment_id'], optional: true },
 ];
 
 /** Linhas de cada tabela, indexadas pela chave primária. */
@@ -283,6 +286,12 @@ export function toSnapshot(data: AppData, businessId: string, ownerId: string): 
       amount_cents: x.amountCents,
     })),
     client_tags: data.clients.flatMap((c) => (c.tags ?? []).map((tag) => ({ business_id: b, client_id: c.id, tag }))),
+    message_templates: Object.entries(s.messages ?? {})
+      .filter(([, body]) => body.trim())
+      .map(([kind, body]) => ({ business_id: b, kind, body })),
+    appointment_reminders: data.appointments.flatMap((a) =>
+      a.remindedFor ? [{ appointment_id: a.id, business_id: b, date: dReq(a.remindedFor.date), start_min: a.remindedFor.startMin }] : [],
+    ),
   };
 
   const snap: Snapshot = {};
@@ -301,7 +310,7 @@ export function withoutTables(snap: Snapshot, missing: Iterable<string>): Snapsh
 }
 
 /** O que fica do aparelho quando a tabela ainda não existe no banco. */
-export type LocalOnly = Partial<Pick<AppData, 'settings' | 'clients' | 'vouchers' | 'voucherUses' | 'loyaltyRewards' | 'coupons' | 'couponUses'>>;
+export type LocalOnly = Partial<Pick<AppData, 'settings' | 'clients' | 'appointments' | 'vouchers' | 'voucherUses' | 'loyaltyRewards' | 'coupons' | 'couponUses'>>;
 
 /** Linhas cruas vindas do banco → estado do app. */
 export function fromRows(raw: Record<string, Row[]>, fallback: Settings, local: LocalOnly = {}): AppData {
@@ -334,6 +343,10 @@ export function fromRows(raw: Record<string, Row[]>, fallback: Settings, local: 
         }
       : {};
 
+  const messages: Settings['messages'] = raw.message_templates
+    ? Object.fromEntries(raw.message_templates.map((m) => [m.kind as ReplyKind, String(m.body)]))
+    : local.settings?.messages;
+
   const settings: Settings = biz
     ? {
         businessName: String(biz.name),
@@ -347,6 +360,7 @@ export function fromRows(raw: Record<string, Row[]>, fallback: Settings, local: 
         autoStock: biz.auto_stock == null ? true : Boolean(biz.auto_stock),
         msgConfirm: str(biz.msg_confirm),
         msgAftercare: str(biz.msg_aftercare),
+        ...(messages && Object.keys(messages).length > 0 && { messages }),
         ...extras,
       }
     : fallback;
@@ -417,6 +431,12 @@ export function fromRows(raw: Record<string, Row[]>, fallback: Settings, local: 
     ...(c.consent_at != null && { consentAt: String(c.consent_at) }),
   }));
 
+  const reminded = new Map<string, Appointment['remindedFor']>(
+    raw.appointment_reminders
+      ? raw.appointment_reminders.map((r) => [String(r.appointment_id), { date: String(r.date), startMin: num(r.start_min) }])
+      : (local.appointments ?? []).map((a) => [a.id, a.remindedFor]),
+  );
+
   const appointments: Appointment[] = (raw.appointments ?? []).map((a) => ({
     id: String(a.id),
     clientId: String(a.client_id),
@@ -438,6 +458,7 @@ export function fromRows(raw: Record<string, Row[]>, fallback: Settings, local: 
     notes: str(a.notes),
     createdAt: String(a.created_at),
     ...(a.source === 'link' && { source: 'link' as const }),
+    ...(reminded.get(String(a.id)) && { remindedFor: reminded.get(String(a.id)) }),
   }));
 
   const blocks: Block[] = (raw.blocks ?? []).map((x) => ({

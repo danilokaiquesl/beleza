@@ -5,7 +5,8 @@ import { View } from 'react-native';
 import { totalCents } from '@/domain/booking';
 import { addDays, dayMonth, formatDateBR, hhmm, longDay, nowMin, today } from '@/domain/dates';
 import { brl, parseBRL } from '@/domain/money';
-import { heldDeposit } from '@/domain/outcome';
+import { heldDeposit, needsOutcome } from '@/domain/outcome';
+import { isRequest } from '@/domain/reminders';
 import { freeSlots } from '@/domain/slots';
 import type { Appointment, PayMethod } from '@/domain/types';
 import { useMimo } from '@/store/useMimo';
@@ -29,7 +30,7 @@ function Form({ a }: { a: Appointment }) {
   const { clients, appointments, blocks, settings, notAttended, receiveForDay } = useMimo();
   const { from } = useLocalSearchParams<{ from?: string }>();
   const [moneyOnly] = useState(a.status === 'desmarcado');
-  const [outcome, setOutcome] = useState<'faltou' | 'remarcou'>(a.date > today() ? 'remarcou' : 'faltou');
+  const [outcome, setOutcome] = useState<'faltou' | 'remarcou'>(a.date > today() || (isRequest(a) && !needsOutcome(a, today(), nowMin())) ? 'remarcou' : 'faltou');
   const [hasDate, setHasDate] = useState<'sim' | 'nao'>('sim');
   const [date, setDate] = useState(addDays(today(), 1));
   const [startMin, setStartMin] = useState<number | null>(null);
@@ -88,7 +89,8 @@ function Form({ a }: { a: Appointment }) {
     // no painel (TV ou tablet à vista das clientes), volta para ele em vez de abrir a ficha
     if (from === 'painel') router.back();
     // abre o que ficou combinado; quem veio de "Já atendi" não tem tela atrás para ver
-    else router.dismissTo(`/atendimento/${created?.id ?? a.id}`);
+    // com horário novo, a tela do atendimento oferece avisar a cliente
+    else router.dismissTo({ pathname: '/atendimento/[id]', params: { id: created?.id ?? a.id, ...(created && { avisar: 'mudou' }) } });
     toast(created ? `Remarcado para ${dayMonth(created.date)} às ${hhmm(created.startMin)}` : outcome === 'faltou' ? 'Marcado como não veio' : 'Marcado como remarcado');
   };
 

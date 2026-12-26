@@ -389,6 +389,14 @@ export function panelUrl(): string {
   return `${siteUrl()}/painel`;
 }
 
+/** O link de agendamento desta conta, se estiver ligado. */
+export async function loadBookingUrl(): Promise<string | undefined> {
+  const { data, error } = await db().from('booking_links').select('slug, enabled').limit(1);
+  if (error) throw new Error(errorText(error));
+  const row = data?.[0];
+  return row?.enabled ? publicLinkUrl(String(row.slug)) : undefined;
+}
+
 /** Página em que a cliente confirma, troca ou desmarca o próprio horário. */
 export function myBookingUrl(appointmentId: string): string {
   return `${siteUrl()}/meu-horario/${appointmentId}`;

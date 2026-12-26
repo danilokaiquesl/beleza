@@ -39,6 +39,12 @@ describe('exportar', () => {
     expect(exportSheets(blankData(), NO_CLOUD, undefined, '2026-12-25').map((s) => s.name)).toEqual(['Clientes', 'Atendimentos', 'Financeiro', 'Meu espaço']);
   });
 
+  it('leva os textos que ela escreveu', () => {
+    const d = blankData();
+    const space = exportSheets({ ...d, settings: { ...d.settings, messages: { moved: 'Mudou!' } } }, NO_CLOUD, undefined, '2026-12-25').at(-1)!;
+    expect(space.rows).toContainEqual(['Mensagem de mudança de horário', 'Mudou!']);
+  });
+
   it('leva os cupons e quem usou cada um', () => {
     const coupon = { id: 'k', code: 'VOLTA10', kind: 'percentual' as const, percent: 10, oncePerClient: true, firstVisit: false, winBack: false, active: true, createdAt: '2026-12-01' };
     const use = { id: 'u', couponId: 'k', appointmentId: 'a1', date: '2026-12-15', amountCents: 450 };

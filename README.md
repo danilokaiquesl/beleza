@@ -21,9 +21,13 @@ Expo Router. Banco: Supabase (Postgres) — esquema em `supabase/migrations`.
 - **Novo horário**: um ou mais serviços (soma preço e tempo), no espaço ou a
   domicílio (tempo de ida e volta + taxa), e **só mostra horários que cabem**.
   Sinal opcional (30% ou o que ela escolher), descontado no final.
-- **Atendimento**: lembrar e confirmar pelo WhatsApp, "Recebi o Pix" do sinal,
+- **Lembretes**: o Hoje lista as clientes do próximo dia com horário e marca quem já
+  foi lembrada, no celular e no computador (`src/domain/reminders.ts`).
+- **Atendimento**: aceitar ou recusar o pedido do link com a mensagem pronta, alergia
+  à vista de quem atende, lembrar e confirmar pelo WhatsApp, "Recebi o Pix" do sinal,
   chegou (registra atraso), terminou (recebe o restante e dá baixa no estoque),
-  desmarcar (devolve o sinal com 48h ou o prazo dela, senão retém), cuidados pós.
+  desmarcar (se foi a profissional, o sinal sempre volta; se foi a cliente, vale o
+  prazo de 48h ou o que ela escolheu), cuidados pós. Os textos ficam em Ajustes > Mensagens.
 - **Acertar depois**: horário que já passou vira **Como foi?** (atendi, não veio
   ou remarcou), com as horas de verdade. **Atendi sem marcar** registra encaixe em
   qualquer dia e hora passados. Se a cliente pagou sem ser atendida, o valor
