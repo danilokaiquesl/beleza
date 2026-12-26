@@ -2,9 +2,10 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { Linking, View } from 'react-native';
 
 import { clientStats, plural, whatsappLink } from '@/domain/clients';
-import { dayMonth, today } from '@/domain/dates';
+import { addDays, dayMonth, today } from '@/domain/dates';
 import { brl } from '@/domain/money';
 import { loyaltyCard, loyaltyMessage } from '@/domain/loyalty';
+import { CALL_PAUSE_DAYS, clientReturns, MAX_CALLS, openCall } from '@/domain/returns';
 import { receivedFor } from '@/domain/outcome';
 import { useMimo } from '@/store/useMimo';
 import { byTime, serviceNames, statusOf } from '@/ui/appt';
@@ -24,6 +25,8 @@ export default function ClienteFicha() {
 
   const s = clientStats(c.id, appointments, today());
   const card = loyaltyCard(c.id, settings, appointments, loyaltyRewards);
+  const returns = clientReturns(c.id, appointments, services);
+  const call = openCall(c, appointments);
   const hist = appointments.filter((a) => a.clientId === c.id).sort(byTime).reverse();
 
   return (
@@ -58,12 +61,33 @@ export default function ClienteFicha() {
         <Card style={{ gap: 6 }}>
           <Text style={T.body}>
             {s.lastVisit ? `Última visita ${dayMonth(s.lastVisit)}` : 'Ainda sem atendimento concluído'}
-            {s.avgIntervalDays ? ` · volta a cada ${plural(Math.round(s.avgIntervalDays), 'dia', 'dias')}, mais ou menos` : ''}
           </Text>
           {s.noShows ? <Text style={T.sub}>Faltou {s.noShows}x</Text> : null}
           {c.allergies ? <Text style={[T.sub, { color: C.bad.fg }]}>Alergias/sensibilidade: {c.allergies}</Text> : null}
           {c.notes ? <Text style={T.sub}>{c.notes}</Text> : null}
         </Card>
+
+        {returns.length ? (
+          <Section title="Retorno">
+            <List>
+              {returns.map((r, i) => (
+                <Row
+                  key={r.service.id}
+                  first={i === 0}
+                  title={r.service.name}
+                  sub={`${r.own ? 'Ritmo dela' : 'Prazo do serviço'}: ${plural(r.days, 'dia', 'dias')} · ${r.due < today() ? 'era para' : 'volta em'} ${dayMonth(r.due)}`}
+                />
+              ))}
+            </List>
+            {call ? (
+              <Text style={T.sub}>
+                {call.times >= MAX_CALLS
+                  ? `Você chamou ${call.times} vezes, a última em ${dayMonth(call.date)}. Enquanto ela não voltar, fica só no filtro Sumidas.`
+                  : `Você chamou em ${dayMonth(call.date)}. Se ela não marcar, volta para o Hoje em ${dayMonth(addDays(call.date, CALL_PAUSE_DAYS))}.`}
+              </Text>
+            ) : null}
+          </Section>
+        ) : null}
 
         <Side>
         <View style={{ flexDirection: 'row', gap: 8 }}>

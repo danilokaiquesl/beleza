@@ -330,7 +330,8 @@ sozinhas quando a tabela existir.
   uma etiqueta existe enquanto alguma cliente tiver ela.
 - Só a dona vê e muda. Nenhuma função pública lê essa tabela.
 - **Sumidas** não é etiqueta gravada: o app calcula na hora, com a mesma regra do
-  "Quem chamar hoje" (passou do ritmo de volta e não tem horário marcado).
+  "Quem chamar hoje" (passou da hora de voltar e não tem horário marcado), incluindo
+  quem já foi chamada.
 
 ## Mensagens prontas e lembretes
 
@@ -369,3 +370,15 @@ insert into public.push_key (public_key, private_key) values ('PÚBLICA', 'PRIVA
 
 A parte privada nunca vai para o repositório. Trocar a chave desliga os aparelhos até
 cada um abrir o app de novo.
+
+## Retorno por serviço
+
+Precisa da migração `0020_retorno_por_servico.sql`. Pode rodar antes ou depois de
+publicar a versão nova do app: sem ela, prazos, marcas de "Chamada" e o texto de
+retorno ficam só no aparelho e sobem sozinhos quando as tabelas existirem.
+
+- `service_returns` guarda só os serviços em que a dona escolheu o prazo (`days` nulo
+  é "Não chamar"). Sem linha, vale a sugestão da categoria, em `src/domain/returns.ts`.
+- `client_calls`: quando a cliente foi chamada pela última vez e quantas vezes seguidas.
+  A marca deixa de valer quando ela é atendida.
+- `return_messages`: o texto da mensagem, se a dona mudou o padrão.

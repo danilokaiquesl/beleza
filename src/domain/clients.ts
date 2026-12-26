@@ -1,6 +1,6 @@
 import { daysBetween } from './dates';
 import { totalCents } from './booking';
-import type { Appointment, Cents, Client, ISODate } from './types';
+import type { Appointment, Cents, ISODate } from './types';
 
 export interface ClientStats {
   visits: number;
@@ -36,48 +36,6 @@ export function clientStats(clientId: string, appts: Appointment[], todayISO: IS
     noShows: mine.filter((a) => a.status === 'faltou').length,
     next,
   };
-}
-
-export interface CallSuggestion {
-  client: Client;
-  stats: ClientStats;
-  daysSince: number;
-  reason: string;
-}
-
-/** Retorno padrão quando a cliente só veio uma vez (sobrancelha ~ a cada 3-4 semanas). */
-export const DEFAULT_RETURN_DAYS = 30;
-
-/**
- * "Quem chamar hoje": clientes ativas, sem horário marcado, que já passaram do
- * seu ritmo normal de volta. Ordena por valor (LTV) para priorizar as melhores.
- */
-export function whoToCall(clients: Client[], appts: Appointment[], todayISO: ISODate, limit = 5): CallSuggestion[] {
-  const out: CallSuggestion[] = [];
-  for (const c of clients) {
-    if (!c.active) continue;
-    const st = clientStats(c.id, appts, todayISO);
-    if (!st.lastVisit || st.next) continue;
-    const since = daysBetween(st.lastVisit, todayISO);
-    const rhythm = st.avgIntervalDays ? Math.max(14, Math.round(st.avgIntervalDays)) : DEFAULT_RETURN_DAYS;
-    if (since < rhythm) continue;
-    out.push({
-      client: c,
-      stats: st,
-      daysSince: since,
-      reason: st.avgIntervalDays
-        ? `costuma voltar a cada ${rhythm} dias, já faz ${since}`
-        : `veio uma vez, há ${since} dias`,
-    });
-  }
-  return out.sort((a, b) => b.stats.ltvCents - a.stats.ltvCents || b.daysSince - a.daysSince).slice(0, limit);
-}
-
-/** Mensagem de reconquista pronta para ela tocar e enviar no WhatsApp. */
-export function winBackMessage(client: Client, businessName: string, offer?: { code: string; label: string }): string {
-  const first = client.name.split(' ')[0];
-  const coupon = offer ? ` Pra te ver de novo, separei o cupom ${offer.code}, com ${offer.label}, pra você 💕` : '';
-  return `Oi, ${first}! Aqui é do ${businessName}. Tô com saudade de te ver por aqui!${coupon} Quer que eu veja um horário pra você essa semana?`;
 }
 
 /** Sem telefone: abre o WhatsApp para ela escolher a conversa. */

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { buildMessage, DEFAULT_MESSAGES, fillTemplate, isCustom, messageTemplate, saveTemplate, usesVar, type MessageKind, type MessageLinks } from './messages';
+import { buildMessage, DEFAULT_MESSAGES, fillTemplate, isCustom, messageTemplate, saveTemplate, usesVar, type AppointmentMessage, type MessageLinks } from './messages';
 import { brl } from './money';
 import { SEED_SERVICES, SEED_SETTINGS } from './seed';
 import type { Appointment } from './types';
@@ -61,7 +61,7 @@ describe('modelos de mensagem', () => {
 describe('mensagens de resposta', () => {
   const links = { link: 'https://x/meu-horario/1', agendar: 'https://x/agendar/mih' };
   const paid = { ...appt, depositCents: 1350, depositStatus: 'pago' as const };
-  const say = (kind: MessageKind, a = appt, l: MessageLinks = links) => buildMessage(kind, a, client, SEED_SERVICES, SEED_SETTINGS, l);
+  const say = (kind: AppointmentMessage, a = appt, l: MessageLinks = links) => buildMessage(kind, a, client, SEED_SERVICES, SEED_SETTINGS, l);
 
   it('pedido aceito leva a página do horário', () => {
     expect(say('accepted')).toBe(

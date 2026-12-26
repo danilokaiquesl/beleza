@@ -31,7 +31,7 @@ export interface TableDef {
   table: string;
   /** colunas da chave primária */
   key: string[];
-  /** criada por uma migração mais nova (0008, 0015, 0016, 0018): sem ela, os dados ficam só no aparelho */
+  /** criada por uma migração mais nova (0008, 0015, 0016, 0018, 0019, 0020): sem ela, os dados ficam só no aparelho */
   optional?: boolean;
 }
 
@@ -59,6 +59,9 @@ export const TABLES: TableDef[] = [
   { table: 'message_templates', key: ['business_id', 'kind'], optional: true },
   { table: 'appointment_reminders', key: ['appointment_id'], optional: true },
   { table: 'deposit_claims', key: ['appointment_id'], optional: true },
+  { table: 'service_returns', key: ['service_id'], optional: true },
+  { table: 'client_calls', key: ['client_id'], optional: true },
+  { table: 'return_messages', key: ['business_id'], optional: true },
 ];
 
 /** Linhas de cada tabela, indexadas pela chave primária. */
@@ -294,6 +297,9 @@ export function toSnapshot(data: AppData, businessId: string, ownerId: string): 
       a.remindedFor ? [{ appointment_id: a.id, business_id: b, date: dReq(a.remindedFor.date), start_min: a.remindedFor.startMin }] : [],
     ),
     deposit_claims: data.appointments.flatMap((a) => (a.depositClaimedAt ? [{ appointment_id: a.id, business_id: b, claimed_at: a.depositClaimedAt }] : [])),
+    service_returns: data.services.flatMap((v) => (v.returnDays === undefined ? [] : [{ service_id: v.id, business_id: b, days: v.returnDays }])),
+    client_calls: data.clients.flatMap((c) => (c.called ? [{ client_id: c.id, business_id: b, called_on: dReq(c.called.date), times: c.called.times }] : [])),
+    return_messages: s.msgWinback?.trim() ? [{ business_id: b, body: s.msgWinback }] : [],
   };
 
   const snap: Snapshot = {};
@@ -312,7 +318,7 @@ export function withoutTables(snap: Snapshot, missing: Iterable<string>): Snapsh
 }
 
 /** O que fica do aparelho quando a tabela ainda não existe no banco. */
-export type LocalOnly = Partial<Pick<AppData, 'settings' | 'clients' | 'appointments' | 'vouchers' | 'voucherUses' | 'loyaltyRewards' | 'coupons' | 'couponUses'>>;
+export type LocalOnly = Partial<Pick<AppData, 'settings' | 'services' | 'clients' | 'appointments' | 'vouchers' | 'voucherUses' | 'loyaltyRewards' | 'coupons' | 'couponUses'>>;
 
 /** Linhas cruas vindas do banco → estado do app. */
 export function fromRows(raw: Record<string, Row[]>, fallback: Settings, local: LocalOnly = {}): AppData {
@@ -349,6 +355,8 @@ export function fromRows(raw: Record<string, Row[]>, fallback: Settings, local: 
     ? Object.fromEntries(raw.message_templates.map((m) => [m.kind as ReplyKind, String(m.body)]))
     : local.settings?.messages;
 
+  const msgWinback = raw.return_messages ? str(raw.return_messages[0]?.body) : local.settings?.msgWinback;
+
   const settings: Settings = biz
     ? {
         businessName: String(biz.name),
@@ -362,6 +370,7 @@ export function fromRows(raw: Record<string, Row[]>, fallback: Settings, local: 
         autoStock: biz.auto_stock == null ? true : Boolean(biz.auto_stock),
         msgConfirm: str(biz.msg_confirm),
         msgAftercare: str(biz.msg_aftercare),
+        ...(msgWinback && { msgWinback }),
         ...(messages && Object.keys(messages).length > 0 && { messages }),
         ...extras,
       }
@@ -392,6 +401,13 @@ export function fromRows(raw: Record<string, Row[]>, fallback: Settings, local: 
     active: i.active == null ? true : Boolean(i.active),
   }));
 
+  // null (não chamar) é diferente de não ter escolhido
+  const returns = new Map<string, number | null | undefined>(
+    raw.service_returns
+      ? raw.service_returns.map((r) => [String(r.service_id), r.days == null ? null : num(r.days)])
+      : (local.services ?? []).map((v) => [v.id, v.returnDays]),
+  );
+
   const services: Service[] = (raw.services ?? []).map((v) => ({
     id: String(v.id),
     name: String(v.name),
@@ -400,6 +416,7 @@ export function fromRows(raw: Record<string, Row[]>, fallback: Settings, local: 
     durationMin: num(v.duration_min),
     materials: materials.get(String(v.id)) ?? [],
     aftercare: str(v.aftercare),
+    ...(returns.get(String(v.id)) !== undefined && { returnDays: returns.get(String(v.id)) }),
     active: Boolean(v.active),
   }));
 
@@ -410,6 +427,12 @@ export function fromRows(raw: Record<string, Row[]>, fallback: Settings, local: 
     for (const c of local.clients ?? []) if (c.tags?.length) tags.set(c.id, c.tags);
   }
 
+  const calls = new Map<string, Client['called']>(
+    raw.client_calls
+      ? raw.client_calls.map((r) => [String(r.client_id), { date: String(r.called_on), times: num(r.times) }])
+      : (local.clients ?? []).map((c) => [c.id, c.called]),
+  );
+
   const clients: Client[] = (raw.clients ?? []).map((c) => ({
     id: String(c.id),
     name: String(c.name),
@@ -418,6 +441,7 @@ export function fromRows(raw: Record<string, Row[]>, fallback: Settings, local: 
     birthday: str(c.birthday),
     notes: str(c.notes),
     ...(tags.has(String(c.id)) && { tags: tags.get(String(c.id))!.sort((x, y) => x.localeCompare(y)) }),
+    ...(calls.get(String(c.id)) && { called: calls.get(String(c.id)) }),
     allergies: str(c.allergies),
     isMinor: Boolean(c.is_minor),
     guardianName: str(c.guardian_name),

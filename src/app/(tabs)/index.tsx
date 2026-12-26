@@ -1,8 +1,7 @@
 import { router } from 'expo-router';
-import { Linking, Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import { blockRange, blockTitle } from '@/domain/blocks';
-import { whatsappLink, whoToCall, winBackMessage } from '@/domain/clients';
 import { dayMonth, dayTitle, hhmm, inMinutes, longDay, nowMin, today, weekday } from '@/domain/dates';
 import { awaitsDeposit } from '@/domain/deposits';
 import { brl } from '@/domain/money';
@@ -18,8 +17,9 @@ import { useMimo } from '@/store/useMimo';
 import { byTime, DEPOSIT, serviceNames, statusOf } from '@/ui/appt';
 import { HojeDesk } from '@/ui/desk/Hoje';
 import { useDesktop } from '@/ui/desktop';
+import { Calls } from '@/ui/Calls';
 import { FirstSteps } from '@/ui/FirstSteps';
-import { Avatar, Button, Card, Hero, IconBox, List, Row, Section, Side, Status, TabScreen } from '@/ui/kit';
+import { Avatar, Button, Hero, List, Row, Section, Side, Status, TabScreen } from '@/ui/kit';
 import { InstallInvite } from '@/ui/InstallInvite';
 import { OpenDeposits } from '@/ui/OpenDeposits';
 import { PasskeyInvite } from '@/ui/PasskeyInvite';
@@ -29,7 +29,6 @@ import { Text } from '@/ui/Text';
 import { C, F, HAIR, T } from '@/ui/theme';
 import { TourInvite, useTourInvite } from '@/ui/Tour';
 import { spot } from '@/ui/tourSpots';
-import { useWinBackOffer } from '@/ui/coupons';
 import { useClientMessages } from '@/ui/useClientMessages';
 
 export default function Hoje() {
@@ -39,7 +38,6 @@ export default function Hoje() {
 function HojeMobile() {
   const s = useMimo();
   const { appointments, clients, services, transactions, voucherUses, settings, blocks } = s;
-  const offer = useWinBackOffer();
   const { remind } = useClientMessages();
   const invite = useTourInvite();
   const push = usePushInvite();
@@ -54,8 +52,6 @@ function HojeMobile() {
   // quem está na cadeira vem primeiro; senão, o próximo que ainda não passou
   const current = todays.find((a) => a.status === 'chegou');
   const next = current ?? todays.find((a) => (a.status === 'agendado' || a.status === 'confirmado') && !needsOutcome(a, day, now));
-  // quem recusou promoções pelo link não entra na reconquista (LGPD)
-  const calls = whoToCall(clients.filter((c) => !c.consentAt || c.marketingOptIn), appointments, day, 3);
   const name = (id: string) => clients.find((c) => c.id === id)?.name ?? 'Cliente';
   // pedidos que chegaram pelo link e ainda não foram confirmados
   const requests = appointments.filter((a) => isRequest(a) && a.date >= day && !awaitsDeposit(a, day, now)).sort(byTime);
@@ -192,33 +188,7 @@ function HojeMobile() {
       <Reminders />
 
       <Side>
-      <Section title="Quem chamar hoje">
-        {calls.length === 0 ? (
-          <Card style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-            <IconBox name="users" />
-            <Text style={[T.sub, { flex: 1 }]}>Todas as clientes estão em dia. Quando uma demorar a voltar, ela aparece aqui.</Text>
-          </Card>
-        ) : (
-          calls.map((c) => (
-            <Card key={c.client.id} style={{ gap: 12 }}>
-              <View style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
-                <Avatar name={c.client.name} />
-                <View style={{ flex: 1 }}>
-                  <Text style={st.name}>{c.client.name}</Text>
-                  <Text style={T.sub}>{c.reason} · já gastou {brl(c.stats.ltvCents)}</Text>
-                </View>
-              </View>
-              <Button
-                kind="secondary"
-                small
-                icon="wa"
-                label="Chamar no WhatsApp"
-                onPress={() => Linking.openURL(whatsappLink(c.client.phone, winBackMessage(c.client, settings.businessName, offer(c.client.id))))}
-              />
-            </Card>
-          ))
-        )}
-      </Section>
+        <Calls />
       </Side>
     </TabScreen>
   );

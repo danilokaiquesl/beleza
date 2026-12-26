@@ -2,16 +2,20 @@ import { useMemo, useState } from 'react';
 import { View } from 'react-native';
 
 import { suggestedDeposit } from '@/domain/booking';
+import { couponLabel, couponState } from '@/domain/coupons';
 import { addDays, today } from '@/domain/dates';
 import {
   buildMessage,
   DEFAULT_MESSAGES,
   isCustom,
   MESSAGE_VARS,
+  returnMessage,
+  varsFor,
   messageTemplate,
   saveTemplate,
   type MessageKind,
 } from '@/domain/messages';
+import { returnDays } from '@/domain/returns';
 import type { Appointment } from '@/domain/types';
 import { siteUrl } from '@/lib/booking';
 import { useMimo } from '@/store/useMimo';
@@ -30,6 +34,7 @@ const KINDS: { value: MessageKind; label: string }[] = [
   { value: 'reminder', label: 'Lembrete' },
   { value: 'confirm', label: 'Confirmação' },
   { value: 'aftercare', label: 'Pós-atendimento' },
+  { value: 'winback', label: 'Retorno' },
 ];
 
 const ABOUT: Record<MessageKind, string> = {
@@ -39,6 +44,7 @@ const ABOUT: Record<MessageKind, string> = {
   moved: 'Aparece quando você remarca um horário.',
   reminder: 'Vai no botão "Lembrar" para quem já confirmou.',
   confirm: 'Vai no botão "Lembrar" para quem ainda não confirmou.',
+  winback: 'Vai no botão "Chamar", em Quem chamar hoje. A frase do cupom só vai se você tiver um cupom ativo para chamar de volta.',
   aftercare: 'Vai no botão "Enviar mensagem pós-atendimento", depois que você termina.',
 };
 
@@ -50,7 +56,7 @@ function unknownVars(text: string): string[] {
 }
 
 export default function Mensagens() {
-  const { settings, updateSettings, services, appointments, clients } = useMimo();
+  const { settings, updateSettings, services, appointments, clients, coupons, couponUses } = useMimo();
   const [kind, setKind] = useState<MessageKind>('accepted');
   const [drafts, setDrafts] = useState(
     () => Object.fromEntries(KINDS.map((k) => [k.value, messageTemplate(settings, k.value)])) as Record<MessageKind, string>,
@@ -105,12 +111,26 @@ export default function Mensagens() {
   }, [services, appointments, clients, settings, aboutDeposit]);
 
   const site = siteUrl().replace(/^https?:\/\//, '');
-  const preview = buildMessage(kind, sample.a, sample.client, services, withText, {
+  // Prévia do retorno: um serviço que chama de volta, com o cupom que estiver valendo.
+  const returnPreview = () => {
+    const active = services.filter((x) => x.active);
+    const service = active.find((x) => returnDays(x)) ?? active[0];
+    const days = service ? (returnDays(service) ?? 30) + 5 : 25;
+    const c = coupons.find((x) => x.winBack && couponState(x, couponUses, appointments, today()) === 'ativo');
+    return returnMessage(
+      { items: service ? [{ service, last: today(), days, own: false, due: today() }] : [], daysSince: days },
+      { name: 'Ana Souza' },
+      withText,
+      { coupon: c && { code: c.code, label: couponLabel(c) }, agendar: `${site}/agendar/…` },
+    );
+  };
+
+  const preview = kind === 'winback' ? returnPreview() : buildMessage(kind, sample.a, sample.client, services, withText, {
     link: `${site}/meu-horario/…`,
     agendar: `${site}/agendar/…`,
   });
   const bad = unknownVars(text);
-  const vars = MESSAGE_VARS.filter((v) => !v.only || v.only.includes(kind));
+  const vars = varsFor(kind);
 
   return (
     <Page>
@@ -139,7 +159,7 @@ export default function Mensagens() {
           <Field
             label="Mensagem"
             multiline
-            rows={6}
+            rows={kind === 'winback' ? 8 : 6}
             value={text}
             onChangeText={(v) => save(kind, v)}
             onSelectionChange={(e) => setSel(e.nativeEvent.selection)}
@@ -157,7 +177,7 @@ export default function Mensagens() {
               ))}
             </View>
             <Text style={T.sub}>
-              No texto aparece entre chaves, como {'{nome}'}. Na hora de enviar vira o nome da cliente, o dia, a hora e o resto.
+              No texto aparece entre chaves, como {'{nome}'}. Na hora de enviar vira o nome da cliente, {kind === 'winback' ? 'o serviço' : 'o dia, a hora'} e o resto.
               {kind === 'aftercare' ? ' {cuidados} junta os cuidados pós de cada serviço feito.' : ''}
             </Text>
           </View>
@@ -167,7 +187,7 @@ export default function Mensagens() {
           <Card style={{ gap: 6, backgroundColor: C.fill }}>
             <Text style={[T.body, { fontSize: 15 }]}>{preview || ' '}</Text>
           </Card>
-          <Text style={T.sub}>{sample.a.id === 'exemplo' ? 'Exemplo com uma cliente fictícia.' : 'Exemplo com o seu próximo atendimento.'}</Text>
+          <Text style={T.sub}>{kind === 'winback' || sample.a.id === 'exemplo' ? 'Exemplo com uma cliente fictícia.' : 'Exemplo com o seu próximo atendimento.'}</Text>
         </Section>
 
         {custom ? (

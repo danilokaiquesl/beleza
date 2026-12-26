@@ -1,5 +1,6 @@
 import { totalCents } from '@/domain/booking';
 import { clientStats } from '@/domain/clients';
+import { returnDays } from '@/domain/returns';
 import { couponState } from '@/domain/coupons';
 import { hhmm } from '@/domain/dates';
 import { DAY_NAMES, describeDay, WEEK_ORDER } from '@/domain/hours';
@@ -93,14 +94,14 @@ export function exportSheets(data: AppData, cloud: CloudData, email: string | un
   const byCollection: Record<Exclude<keyof AppData, 'settings'>, SheetData> = {
     clients: {
       name: 'Clientes',
-      head: ['Nome', 'WhatsApp', 'Instagram', 'Aniversário', 'Etiquetas', 'Observações', 'Alergias', 'Menor de idade', 'Responsável', 'Cliente desde', 'Situação', 'Inativada em', 'Motivo', 'Veio pelo link', 'Aceita promoções', 'Autoriza fotos', 'Autoriza guardar alergias', 'Respondeu em', 'Visitas', 'Total gasto', 'Última visita', 'Faltas'],
+      head: ['Nome', 'WhatsApp', 'Instagram', 'Aniversário', 'Etiquetas', 'Observações', 'Alergias', 'Menor de idade', 'Responsável', 'Cliente desde', 'Situação', 'Inativada em', 'Motivo', 'Veio pelo link', 'Aceita promoções', 'Autoriza fotos', 'Autoriza guardar alergias', 'Respondeu em', 'Visitas', 'Total gasto', 'Última visita', 'Faltas', 'Chamada de volta em'],
       rows: [...data.clients]
         .sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'))
         .map((c) => {
           const st = clientStats(c.id, data.appointments, today);
           // sem resposta da cliente é diferente de "não"
           const answer = (v: boolean | undefined) => (c.consentAt || v ? yes(v) : 'Não respondeu');
-          return [c.name, c.phone, c.instagram, day(c.birthday), c.tags?.join(', '), c.notes, c.allergies, yes(c.isMinor), c.guardianName, day(c.createdAt), c.active ? 'Ativa' : 'Inativa', day(c.inactivatedAt), c.inactivationReason, yes(c.source === 'link'), answer(c.marketingOptIn), answer(c.photoOptIn), answer(c.healthConsent), stamp(c.consentAt), st.visits, money(st.ltvCents), day(st.lastVisit), st.noShows];
+          return [c.name, c.phone, c.instagram, day(c.birthday), c.tags?.join(', '), c.notes, c.allergies, yes(c.isMinor), c.guardianName, day(c.createdAt), c.active ? 'Ativa' : 'Inativa', day(c.inactivatedAt), c.inactivationReason, yes(c.source === 'link'), answer(c.marketingOptIn), answer(c.photoOptIn), answer(c.healthConsent), stamp(c.consentAt), st.visits, money(st.ltvCents), day(st.lastVisit), st.noShows, day(c.called?.date)];
         }),
     },
     appointments: {
@@ -120,8 +121,8 @@ export function exportSheets(data: AppData, cloud: CloudData, email: string | un
     },
     services: {
       name: 'Serviços',
-      head: ['Nome', 'Categoria', 'Preço (R$)', 'Duração (min)', 'Situação', 'Materiais por uso', 'Cuidados pós'],
-      rows: data.services.map((x) => [x.name, x.category, money(x.priceCents), x.durationMin, x.active ? 'Ativo' : 'Inativo', x.materials.map((m) => `${items.get(m.itemId)?.name ?? 'Material'}: ${String(m.qtyPerUse).replace('.', ',')} ${items.get(m.itemId)?.unit ?? ''}`.trim()).join('; '), x.aftercare]),
+      head: ['Nome', 'Categoria', 'Preço (R$)', 'Duração (min)', 'Situação', 'Materiais por uso', 'Cuidados pós', 'Chamar de volta (dias)'],
+      rows: data.services.map((x) => [x.name, x.category, money(x.priceCents), x.durationMin, x.active ? 'Ativo' : 'Inativo', x.materials.map((m) => `${items.get(m.itemId)?.name ?? 'Material'}: ${String(m.qtyPerUse).replace('.', ',')} ${items.get(m.itemId)?.unit ?? ''}`.trim()).join('; '), x.aftercare, returnDays(x) ?? 'Não chamar']),
     },
     fixedCosts: {
       name: 'Custos fixos',
@@ -196,6 +197,7 @@ export function exportSheets(data: AppData, cloud: CloudData, email: string | un
       ['Mensagem de lembrete', s.messages?.reminder],
       ['Mensagem de confirmação', s.msgConfirm],
       ['Mensagem de pós-atendimento', s.msgAftercare],
+      ['Mensagem de retorno', s.msgWinback],
     ].filter((r) => r[1] != null && r[1] !== '') as Cell[][],
   };
   const page: SheetData = { name: 'Página da cliente', head: ['Campo', 'Valor'], rows: [...fields(cloud.link), ...fields(cloud.site)] };
