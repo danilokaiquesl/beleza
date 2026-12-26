@@ -4,6 +4,7 @@ import { View } from 'react-native';
 
 import { formatDateBR, parseDateBR, today } from '@/domain/dates';
 import { brl, parseBRL } from '@/domain/money';
+import { fromBrl } from '@/domain/prices';
 import type { PayMethod, Voucher } from '@/domain/types';
 import { DEFAULT_VOUCHER_MONTHS, plusMonths } from '@/domain/vouchers';
 import { useMimo } from '@/store/useMimo';
@@ -91,7 +92,7 @@ export default function NovoVale() {
             active.length ? (
               <View style={st.wrap}>
                 {active.map((s) => (
-                  <Pill key={s.id} label={`${s.name} · ${brl(s.priceCents)}`} selected={s.id === serviceId} onPress={() => setServiceId(s.id)} />
+                  <Pill key={s.id} label={`${s.name} · ${fromBrl(s.priceCents, s.priceFrom)}`} selected={s.id === serviceId} onPress={() => setServiceId(s.id)} />
                 ))}
               </View>
             ) : (

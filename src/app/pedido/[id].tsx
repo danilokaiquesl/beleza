@@ -5,7 +5,7 @@ import { Linking, View } from 'react-native';
 import { sumServices } from '@/domain/booking';
 import { whatsappLink } from '@/domain/clients';
 import { hhmm, inMinutes, longDay, nowMin, today } from '@/domain/dates';
-import { brl } from '@/domain/money';
+import { fromBrl, someFrom } from '@/domain/prices';
 import { declineMessage, isPast, requestServices, slotWarnings, talkMessage, type SpecialRequest } from '@/domain/special';
 import { useSpecials } from '@/lib/special';
 import { useMimo } from '@/store/useMimo';
@@ -39,7 +39,8 @@ export default function Pedido() {
     );
   }
 
-  const { priceCents, durationMin } = sumServices(services.filter((s) => r.service_ids.includes(s.id)));
+  const asked = services.filter((s) => r.service_ids.includes(s.id));
+  const { priceCents, durationMin } = sumServices(asked);
   const past = isPast(r.date, r.start_min, today(), nowMin());
   const warnings = slotWarnings({
     date: r.date,
@@ -94,7 +95,7 @@ export default function Pedido() {
           <Text style={T.sub}>Sugeriu</Text>
           <Text style={[T.title, { fontSize: 22, lineHeight: 28 }]}>{longDay(r.date)}, às {hhmm(r.start_min)}</Text>
           <Text style={T.body}>{requestServices(r, services)}</Text>
-          <Text style={T.sub}>{inMinutes(durationMin)}, {brl(priceCents)} na sua tabela</Text>
+          <Text style={T.sub}>{inMinutes(durationMin)}, {fromBrl(priceCents, someFrom(asked))} na sua tabela</Text>
           <Text style={T.sub}>{r.place === 'domicilio' ? `Na casa dela${r.address ? `: ${r.address}` : ' (endereço a combinar)'}` : 'No seu espaço'}</Text>
         </Card>
 

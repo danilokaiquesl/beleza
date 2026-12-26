@@ -8,6 +8,7 @@ import { awaitsDeposit } from '@/domain/deposits';
 import { brl } from '@/domain/money';
 import { dueNow, needsOutcome } from '@/domain/outcome';
 import { totalCents } from '@/domain/booking';
+import { awaitsPrice } from '@/domain/prices';
 import { isRequest } from '@/domain/reminders';
 import { freeSlots } from '@/domain/slots';
 import { requestServices } from '@/domain/special';
@@ -172,7 +173,10 @@ function DayTable({ items, name }: { items: { at: number; a?: Appointment; b?: B
                   <Text style={[p.tdName, { flex: 1 }]} numberOfLines={1}>{name(a.clientId)}</Text>
                 </View>
                 <Text style={[p.tdSoft, st.cWhat]} numberOfLines={1}>{serviceNames(a, services)}{a.place === 'domicilio' ? ', na casa dela' : ''}</Text>
-                <Text style={[p.tdNum, st.cValue]}>{brl(totalCents(a))}</Text>
+                <View style={[st.cValue, { alignItems: 'flex-end' }]}>
+                  {awaitsPrice(a) ? <Text style={{ fontSize: 12, lineHeight: 15, color: C.muted }}>a partir de</Text> : null}
+                  <Text style={p.tdNum}>{brl(totalCents(a))}</Text>
+                </View>
                 <View style={st.cState}>
                   <Status label={statusOf(a).label} tone={statusOf(a).tone} />
                 </View>

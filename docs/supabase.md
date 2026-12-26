@@ -382,3 +382,18 @@ retorno ficam só no aparelho e sobem sozinhos quando as tabelas existirem.
 - `client_calls`: quando a cliente foi chamada pela última vez e quantas vezes seguidas.
   A marca deixa de valer quando ela é atendida.
 - `return_messages`: o texto da mensagem, se a dona mudou o padrão.
+
+## Preço "a partir de" e o que está incluso
+
+Precisa da migração `0021_preco_a_partir_de.sql`. Pode rodar antes ou depois de
+publicar a versão nova do app: sem ela, os campos ficam só no aparelho e o link mostra
+o preço como antes.
+
+- `service_details`: só os serviços em que a dona ligou "a partir de" ou escreveu o que
+  está incluso. O preço do serviço passa a ser o mínimo.
+- `appointment_prices`: os serviços "a partir de" de cada atendimento, com o mínimo do
+  dia em que foi marcado. `final_cents` nulo é "ainda não combinado". Nos pedidos do
+  link, quem cria a linha é um gatilho em `appointment_services`.
+- O sinal é sempre sobre o mínimo. Valor final acima do mínimo entra em
+  `services_cents`; abaixo, a diferença entra em `discount_cents`.
+- As contas estão em `src/domain/prices.ts`.

@@ -1,8 +1,9 @@
 import { hhmm, longDay } from './dates';
 import { totalCents } from './booking';
 import { brl } from './money';
+import { awaitsPrice, fromBrl } from './prices';
 import { returnNames, type LateClient } from './returns';
-import type { Appointment, Client, ReplyKind, Service, Settings } from './types';
+import type { Appointment, Cents, Client, ReplyKind, Service, Settings } from './types';
 
 // Modelos das mensagens que ela manda pelo WhatsApp. Ficam nos Ajustes
 // (tela Mensagens). Sem modelo próprio, vale o texto padrão abaixo.
@@ -102,7 +103,7 @@ export function messageValues(a: Appointment, client: Pick<Client, 'name'>, serv
     data: longDay(a.date),
     hora: hhmm(a.startMin),
     servicos: names,
-    valor: brl(totalCents(a)),
+    valor: fromBrl(totalCents(a), awaitsPrice(a)),
     local: a.place === 'domicilio' ? `a domicílio${a.address ? ` (${a.address})` : ''}` : `no ${settings.businessName}`,
     espaco: settings.businessName,
     cuidados: aftercareTips(a, services),
@@ -143,6 +144,16 @@ export function buildMessage(
   // só fala do sinal quando ela pagou
   if (a.depositStatus !== 'pago') template = dropSentences(template, 'sinal');
   return fillTemplate(template, { ...messageValues(a, client, services, settings), link: link ?? '', agendar: agendar ?? '' }).trim();
+}
+
+/** Avisa o valor final combinado. `due` é o que falta pagar, já sem sinal e vale. */
+export function finalPriceMessage(a: Appointment, client: Pick<Client, 'name'>, due: Cents): string {
+  const total = totalCents(a);
+  const rest =
+    due >= total || due <= 0
+      ? ''
+      : ` ${a.depositStatus === 'pago' ? `Tirando o sinal de ${brl(a.depositCents)}, faltam` : 'Faltam'} ${brl(due)} para pagar no dia.`;
+  return `Oi, ${client.name.trim().split(/\s+/)[0] ?? ''}! O valor final do seu horário de ${longDay(a.date)}, às ${hhmm(a.startMin)}, ficou em ${brl(total)}.${rest}`;
 }
 
 /** "25 dias" ou, a partir de dois meses, "4 meses". */

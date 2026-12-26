@@ -310,6 +310,7 @@ export function Row({
   title,
   sub,
   value,
+  valueNote,
   left,
   onPress,
   first,
@@ -318,6 +319,8 @@ export function Row({
   title: string;
   sub?: string;
   value?: string;
+  /** palavra pequena em cima do valor */
+  valueNote?: string;
   left?: ReactNode;
   onPress?: () => void;
   first?: boolean;
@@ -335,7 +338,12 @@ export function Row({
         <Text style={[st.rowT, dense && dk.rowT]} numberOfLines={1}>{title}</Text>
         {sub ? <Text style={[T.sub, dense && dk.sub]}>{sub}</Text> : null}
       </View>
-      {value ? <Text style={[st.rowV, dense && dk.rowV]}>{value}</Text> : null}
+      {value ? (
+        <View style={{ alignItems: 'flex-end' }}>
+          {valueNote ? <Text style={{ fontSize: 12.5, lineHeight: 16, color: C.muted }}>{valueNote}</Text> : null}
+          <Text style={[st.rowV, dense && dk.rowV]}>{value}</Text>
+        </View>
+      ) : null}
       {chevron ? <Icon name="chev" size={dense ? 15 : 18} color={C.faint} /> : null}
     </Pressable>
   );
@@ -445,7 +453,7 @@ export function Pill({ label, selected, onPress }: { label: string; selected?: b
   );
 }
 
-export function Option({ label, sub, selected, onPress, multi }: { label: string; sub?: string; selected: boolean; onPress: () => void; multi?: boolean }) {
+export function Option({ label, about, sub, selected, onPress, multi }: { label: string; about?: string; sub?: string; selected: boolean; onPress: () => void; multi?: boolean }) {
   const touch = useContext(Touched);
   const press = usePressScale(0.98);
   const dense = useDense();
@@ -470,7 +478,8 @@ export function Option({ label, sub, selected, onPress, multi }: { label: string
       </Animated.View>
       <View style={{ flex: 1 }}>
         <Text style={{ fontSize: dense ? 14 : 15, fontWeight: '600', color: C.ink }}>{label}</Text>
-        {sub ? <Text style={[T.sub, dense && dk.sub]}>{sub}</Text> : null}
+        {about ? <Text style={[T.sub, dense && dk.sub, { marginTop: 2, marginBottom: 6 }]}>{about}</Text> : null}
+        {sub ? <Text style={[T.sub, dense && dk.sub, about ? { color: C.ink2, fontWeight: '500' } : null]}>{sub}</Text> : null}
       </View>
     </APress>
   );

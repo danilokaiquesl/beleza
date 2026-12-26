@@ -302,3 +302,39 @@ describe('sinal avisado pela cliente (migração 0019)', () => {
     expect(fromRows({ ...dump, deposit_claims: [] }, d.settings, d).appointments[0].depositClaimedAt).toBeUndefined();
   });
 });
+
+describe('preço "a partir de" (migração 0021)', () => {
+  const withPrices = () => {
+    const d = sample();
+    const [first] = d.appointments[0].serviceIds;
+    return {
+      ...d,
+      services: d.services.map((v) => (v.id === first ? { ...v, priceFrom: true, about: 'Pele e olhos' } : v)),
+      appointments: d.appointments.map((a, i) => (i === 0 ? { ...a, prices: [{ serviceId: first, minCents: 3500 }] } : a)),
+    };
+  };
+  const dumpOf = (d: ReturnType<typeof withPrices>) =>
+    Object.fromEntries(Object.entries(toSnapshot(d, BIZ, OWNER)).map(([t, rows]) => [t, Object.values(rows)])) as Record<string, Row[]>;
+
+  it('vai e volta sem diferença', () => {
+    const d = withPrices();
+    const back = fromRows(dumpOf(d), d.settings);
+    expect(back.services.find((v) => v.priceFrom)?.about).toBe('Pele e olhos');
+    expect(back.appointments[0].prices).toEqual(d.appointments[0].prices);
+    expect(diff(toSnapshot(d, BIZ, OWNER), toSnapshot(back, BIZ, OWNER))).toEqual([]);
+  });
+
+  it('combinar o valor final manda o atendimento e o preço', () => {
+    const d = withPrices();
+    const after = { ...d, appointments: d.appointments.map((a, i) => (i === 0 ? { ...a, servicesCents: a.servicesCents + 500, prices: [{ ...a.prices![0], finalCents: 4000 }] } : a)) };
+    expect(diff(toSnapshot(d, BIZ, OWNER), toSnapshot(after, BIZ, OWNER)).map((c) => c.def.table)).toEqual(['appointments', 'appointment_prices']);
+  });
+
+  it('sem a migração, fica o que está no aparelho', () => {
+    const d = withPrices();
+    const { service_details: _a, appointment_prices: _b, ...old } = dumpOf(d);
+    const back = fromRows(old, d.settings, d);
+    expect(back.services.some((v) => v.priceFrom)).toBe(true);
+    expect(back.appointments[0].prices).toEqual(d.appointments[0].prices);
+  });
+});

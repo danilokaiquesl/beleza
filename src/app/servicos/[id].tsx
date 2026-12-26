@@ -3,13 +3,15 @@ import { useState } from 'react';
 import { View } from 'react-native';
 
 import { brl, parseBRL } from '@/domain/money';
+import { MAX_ABOUT } from '@/domain/prices';
 import { MAX_RETURN_DAYS, RETURN_OPTIONS, returnDays } from '@/domain/returns';
 import { fmtQty, materialCost, parseQty } from '@/domain/stock';
 import type { Service } from '@/domain/types';
 import { uid, useMimo } from '@/store/useMimo';
-import { Button, Field, Option, Page, Pill, st, SumLine } from '@/ui/kit';
+import { Button, Card, Field, Option, Page, Pill, st, SumLine } from '@/ui/kit';
 import { confirmAction } from '@/ui/confirm';
 import { toast } from '@/ui/Toast';
+import { ToggleRow } from '@/ui/story/PhotoField';
 import { Text } from '@/ui/Text';
 import { T } from '@/ui/theme';
 
@@ -71,7 +73,7 @@ export default function EditarServico() {
 
   const save = () => {
     if (!ok || cents == null) return;
-    saveService({ ...s, name: s.name.trim(), priceCents: cents });
+    saveService({ ...s, name: s.name.trim(), priceCents: cents, priceFrom: s.priceFrom || undefined, about: s.about?.trim() || undefined });
     router.back();
     toast('Serviço salvo');
   };
@@ -100,12 +102,29 @@ export default function EditarServico() {
       <View style={{ gap: 18 }}>
         <Field label="Nome" value={s.name} onChangeText={(name) => setS({ ...s, name })} placeholder="Ex.: Design + henna" />
         <Field
-          label="Preço"
+          label={s.priceFrom ? 'Preço mínimo' : 'Preço'}
           value={price}
           onChangeText={setPrice}
           placeholder="0,00"
           keyboardType="decimal-pad"
-          hint={cents ? brl(cents) : undefined}
+          hint={cents && !s.priceFrom ? brl(cents) : undefined}
+        />
+        <Card>
+          <ToggleRow
+            label="Mostrar “a partir de”"
+            sub={s.priceFrom && cents ? `A cliente vê “a partir de ${brl(cents)}”. Você diz o valor final no atendimento.` : 'Para quando o valor final muda de cliente para cliente.'}
+            value={!!s.priceFrom}
+            onChange={(priceFrom) => setS({ ...s, priceFrom })}
+          />
+        </Card>
+        <Field
+          label="O que está incluso (opcional)"
+          value={s.about ?? ''}
+          onChangeText={(about) => setS({ ...s, about })}
+          placeholder="Ex.: preparação da pele e cílios postiços"
+          multiline
+          maxLength={MAX_ABOUT}
+          hint={`Aparece no seu link, embaixo do nome. ${(s.about ?? '').length} de ${MAX_ABOUT} letras.`}
         />
         <View style={{ gap: 8 }}>
           <Text style={T.label}>Tempo</Text>

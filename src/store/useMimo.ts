@@ -7,6 +7,7 @@ import { depositOnCancel, totalCents, type CancelledBy } from '@/domain/booking'
 import { couponDiscount } from '@/domain/coupons';
 import { nowMin, today } from '@/domain/dates';
 import { remapIds } from '@/domain/ids';
+import { belowMin, missingFinals, withFinals, type Finals } from '@/domain/prices';
 import { dueNow, heldDeposit, LOST_DAY, rescheduleNote } from '@/domain/outcome';
 import { nextCall } from '@/domain/returns';
 import { applyTag, dropTag } from '@/domain/tags';
@@ -111,9 +112,11 @@ interface MimoState {
   depositReceived: (id: string, method: PayMethod) => void;
   /** Chegou agora ou, se ela só marcou depois, na hora informada */
   checkIn: (id: string, atMin?: number) => void;
-  finish: (id: string, method: PayMethod) => void;
+  finish: (id: string, method: PayMethod, finals?: Finals) => void;
   /** "Atendi", preenchido na hora ou depois: horas reais e quanto recebeu no fim */
-  settle: (id: string, p: RealTimes & { receivedCents: Cents; method: PayMethod; notes?: string }) => void;
+  /** Valor final dos serviços "a partir de", combinado antes ou no fechamento */
+  setFinals: (id: string, finals: Finals) => void;
+  settle: (id: string, p: RealTimes & { finals?: Finals; receivedCents: Cents; method: PayMethod; notes?: string }) => void;
   /** Corrige dia e horas de um atendimento concluído */
   correctTimes: (id: string, p: RealTimes) => void;
   /** Não veio ou remarcou, com ou sem dinheiro. Devolve o novo horário, se houver */
@@ -253,10 +256,31 @@ export const useMimo = create<MimoState>()(
 
         checkIn: (id, atMin) => patchAppt(id, { status: 'chegou', arrivedAtMin: atMin ?? nowMin() }),
 
-        // Terminou agora: recebe o que falta.
-        finish: (id, method) => {
+        setFinals: (id, finals) => {
           const a = find(id);
-          if (!a) return;
+          if (!a?.prices?.length) return;
+          const use = get().couponUses.find((u) => u.appointmentId === id);
+          const { appt, couponCents } = withFinals(a, finals, use, get().coupons.find((c) => c.id === use?.couponId));
+          // sinal ainda não pago não pode passar do novo total
+          const depositCents = a.depositStatus === 'aguardando' ? Math.min(a.depositCents, totalCents(appt)) : a.depositCents;
+          patchAppt(id, {
+            prices: appt.prices,
+            servicesCents: appt.servicesCents,
+            discountCents: appt.discountCents,
+            depositCents,
+            depositStatus: a.depositStatus === 'aguardando' && depositCents === 0 ? 'sem_sinal' : a.depositStatus,
+          });
+          if (use && couponCents !== use.amountCents) {
+            set((s) => ({ couponUses: s.couponUses.map((u) => (u.id === use.id ? { ...u, amountCents: couponCents } : u)) }));
+          }
+        },
+
+        // Terminou agora: recebe o que falta.
+        finish: (id, method, finals) => {
+          const open = find(id);
+          if (!open || open.status === 'concluido') return;
+          get().setFinals(id, { ...missingFinals(open), ...finals });
+          const a = find(id)!;
           get().settle(id, {
             date: a.date,
             startMin: a.startMin,
@@ -269,9 +293,11 @@ export const useMimo = create<MimoState>()(
 
         // Recebe o restante e dá baixa no estoque dos serviços feitos, tudo no
         // dia do atendimento (ela pode estar preenchendo no dia seguinte).
-        settle: (id, { receivedCents, method, notes, ...times }) => {
-          const a = find(id);
-          if (!a || a.status === 'concluido') return;
+        settle: (id, { receivedCents, method, notes, finals, ...times }) => {
+          const open = find(id);
+          if (!open || open.status === 'concluido') return;
+          get().setFinals(id, { ...missingFinals(open), ...finals });
+          const a = find(id)!;
           const date = times.date < today() ? times.date : today();
           const due = dueNow(a, get().transactions, get().voucherUses);
           patchAppt(id, {
@@ -353,6 +379,7 @@ export const useMimo = create<MimoState>()(
               address: a.address,
               travelMin: a.travelMin,
               servicesCents: a.servicesCents,
+              prices: a.prices,
               travelFeeCents: a.travelFeeCents,
               discountCents: a.discountCents,
               // sinal que ainda ia ser pago continua pedido no novo horário
@@ -515,7 +542,7 @@ export const useMimo = create<MimoState>()(
           if (!c || !find(appointmentId)) return 0;
           get().removeCoupon(appointmentId);
           const a = find(appointmentId)!;
-          const cents = couponDiscount(c, a.servicesCents);
+          const cents = couponDiscount(c, a.servicesCents - belowMin(a));
           const discountCents = a.discountCents + cents;
           // sinal ainda não pago não pode passar do novo total
           const waiting = a.depositStatus === 'aguardando';

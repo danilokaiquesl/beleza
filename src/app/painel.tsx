@@ -5,7 +5,6 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { hhmm, inMinutes, longDay, nowMin, weekday } from '@/domain/dates';
 import { brl } from '@/domain/money';
-import { dueNow } from '@/domain/outcome';
 import { panelView, timeChoices, type PanelAppt, type PanelView } from '@/domain/panel';
 import type { Appointment, PayMethod } from '@/domain/types';
 import { panelUrl } from '@/lib/booking';
@@ -14,6 +13,7 @@ import { supabaseConfigured } from '@/lib/supabase';
 import { useMimo } from '@/store/useMimo';
 import { usePrefs } from '@/store/usePrefs';
 import { useAccount, watchDay } from '@/sync/engine';
+import { FinalPriceFields, useFinalFields, useWithFinals } from '@/ui/FinalPrices';
 import { Icon, Wordmark } from '@/ui/Icon';
 import { Button, Pill, Sheet, st, Tap, Toggle } from '@/ui/kit';
 import { PanelTimeline } from '@/ui/PanelTimeline';
@@ -317,17 +317,18 @@ function SettleSheet({ appt, who, now, canStart, onClose }: { appt?: Appointment
 }
 
 function Finish({ a, now, onClose }: { a: Appointment; now: number; onClose: () => void }) {
-  const { transactions, voucherUses, settle } = useMimo();
+  const settle = useMimo((s) => s.settle);
   const [method, setMethod] = useState<PayMethod>('pix');
   const began = a.arrivedAtMin ?? a.startMin;
   const planned = began + a.durationMin;
   const times = timeChoices(planned, now, TOLERANCE);
   // null = agora, que continua andando enquanto a folha está aberta
   const [at, setAt] = useState<number | null>(null);
-  const due = dueNow(a, transactions, voucherUses);
+  const fields = useFinalFields((a.prices ?? []).filter((p) => p.finalCents == null));
+  const { due } = useWithFinals(a, fields.finals);
 
   const save = () => {
-    settle(a.id, { date: a.date, startMin: a.startMin, arrivedAtMin: began, finishedAtMin: at ?? now, receivedCents: due, method });
+    settle(a.id, { date: a.date, startMin: a.startMin, arrivedAtMin: began, finishedAtMin: at ?? now, finals: fields.finals ?? {}, receivedCents: due, method });
     onClose();
     toast('Atendimento finalizado');
   };
@@ -342,8 +343,9 @@ function Finish({ a, now, onClose }: { a: Appointment; now: number; onClose: () 
           </View>
         </View>
       ) : null}
+      <FinalPriceFields fields={fields} />
       {due > 0 ? <MethodPills value={method} onChange={setMethod} /> : <Text style={T.sub}>Já está tudo pago.</Text>}
-      <Button label={due > 0 ? `Finalizar e receber ${brl(due)}` : 'Finalizar'} icon="check" onPress={save} />
+      <Button label={due > 0 ? `Finalizar e receber ${brl(due)}` : 'Finalizar'} icon="check" onPress={save} disabled={!fields.finals} />
       <Button
         kind="ghost"
         label="Acertar horas ou valor"

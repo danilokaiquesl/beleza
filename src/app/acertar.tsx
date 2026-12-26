@@ -5,9 +5,10 @@ import { View } from 'react-native';
 import { formatDateBR, hhmm, nowMin, today } from '@/domain/dates';
 import { parseTime } from '@/domain/hours';
 import { brl, parseBRL } from '@/domain/money';
-import { dueNow, pastProblem } from '@/domain/outcome';
+import { pastProblem } from '@/domain/outcome';
 import type { Appointment, PayMethod } from '@/domain/types';
 import { useMimo } from '@/store/useMimo';
+import { FinalPriceFields, useFinalFields, useWithFinals } from '@/ui/FinalPrices';
 import { BigTitle, Button, Empty, Field, Page, Section } from '@/ui/kit';
 import { LabeledTime, MethodPills, moneyText, PastDayField, readPastDay } from '@/ui/pickers';
 import { toast } from '@/ui/Toast';
@@ -24,9 +25,12 @@ export default function Acertar() {
 }
 
 function Form({ a }: { a: Appointment }) {
-  const { clients, transactions, voucherUses, settle, correctTimes } = useMimo();
+  const { clients, settle, correctTimes } = useMimo();
   const [fixing] = useState(a.status === 'concluido');
-  const [due] = useState(() => dueNow(a, transactions, voucherUses));
+  // como estava ao abrir: salvar não pode mexer na conta que ainda está na tela
+  const [before] = useState(a);
+  const fields = useFinalFields(fixing ? [] : (before.prices ?? []));
+  const { due } = useWithFinals(before, fields.finals);
 
   const [dayText, setDayText] = useState(formatDateBR(a.date <= today() ? a.date : today()));
   const [startText, setStartText] = useState(hhmm(a.startMin));
@@ -36,7 +40,9 @@ function Form({ a }: { a: Appointment }) {
     const end = Math.min((a.arrivedAtMin ?? a.startMin) + a.durationMin, 1439);
     return hhmm(a.date === today() ? Math.min(end, nowMin()) : end);
   });
-  const [value, setValue] = useState(moneyText(due));
+  // vazio = o que falta, acompanhando o valor final
+  const [valueText, setValue] = useState<string | null>(null);
+  const value = valueText ?? moneyText(due);
   const [method, setMethod] = useState<PayMethod>('pix');
   const [notes, setNotes] = useState(a.notes ?? '');
 
@@ -49,7 +55,7 @@ function Form({ a }: { a: Appointment }) {
     start == null || start >= 1440
       ? 'Confira a hora combinada: use 14:00 ou 14h30.'
       : pastProblem({ date, arrivedAtMin: arrived, finishedAtMin: finished, today: today(), now: nowMin() });
-  const ready = !problem && (fixing || (cents != null && cents >= 0));
+  const ready = !problem && (fixing || (!!fields.finals && cents != null && cents >= 0));
   const late = start != null && arrived != null ? arrived - start : 0;
 
   // mudou o combinado e a chegada era igual: a chegada acompanha
@@ -62,7 +68,7 @@ function Form({ a }: { a: Appointment }) {
     if (!ready || !date || start == null || arrived == null || finished == null) return;
     const times = { date, startMin: start, arrivedAtMin: arrived, finishedAtMin: finished };
     if (fixing) correctTimes(a.id, times);
-    else settle(a.id, { ...times, receivedCents: cents ?? 0, method, notes: notes.trim() });
+    else settle(a.id, { ...times, finals: fields.finals ?? {}, receivedCents: cents ?? 0, method, notes: notes.trim() });
     router.back();
     toast(fixing ? 'Horários corrigidos' : 'Atendimento registrado');
   };
@@ -96,6 +102,7 @@ function Form({ a }: { a: Appointment }) {
         {fixing ? null : (
           <>
             <Section title="Recebimento">
+              <FinalPriceFields fields={fields} />
               <Field
                 label="Quanto recebeu no fim"
                 value={value}

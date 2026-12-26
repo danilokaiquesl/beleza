@@ -1,7 +1,7 @@
 import { Platform } from 'react-native';
 
 import { normalizeCoupon } from '@/domain/coupons';
-import type { BookingResult, GiftPage, MyBooking, PublicCoupon, PublicPage } from '@/domain/publicBooking';
+import type { BookingResult, GiftPage, MyBooking, PublicCoupon, PublicPage, PublicService } from '@/domain/publicBooking';
 import { isMissing } from '@/sync/remote';
 import { EMPTY_SITE, type PublicSite, type SiteFields } from '@/domain/site';
 import type { Cents, ISODate } from '@/domain/types';
@@ -23,9 +23,16 @@ function errorText(e: unknown): string {
 }
 
 export async function fetchBookingPage(slug: string): Promise<PublicPage | null> {
-  const { data, error } = await db().rpc('booking_page', { p_slug: slug });
+  const [{ data, error }, more] = await Promise.all([
+    db().rpc('booking_page', { p_slug: slug }),
+    db().rpc('booking_details', { p_slug: slug }),
+  ]);
   if (error) throw new Error(errorText(error));
-  return (data as PublicPage | null) ?? null;
+  // sem a migração 0021 não há detalhes; outra falha não pode esconder o "a partir de"
+  if (more.error && !isMissing(more.error, more.status)) throw new Error(errorText(more.error));
+  const page = (data as PublicPage | null) ?? null;
+  const details = (more.error ? [] : more.data) as Pick<PublicService, 'id' | 'price_from' | 'about'>[];
+  return page && { ...page, services: page.services.map((s) => ({ ...s, ...details.find((d) => d.id === s.id) })) };
 }
 
 export interface BookingRequest {
@@ -122,9 +129,11 @@ export async function requestSpecial(r: SpecialSuggestion): Promise<{ whatsapp: 
 
 /** O horário da cliente (null = não existe). O id do atendimento é a chave do link. */
 export async function fetchMyBooking(id: string): Promise<MyBooking | null> {
-  const { data, error } = await db().rpc('my_booking', { p_id: id });
+  const [{ data, error }, price] = await Promise.all([db().rpc('my_booking', { p_id: id }), db().rpc('booking_price_state', { p_id: id })]);
   if (error) throw new Error(errorText(error));
-  return (data as MyBooking | null) ?? null;
+  // sem a migração 0021 o total fica como antes; outra falha não pode esconder o "a partir de"
+  if (price.error && !isMissing(price.error, price.status)) throw new Error(errorText(price.error));
+  return data ? { ...(data as MyBooking), price_state: price.error ? null : (price.data as MyBooking['price_state']) } : null;
 }
 
 export async function confirmMyBooking(id: string): Promise<MyBooking> {

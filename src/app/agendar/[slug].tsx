@@ -7,6 +7,7 @@ import { addDays, dayMonth, formatDateBR, hhmm, inMinutes, longDay, shortWeekday
 import { whatsappLink } from '@/domain/clients';
 import { couponDiscount } from '@/domain/coupons';
 import { brl, percentOf } from '@/domain/money';
+import { fromBrl } from '@/domain/prices';
 import {
   bookableDays,
   bookingError,
@@ -17,6 +18,7 @@ import {
   publicSlots,
   type BookingResult,
   type PublicPage,
+  type PublicService,
 } from '@/domain/publicBooking';
 import { CATEGORY_LABEL } from '@/domain/stories';
 import { clientMessage, readFutureDay, readStart } from '@/domain/special';
@@ -62,6 +64,11 @@ import { C, T } from '@/ui/theme';
 /** O que já foi buscado: a apresentação abre o agendamento sem esperar de novo. */
 const seen = new Map<string, { page?: PublicPage; gallery?: string[]; site?: PublicSite | null }>();
 const keep = (slug: string, part: { page?: PublicPage; gallery?: string[]; site?: PublicSite | null }) => seen.set(slug, { ...seen.get(slug), ...part });
+
+/** "A partir de R$ 140,00, 1h15" */
+const priceLine = (v: PublicService) => `${fromBrl(v.price_cents, v.price_from).replace(/^a/, 'A')}, ${inMinutes(v.duration_min)}`;
+/** O "R$" não se separa do número na quebra de linha. */
+const noBreak = (t: string) => t.replace('R$ ', 'R$\u00a0');
 
 export default function AgendarCliente() {
   const { slug = '' } = useLocalSearchParams<{ slug: string }>();
@@ -168,6 +175,8 @@ function Booking({ site }: { site: PublicSite | null }) {
   const date = picked && days.includes(picked) ? picked : (days[0] ?? '');
 
   const chosen = page?.services.filter((s) => sel.includes(s.id)) ?? [];
+  const varies = chosen.filter((s) => s.price_from);
+  const from = varies.length > 0;
   const price = chosen.reduce((a, s) => a + s.price_cents, 0);
   const min = chosen.reduce((a, s) => a + s.duration_min, 0);
   const atHome = page ? offersHome(page) : false;
@@ -332,7 +341,7 @@ function Booking({ site }: { site: PublicSite | null }) {
           <View style={desktop ? { gap: 14 } : { flexDirection: 'row', alignItems: 'center', gap: 12 }}>
             {chosen.length ? (
               <View style={desktop ? undefined : { flex: 1 }}>
-                <Text style={T.sub}>{chosen.length === 1 ? '1 serviço' : `${chosen.length} serviços`}, {inMinutes(min)}</Text>
+                <Text style={T.sub}>{chosen.length === 1 ? '1 serviço' : `${chosen.length} serviços`}, {inMinutes(min)}{from ? ', a partir de' : ''}</Text>
                 <Text style={[T.title, { fontSize: 21 }]}>{brl(price)}</Text>
               </View>
             ) : desktop ? (
@@ -358,7 +367,7 @@ function Booking({ site }: { site: PublicSite | null }) {
                 {groups.length > 1 ? <Text style={T.label}>{CATEGORY_LABEL[g as keyof typeof CATEGORY_LABEL] ?? g}</Text> : null}
                 <OptionGrid>
                   {page.services.filter((v) => v.category === g).map((v) => (
-                    <Option key={v.id} multi label={v.name} sub={`${brl(v.price_cents)}, ${inMinutes(v.duration_min)}`} selected={sel.includes(v.id)} onPress={() => toggle(v.id)} />
+                    <Option key={v.id} multi label={v.name} about={v.about ?? undefined} sub={priceLine(v)} selected={sel.includes(v.id)} onPress={() => toggle(v.id)} />
                   ))}
                 </OptionGrid>
               </View>
@@ -437,7 +446,7 @@ function Booking({ site }: { site: PublicSite | null }) {
           <Text style={[T.title, { fontSize: 22, lineHeight: 28 }]}>{longDay(done.date)}, às {hhmm(done.start_min)}</Text>
           <Text style={T.body}>{chosen.map((x) => x.name).join(' + ')}, {inMinutes(done.duration_min)}</Text>
           {done.discount_cents ? <Text style={T.body}>Desconto do cupom: {brl(done.discount_cents)}</Text> : null}
-          <Text style={T.body}>Total {brl(done.total_cents)}{gift ? `, com o vale ${gift}` : ''}</Text>
+          <Text style={T.body}>Total {fromBrl(done.total_cents, from)}{gift ? `, com o vale ${gift}` : ''}</Text>
         </Card>
         {done.deposit_cents > 0 ? (
           <Card style={{ gap: 10 }}>
@@ -452,7 +461,7 @@ function Booking({ site }: { site: PublicSite | null }) {
             ) : (
               <Text style={T.sub}>{first} manda a chave Pix pelo WhatsApp.</Text>
             )}
-            <Text style={T.sub}>O valor é descontado no dia. Desmarcando {noticeText(done.refund_notice_hours)}, ele é devolvido.</Text>
+            <Text style={T.sub}>{from ? 'O sinal não muda, mesmo se o valor final for maior. Ele' : 'O valor'} é descontado no dia. Desmarcando {noticeText(done.refund_notice_hours)}, ele é devolvido.</Text>
             <DepositClaim id={done.id} first={first} />
           </Card>
         ) : null}
@@ -474,7 +483,7 @@ function Booking({ site }: { site: PublicSite | null }) {
         <View style={{ gap: 10 }}>
           <Text style={T.title}>Seu horário</Text>
           {chosen.length ? (
-            chosen.map((x) => <SumLine key={x.id} label={x.name} value={brl(x.price_cents)} />)
+            chosen.map((x) => <SumLine key={x.id} label={x.name} value={fromBrl(x.price_cents, x.price_from)} />)
           ) : (
             <Text style={T.sub}>Escolha um serviço para começar.</Text>
           )}
@@ -492,7 +501,7 @@ function Booking({ site }: { site: PublicSite | null }) {
           {err ? <Text role="alert" style={{ color: C.bad.fg, fontSize: 14 }}>{err}</Text> : null}
           <View style={desktop ? { gap: 14 } : { flexDirection: 'row', alignItems: 'center', gap: 12 }}>
             <View style={desktop ? undefined : { flex: 1 }}>
-              <Text style={T.sub}>{special ? 'Valor de tabela' : off ? 'Total com desconto' : fee ? 'Total com deslocamento' : 'Total'}{min ? `, ${inMinutes(min)}` : ''}</Text>
+              <Text style={T.sub}>{min ? `${inMinutes(min)}, ` : ''}{special ? 'valor de tabela' : off ? 'com desconto' : fee ? 'com deslocamento' : 'total'}{from ? ' a partir de' : ''}</Text>
               <Text style={[T.title, { fontSize: 21 }]}>{brl(special ? price : total)}</Text>
             </View>
             <Button label={special ? (sending ? 'Enviando…' : 'Enviar sugestão') : sending ? 'Enviando…' : deposit > 0 ? 'Reservar e pagar sinal' : 'Pedir horário'} onPress={special ? suggest : send} disabled={sending} />
@@ -516,7 +525,7 @@ function Booking({ site }: { site: PublicSite | null }) {
           {!picking && chosen.length ? (
             <Section title={chosen.length === 1 ? 'Seu serviço' : 'Seus serviços'} link="Trocar" onLink={() => setPicking(true)}>
               <Card style={{ gap: 6 }}>
-                {chosen.map((x) => <SumLine key={x.id} label={x.name} value={brl(x.price_cents)} />)}
+                {chosen.map((x) => <SumLine key={x.id} label={x.name} value={fromBrl(x.price_cents, x.price_from)} />)}
               </Card>
             </Section>
           ) : (
@@ -533,7 +542,8 @@ function Booking({ site }: { site: PublicSite | null }) {
                 key={v.id}
                 multi
                 label={v.name}
-                sub={`${inMinutes(v.duration_min)} · ${brl(v.price_cents)}`}
+                about={v.about ?? undefined}
+                sub={priceLine(v)}
                 selected={sel.includes(v.id)}
                 onPress={() => toggle(v.id)}
               />
@@ -709,6 +719,15 @@ function Booking({ site }: { site: PublicSite | null }) {
           </View>
           )}
 
+          {from && !special ? (
+            <Card style={{ flexDirection: 'row', gap: 12 }}>
+              <Icon name="tag" size={18} color={C.ink2} />
+              <Text style={[T.sub, { flex: 1, color: C.ink2 }]}>
+                {varies.map((x) => `${x.name} tem preço ${noBreak(fromBrl(x.price_cents, true))}.`).join(' ')} {first} combina o valor final com você.
+                {deposit > 0 ? ' O sinal não muda.' : ''}
+              </Text>
+            </Card>
+          ) : null}
           <Card style={{ flexDirection: 'row', gap: 12 }}>
             <Icon name="clock" size={18} color={C.ink2} />
             <Text style={[T.sub, { flex: 1, color: C.ink2 }]}>
