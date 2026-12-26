@@ -1,14 +1,14 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Linking, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import { lateness, totalCents } from '@/domain/booking';
-import { whatsappLink } from '@/domain/clients';
 import { hhmm, longDay, nowMin, today } from '@/domain/dates';
-import { aftercareTips, buildMessage, messageTemplate, usesVar } from '@/domain/messages';
+import { aftercareTips, messageTemplate, usesVar } from '@/domain/messages';
 import { brl } from '@/domain/money';
 import { codeInNotes, normalizeCode, voucherBalance, voucherState, voucherTitle } from '@/domain/vouchers';
 import { dueNow, isOpen, isRescheduled, LOST_DAY, needsOutcome, receivedFor, voucherPaid } from '@/domain/outcome';
+import { isRequest } from '@/domain/reminders';
 import type { PayMethod } from '@/domain/types';
 import { useMimo } from '@/store/useMimo';
 import { confirmAction } from '@/ui/confirm';
@@ -16,24 +16,31 @@ import { DEPOSIT, METHODS, statusOf, timeRange } from '@/ui/appt';
 import { ApplyCoupon } from '@/ui/coupons';
 import { ClientSnapshot } from '@/ui/desk/ClientSnapshot';
 import { useDense } from '@/ui/desktop';
+import { Icon } from '@/ui/Icon';
 import { BigTitle, Button, Card, Columns, Empty, Field, Page, Pill, Section, Side, Status, SumLine, st } from '@/ui/kit';
+import { ReplySheets, type Reply } from '@/ui/ReplySheets';
 import { Text } from '@/ui/Text';
 import { toast } from '@/ui/Toast';
 import { C, T } from '@/ui/theme';
-import { useClientLink } from '@/ui/useClientLink';
+import { useClientMessages } from '@/ui/useClientMessages';
 
 export default function Atendimento() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id, avisar } = useLocalSearchParams<{ id: string; avisar?: string }>();
   const s = useMimo();
   const a = s.appointments.find((x) => x.id === id);
-  const clientLink = useClientLink();
+  const { send, remind } = useClientMessages();
   const dense = useDense();
   const [method, setMethod] = useState<PayMethod>('pix');
+  const [reply, setReply] = useState<Reply | null>(null);
+  const [allergyOpen, setAllergyOpen] = useState(false);
   if (!a) return <Page><Empty text="Atendimento não encontrado." /></Page>;
 
   const client = s.clients.find((c) => c.id === a.clientId);
   const open = isOpen(a);
   const past = needsOutcome(a, today(), nowMin());
+  // pedido do link: primeiro ela responde, depois vêm as ações do atendimento
+  const request = isRequest(a) && !past;
+  const allergies = client?.allergies?.trim();
   const status = statusOf(a);
   const due = dueNow(a, s.transactions, s.voucherUses);
   const byVoucher = voucherPaid(a.id, s.voucherUses);
@@ -50,15 +57,6 @@ export default function Atendimento() {
   const chosen = s.services.filter((x) => a.serviceIds.includes(x.id));
 
   // Textos vêm de Ajustes > Mensagens (ou o padrão, se ela não mudou).
-  const remind = () => {
-    if (!client) return;
-    Linking.openURL(whatsappLink(client.phone, buildMessage('confirm', a, client, s.services, s.settings, clientLink(a))));
-  };
-
-  const sendAftercare = () => {
-    if (!client) return;
-    Linking.openURL(whatsappLink(client.phone, buildMessage('aftercare', a, client, s.services, s.settings)));
-  };
   // Se o texto depende dos cuidados e nenhum serviço tem cuidados, não há o que mandar.
   const canAftercare = !!aftercareTips(a, s.services) || !usesVar(messageTemplate(s.settings, 'aftercare'), 'cuidados');
 
@@ -68,6 +66,20 @@ export default function Atendimento() {
             {a.source === 'link' ? <Status label="Pedido pelo link" tone="info" /> : null}
             {a.depositCents > 0 ? <Status label={`${DEPOSIT[a.depositStatus]} ${brl(a.depositCents)}`} tone={a.depositStatus === 'pago' ? 'ok' : 'warn'} /> : null}
             {late > 0 ? <Status label={`Chegou ${late} min atrasada`} tone="warn" /> : null}
+            {allergies && !dense ? (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityState={{ expanded: allergyOpen }}
+                hitSlop={10}
+                onPress={() => setAllergyOpen(!allergyOpen)}
+                style={({ pressed }) => [local.allergy, pressed && { opacity: 0.6 }]}
+              >
+                <Text style={{ fontSize: 12.5, fontWeight: '600', color: C.warn.fg }}>Tem alergia</Text>
+                <View style={allergyOpen && { transform: [{ rotate: '90deg' }] }}>
+                  <Icon name="chev" size={13} color={C.warn.fg} />
+                </View>
+              </Pressable>
+            ) : null}
           </View>
   );
 
@@ -82,6 +94,11 @@ export default function Atendimento() {
             {a.place === 'domicilio' ? ` · domicílio${a.address ? ` (${a.address})` : ''}` : ''}
           </Text>
           {chips}
+          {allergies && allergyOpen ? (
+            <View style={local.allergyBox}>
+              <Text style={{ fontSize: 15, lineHeight: 22, color: C.warn.fg }}>{allergies}</Text>
+            </View>
+          ) : null}
         </View>
         )}
 
@@ -130,13 +147,26 @@ export default function Atendimento() {
 
         <Side>
         {open ? (
-          <Section title={past ? 'Como foi?' : 'Ações'}>
+          <Section title={past ? 'Como foi?' : request ? 'Responder ao pedido' : 'Ações'}>
             {a.depositStatus === 'aguardando' ? (
               <Button kind="secondary" icon="check" label={`Recebi o Pix do sinal (${brl(a.depositCents)})`} onPress={() => s.depositReceived(a.id, 'pix')} />
             ) : null}
-            {a.status === 'agendado' && !past ? (
+            {request ? (
+              <>
+                <Button
+                  icon="check"
+                  label="Aceitar pedido"
+                  onPress={() => {
+                    s.confirm(a.id);
+                    setReply('aceito');
+                  }}
+                />
+                <Button kind="secondary" label="Não consigo atender" onPress={() => setReply('recusar')} />
+              </>
+            ) : null}
+            {a.status === 'agendado' && !past && !request ? (
               <View style={{ flexDirection: 'row', gap: 8 }}>
-                <View style={{ flex: 1 }}><Button kind="secondary" icon="wa" label="Lembrar" onPress={remind} /></View>
+                <View style={{ flex: 1 }}><Button kind="secondary" icon="wa" label="Lembrar" onPress={() => remind(a)} /></View>
                 <View style={{ flex: 1 }}><Button kind="secondary" icon="check" label="Confirmou" onPress={() => s.confirm(a.id)} /></View>
               </View>
             ) : null}
@@ -146,7 +176,7 @@ export default function Atendimento() {
                 <Button label="Atendi" icon="check" onPress={adjust} />
               </>
             ) : null}
-            {!past && a.status !== 'chegou' ? (
+            {!past && !request && a.status !== 'chegou' ? (
               arrivedLate ? (
                 <Card style={{ gap: 12 }}>
                   <Text style={T.title}>Que horas ela chegou?</Text>
@@ -173,8 +203,8 @@ export default function Atendimento() {
                 <Button kind="ghost" label="Acertar horas ou valor" onPress={adjust} />
               </Card>
             ) : null}
-            <Button kind={past ? 'secondary' : 'ghost'} label={a.date > today() ? 'Remarcar' : 'Não veio ou remarcou'} onPress={didNotCome} />
-            <Button kind="danger" label="Desmarcar" onPress={() => confirmAction('Desmarcar este horário?', 'O horário volta a ficar livre na agenda.', 'Desmarcar', () => s.cancel(a.id))} />
+            <Button kind={past ? 'secondary' : 'ghost'} label={request || a.date > today() ? 'Remarcar' : 'Não veio ou remarcou'} onPress={didNotCome} />
+            {request ? null : <Button kind="danger" label="Desmarcar" onPress={() => setReply('desmarcar')} />}
           </Section>
         ) : null}
         </Side>
@@ -186,7 +216,7 @@ export default function Atendimento() {
               <Text style={T.sub}>Chegou {hhmm(a.arrivedAtMin)} · terminou {hhmm(a.finishedAtMin)}</Text>
             ) : null}
             <Button kind="ghost" icon="clock" label="Corrigir dia ou horas" onPress={adjust} />
-            {canAftercare ? <Button kind="secondary" icon="wa" label="Enviar mensagem pós-atendimento" onPress={sendAftercare} /> : null}
+            {canAftercare ? <Button kind="secondary" icon="wa" label="Enviar mensagem pós-atendimento" onPress={() => send('aftercare', a)} /> : null}
             <Button kind="secondary" icon="star" label="Post de antes e depois" onPress={() => router.push({ pathname: '/criar/antes-depois', params: { appt: a.id } })} />
             <Button kind="secondary" icon="plus" label="Marcar a próxima" onPress={() => router.push({ pathname: '/novo-horario', params: { clientId: a.clientId } })} />
           </Section>
@@ -212,9 +242,23 @@ export default function Atendimento() {
         {client && !dense ? <Button kind="ghost" label="Ver ficha da cliente" onPress={() => router.push(`/cliente/${client.id}`)} /> : null}
         </Side>
       </Columns>
+      <ReplySheets
+        appt={a}
+        name={client?.name ?? 'cliente'}
+        open={reply ?? (avisar === 'mudou' && open ? 'mudou' : null)}
+        onClose={() => {
+          setReply(null);
+          if (avisar) router.setParams({ avisar: undefined });
+        }}
+      />
     </Page>
   );
 }
+
+const local = StyleSheet.create({
+  allergy: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 9, paddingVertical: 4, borderRadius: 8, backgroundColor: C.warn.bg },
+  allergyBox: { paddingHorizontal: 14, paddingVertical: 12, borderRadius: 14, backgroundColor: C.warn.bg },
+});
 
 /** Usar um Vale-mimo neste atendimento: escolhe pelo código ou aceita o que veio no pedido. */
 function PayWithVoucher({ id, suggested }: { id: string; suggested?: string }) {

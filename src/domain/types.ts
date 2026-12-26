@@ -83,6 +83,8 @@ export interface Appointment {
   createdAt: ISODate;
   /** 'link' = a cliente pediu pelo link de agendamento (o app só lê) */
   source?: 'link';
+  /** dia e hora para os quais ela já abriu o lembrete (tabela appointment_reminders, migração 0018) */
+  remindedFor?: { date: ISODate; startMin: number };
 }
 
 export type TxKind = 'entrada' | 'saida';
@@ -151,6 +153,9 @@ export interface Block {
   reason?: string;
 }
 
+/** Respostas prontas: pedido aceito, recusado, desmarque, mudança de horário e lembrete. */
+export type ReplyKind = 'accepted' | 'declined' | 'cancelled' | 'moved' | 'reminder';
+
 export interface Settings {
   businessName: string;
   ownerName: string;
@@ -167,6 +172,8 @@ export interface Settings {
   msgConfirm?: string;
   /** modelo da mensagem de pós-atendimento (vazio: texto padrão) */
   msgAftercare?: string;
+  /** modelos das outras mensagens (tabela message_templates, migração 0018) */
+  messages?: Partial<Record<ReplyKind, string>>;
 
   // Tabela business_extras (migração 0008)
   /** WhatsApp do espaço, para a cliente falar com ela pelas páginas públicas */

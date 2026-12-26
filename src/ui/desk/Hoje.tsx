@@ -4,10 +4,10 @@ import { Linking, Pressable, StyleSheet, View } from 'react-native';
 import { blockRange, blockTitle } from '@/domain/blocks';
 import { plural, whatsappLink, whoToCall, winBackMessage } from '@/domain/clients';
 import { dayMonth, hhmm, inMinutes, longDay, nowMin, today, weekday } from '@/domain/dates';
-import { buildMessage } from '@/domain/messages';
 import { brl } from '@/domain/money';
 import { dueNow, needsOutcome } from '@/domain/outcome';
 import { totalCents } from '@/domain/booking';
+import { isRequest } from '@/domain/reminders';
 import { freeSlots } from '@/domain/slots';
 import { requestServices } from '@/domain/special';
 import type { Appointment, Block } from '@/domain/types';
@@ -17,11 +17,12 @@ import { byTime, serviceNames, statusOf, timeRange } from '@/ui/appt';
 import { FirstSteps } from '@/ui/FirstSteps';
 import { Avatar, Button, Columns, Side, Status, TabScreen, Wide } from '@/ui/kit';
 import { PasskeyInvite } from '@/ui/PasskeyInvite';
+import { Reminders } from '@/ui/Reminders';
 import { Text } from '@/ui/Text';
 import { C, F, T } from '@/ui/theme';
 import { TourInvite, useTourInvite } from '@/ui/Tour';
 import { useWinBackOffer } from '@/ui/coupons';
-import { useClientLink } from '@/ui/useClientLink';
+import { useClientMessages } from '@/ui/useClientMessages';
 
 import { DayRibbon } from './DayRibbon';
 import { IconButton, p, Panel, PanelLink } from './parts';
@@ -31,7 +32,7 @@ export function HojeDesk() {
   const s = useMimo();
   const { appointments, clients, services, transactions, voucherUses, settings, blocks } = s;
   const offer = useWinBackOffer();
-  const clientLink = useClientLink();
+  const { remind } = useClientMessages();
   const invite = useTourInvite();
   const day = today();
   const now = nowMin();
@@ -46,7 +47,7 @@ export function HojeDesk() {
   // quem recusou promoções pelo link não entra na reconquista (LGPD)
   const calls = whoToCall(clients.filter((c) => !c.consentAt || c.marketingOptIn), appointments, day, 4);
   const name = (id: string) => clients.find((c) => c.id === id)?.name ?? 'Cliente';
-  const requests = appointments.filter((a) => a.source === 'link' && a.status === 'agendado' && a.date >= day).sort(byTime);
+  const requests = appointments.filter((a) => isRequest(a) && a.date >= day).sort(byTime);
   const specials = useSpecials((x) => x.items).filter((r) => r.status === 'aberto' && r.date >= day);
   const pending = appointments.filter((a) => needsOutcome(a, day, now)).sort(byTime).reverse();
   const free = freeSlots({ date: day, durationMin: 30, place: 'salao', travelMin: 0, settings, appointments, blocks, notBeforeMin: now });
@@ -82,10 +83,7 @@ export function HojeDesk() {
                 if (now - next.startMin > 5) router.push(`/atendimento/${next.id}`);
                 else s.checkIn(next.id);
               }}
-              onWarn={() => {
-                const c = clients.find((x) => x.id === next.clientId);
-                if (c) Linking.openURL(whatsappLink(c.phone, buildMessage('confirm', next, c, services, settings, clientLink(next))));
-              }}
+              onWarn={() => remind(next)}
             />
           ) : (
             <Quiet open={!!hours} had={todays.length} free={free.length} />
@@ -137,6 +135,8 @@ export function HojeDesk() {
               )}
             </Panel>
           ) : null}
+
+          <Reminders />
 
           <Panel title="Quem chamar hoje">
             {calls.length === 0 ? (

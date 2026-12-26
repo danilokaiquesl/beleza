@@ -163,15 +163,16 @@ async function cycle(pull: boolean) {
   if (needsOnboarding(useMimo.getState().settings)) return;
   set({ status: 'syncing', error: undefined });
   try {
+    // a foto é de agora: o que ela mexer durante o envio ainda não subiu
+    const before = useMimo.getState();
     const next = toSnapshot(currentData(), m.businessId, m.userId);
     const missing = await pushChanges(m.snapshot, next);
     await saveMeta({ ...m, snapshot: withoutTables(next, missing) });
 
     if (pull) {
-      const before = useMimo.getState();
       const raw = await fetchAll();
       if (!raw.businesses.length && (await accountGone())) return await forgetAccount();
-      // se ela mexeu em algo enquanto baixava, envia primeiro e traz depois
+      // se ela mexeu em algo enquanto enviava ou baixava, envia primeiro e traz depois
       if (useMimo.getState() === before) await applyRemote(meta!, raw);
       else again = true;
       useNotices.getState().load();

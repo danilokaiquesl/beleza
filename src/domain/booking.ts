@@ -24,8 +24,12 @@ export function amountDue(a: Appointment): Cents {
   return Math.max(0, totalCents(a) - paidDeposit);
 }
 
+/** Quem desmarcou: a profissional ou a cliente. */
+export type CancelledBy = 'dona' | 'cliente';
+
 /**
- * Ao desmarcar: se avisou com a antecedência combinada (48h), o sinal pago é
+ * Ao desmarcar: se foi a profissional, o sinal pago sempre volta. Se foi a
+ * cliente e ela avisou com a antecedência combinada (48h), o sinal pago é
  * devolvido; senão fica retido.
  */
 export function depositOnCancel(
@@ -33,8 +37,10 @@ export function depositOnCancel(
   cancelDate: ISODate,
   cancelMin: number,
   settings: Pick<Settings, 'refundNoticeHours'>,
+  by: CancelledBy = 'cliente',
 ): 'devolvido' | 'retido' | null {
   if (a.depositStatus !== 'pago') return null;
+  if (by === 'dona') return 'devolvido';
   const hoursBefore = (daysBetween(cancelDate, a.date) * 1440 + a.startMin - cancelMin) / 60;
   return hoursBefore >= settings.refundNoticeHours ? 'devolvido' : 'retido';
 }

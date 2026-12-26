@@ -131,6 +131,12 @@ describe('agendamento e sinal', () => {
     expect(depositOnCancel({ ...a, depositStatus: 'sem_sinal' }, '2026-12-01', 0, SEED_SETTINGS)).toBeNull();
   });
 
+  it('se quem desmarca é a profissional, o sinal volta em qualquer prazo', () => {
+    const a = appt({ date: '2026-12-18', startMin: 10 * 60, depositCents: 3000, depositStatus: 'pago' });
+    expect(depositOnCancel(a, '2026-12-18', 10 * 60 - 1, SEED_SETTINGS, 'dona')).toBe('devolvido');
+    expect(depositOnCancel({ ...a, depositStatus: 'aguardando' }, '2026-12-18', 0, SEED_SETTINGS, 'dona')).toBeNull();
+  });
+
   it('segue a regra que ela configurou', () => {
     const a = appt({ date: '2026-12-18', startMin: 10 * 60, depositCents: 3000, depositStatus: 'pago' });
     expect(suggestedDeposit(10000, { depositPercent: 45 })).toBe(4500);

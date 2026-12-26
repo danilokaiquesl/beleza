@@ -63,6 +63,11 @@ export function shortWeekday(iso: ISODate): string {
   return WEEKDAYS[weekday(iso)];
 }
 
+/** "quarta" */
+export function weekdayName(iso: ISODate): string {
+  return WEEKDAYS_LONG[weekday(iso)];
+}
+
 /** "quarta, 17 de dez" */
 export function longDay(iso: ISODate): string {
   const d = fromISODate(iso);

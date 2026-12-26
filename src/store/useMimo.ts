@@ -3,7 +3,7 @@ import { randomUUID } from 'expo-crypto';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 
-import { depositOnCancel, totalCents } from '@/domain/booking';
+import { depositOnCancel, totalCents, type CancelledBy } from '@/domain/booking';
 import { couponDiscount } from '@/domain/coupons';
 import { nowMin, today } from '@/domain/dates';
 import { remapIds } from '@/domain/ids';
@@ -117,7 +117,10 @@ interface MimoState {
   notAttended: (id: string, p: NotAttended) => Appointment | null;
   /** Dinheiro que entrou por um horário que não aconteceu */
   receiveForDay: (id: string, r: Received) => void;
-  cancel: (id: string) => void;
+  /** Se foi a dona, o sinal pago volta em qualquer prazo; se foi a cliente, vale o prazo */
+  cancel: (id: string, by: CancelledBy) => void;
+  /** Abriu o lembrete no WhatsApp para o dia e a hora de agora */
+  markReminded: (id: string) => void;
   /** A cliente desmarcou sozinha com o sinal pago: devolveu ou ficou com ele */
   resolveDeposit: (id: string, outcome: 'devolvido' | 'retido') => void;
 
@@ -397,10 +400,15 @@ export const useMimo = create<MimoState>()(
           });
         },
 
-        cancel: (id) => {
+        markReminded: (id) => {
+          const a = find(id);
+          if (a) patchAppt(id, { remindedFor: { date: a.date, startMin: a.startMin } });
+        },
+
+        cancel: (id, by) => {
           const a = find(id);
           if (!a) return;
-          const dep = depositOnCancel(a, today(), nowMin(), get().settings);
+          const dep = depositOnCancel(a, today(), nowMin(), get().settings, by);
           patchAppt(id, { status: 'desmarcado', depositStatus: dep ?? (a.depositStatus === 'aguardando' ? 'sem_sinal' : a.depositStatus) });
           if (dep === 'devolvido') {
             get().addTransaction({

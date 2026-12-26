@@ -18,7 +18,7 @@ function sample(): AppData {
   const appt: Appointment = {
     id: 'ag-1', clientId: 'cl-1', serviceIds: ['sv-henna', 'sv-buco'], date: '2026-12-18', startMin: 600, durationMin: 60,
     place: 'salao', travelMin: 0, servicesCents: 5700, travelFeeCents: 0, discountCents: 0, depositCents: 1710,
-    depositStatus: 'pago', status: 'agendado', createdAt: '2026-12-17',
+    depositStatus: 'pago', status: 'agendado', createdAt: '2026-12-17', remindedFor: { date: '2026-12-18', startMin: 600 },
   };
   const voucher: Voucher = {
     id: 'vm-1', code: 'MIMO-7K2F', kind: 'servico', serviceId: 'sv-henna', serviceName: 'Design + henna', amountCents: 4500,
@@ -32,7 +32,7 @@ function sample(): AppData {
   const couponUse: CouponUse = { id: 'cu-1', couponId: 'cp-1', appointmentId: 'ag-1', date: '2026-12-17', amountCents: 570 };
   return remapIds(
     {
-      settings: { ...SEED_SETTINGS, ...EXTRAS, pixKey: 'mih@pix', autoStock: false, msgConfirm: 'Oi {nome}, confirmado {data} {hora}?' },
+      settings: { ...SEED_SETTINGS, ...EXTRAS, pixKey: 'mih@pix', autoStock: false, msgConfirm: 'Oi {nome}, confirmado {data} {hora}?', messages: { accepted: 'Fechado, {nome}!' } },
       services: SEED_SERVICES,
       stock: SEED_STOCK.map((i) => ({ ...i, active: i.id !== 'st-cera' })),
       stockMoves: [
@@ -79,6 +79,38 @@ describe('etiquetas', () => {
     const { client_tags: _, ...old } = dump(d);
     expect(fromRows(old, d.settings, d).clients[0].tags).toEqual(['Noiva', 'VIP']);
     expect(fromRows({ ...old, client_tags: [] }, d.settings, d).clients[0].tags).toBeUndefined();
+  });
+});
+
+describe('mensagens e lembretes (migração 0018)', () => {
+  const dump = (d: AppData) => {
+    const snap = toSnapshot(d, BIZ, OWNER);
+    return Object.fromEntries(Object.entries(snap).map(([t, rows]) => [t, Object.values(rows)])) as Record<string, Row[]>;
+  };
+
+  it('lembrar só grava a marca, sem reenviar o horário', () => {
+    const d = sample();
+    const before = { ...d, appointments: d.appointments.map((a) => ({ ...a, remindedFor: undefined })) };
+    const ch = diff(toSnapshot(before, BIZ, OWNER), toSnapshot(d, BIZ, OWNER));
+    expect(ch.map((c) => c.def.table)).toEqual(['appointment_reminders']);
+  });
+
+  it('voltar ao texto padrão apaga a linha', () => {
+    const d = sample();
+    const after = { ...d, settings: { ...d.settings, messages: undefined } };
+    const ch = diff(toSnapshot(d, BIZ, OWNER), toSnapshot(after, BIZ, OWNER));
+    expect(ch.map((c) => [c.def.table, c.upserts.length, c.deletes.length])).toEqual([['message_templates', 0, 1]]);
+  });
+
+  it('sem a migração, valem os do aparelho; com ela, os do banco', () => {
+    const d = sample();
+    const { message_templates: _m, appointment_reminders: _r, ...old } = dump(d);
+    const local = fromRows(old, d.settings, d);
+    expect(local.settings.messages).toEqual({ accepted: 'Fechado, {nome}!' });
+    expect(local.appointments[0].remindedFor).toEqual({ date: '2026-12-18', startMin: 600 });
+    const cloud = fromRows({ ...old, message_templates: [], appointment_reminders: [] }, d.settings, d);
+    expect(cloud.settings.messages).toBeUndefined();
+    expect(cloud.appointments[0].remindedFor).toBeUndefined();
   });
 });
 

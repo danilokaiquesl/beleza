@@ -275,7 +275,7 @@ export function Page({ children, footer, draft, saves, wide, headAction, panel =
   );
 }
 
-export function Section({ title, link, onLink, children }: { title?: string; link?: string; onLink?: () => void; children: ReactNode }) {
+export function Section({ title, note, link, onLink, children }: { title?: string; note?: string; link?: string; onLink?: () => void; children: ReactNode }) {
   const dense = useDense();
   const P = usePaint();
   return (
@@ -283,6 +283,7 @@ export function Section({ title, link, onLink, children }: { title?: string; lin
       {title ? (
         <View style={st.secH}>
           <Text accessibilityRole={dense ? 'header' : undefined} style={dense ? dk.section : T.title}>{title}</Text>
+          {note ? <Text style={T.sub}>{note}</Text> : null}
           {link ? (
             <Pressable onPress={onLink} hitSlop={12} style={({ pressed }) => pressed && { opacity: 0.5 }}>
               <Text style={[st.link, { color: P.lipText }, dense && { fontSize: 13.5 }]}>{link}</Text>

@@ -4,9 +4,9 @@ import { Linking, Pressable, StyleSheet, View } from 'react-native';
 import { blockRange, blockTitle } from '@/domain/blocks';
 import { whatsappLink, whoToCall, winBackMessage } from '@/domain/clients';
 import { dayMonth, dayTitle, hhmm, inMinutes, longDay, nowMin, today, weekday } from '@/domain/dates';
-import { buildMessage } from '@/domain/messages';
 import { brl } from '@/domain/money';
 import { dueNow, needsOutcome } from '@/domain/outcome';
+import { isRequest } from '@/domain/reminders';
 import { freeSlots } from '@/domain/slots';
 import { requestServices } from '@/domain/special';
 import type { Appointment } from '@/domain/types';
@@ -20,12 +20,13 @@ import { FirstSteps } from '@/ui/FirstSteps';
 import { Avatar, Button, Card, Hero, IconBox, List, Row, Section, Side, Status, TabScreen } from '@/ui/kit';
 import { InstallInvite } from '@/ui/InstallInvite';
 import { PasskeyInvite } from '@/ui/PasskeyInvite';
+import { Reminders } from '@/ui/Reminders';
 import { Text } from '@/ui/Text';
 import { C, F, HAIR, T } from '@/ui/theme';
 import { TourInvite, useTourInvite } from '@/ui/Tour';
 import { spot } from '@/ui/tourSpots';
 import { useWinBackOffer } from '@/ui/coupons';
-import { useClientLink } from '@/ui/useClientLink';
+import { useClientMessages } from '@/ui/useClientMessages';
 
 export default function Hoje() {
   return useDesktop() ? <HojeDesk /> : <HojeMobile />;
@@ -35,7 +36,7 @@ function HojeMobile() {
   const s = useMimo();
   const { appointments, clients, services, transactions, voucherUses, settings, blocks } = s;
   const offer = useWinBackOffer();
-  const clientLink = useClientLink();
+  const { remind } = useClientMessages();
   const invite = useTourInvite();
   const install = useInstallInvite();
   const day = today();
@@ -52,7 +53,7 @@ function HojeMobile() {
   const calls = whoToCall(clients.filter((c) => !c.consentAt || c.marketingOptIn), appointments, day, 3);
   const name = (id: string) => clients.find((c) => c.id === id)?.name ?? 'Cliente';
   // pedidos que chegaram pelo link e ainda não foram confirmados
-  const requests = appointments.filter((a) => a.source === 'link' && a.status === 'agendado' && a.date >= day).sort(byTime);
+  const requests = appointments.filter((a) => isRequest(a) && a.date >= day).sort(byTime);
   // sugestões de horário fora da agenda, ainda a combinar
   const specials = useSpecials((x) => x.items).filter((r) => r.status === 'aberto' && r.date >= day);
   // horários que já passaram e ela ainda não contou como foram (mais recentes primeiro)
@@ -74,10 +75,7 @@ function HojeMobile() {
             if (now - next.startMin > 5) router.push(`/atendimento/${next.id}`);
             else s.checkIn(next.id);
           }}
-          onWarn={() => {
-            const c = clients.find((x) => x.id === next.clientId);
-            if (c) Linking.openURL(whatsappLink(c.phone, buildMessage('confirm', next, c, services, settings, clientLink(next))));
-          }}
+          onWarn={() => remind(next)}
         />
       ) : (
         <Quiet open={!!settings.hours[weekday(day)]} had={todays.length} free={free} />
@@ -183,6 +181,8 @@ function HojeMobile() {
           </List>
         </Section>
       ) : null}
+
+      <Reminders />
 
       <Side>
       <Section title="Quem chamar hoje">

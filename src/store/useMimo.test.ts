@@ -173,7 +173,7 @@ describe('acertar depois', () => {
 
   it('valor recebido depois, num horário já desmarcado, não muda a situação', () => {
     const a = bookHenna();
-    useMimo.getState().cancel(a.id);
+    useMimo.getState().cancel(a.id, 'cliente');
     useMimo.getState().receiveForDay(a.id, received);
     expect(get(a.id).status).toBe('desmarcado');
     expect(txs()).toEqual([expect.objectContaining({ category: 'horário perdido', amountCents: 4500, appointmentId: a.id })]);
@@ -202,7 +202,7 @@ describe('vale-mimo e sinal de quem desmarcou pelo link', () => {
     const v = sell();
     const a = bookHenna();
     useMimo.getState().payWithVoucher(v.id, a.id);
-    useMimo.getState().cancel(a.id);
+    useMimo.getState().cancel(a.id, 'cliente');
     expect(useMimo.getState().voucherUses).toEqual([]);
   });
 
@@ -279,5 +279,35 @@ describe('cupom no atendimento', () => {
     cupom({ winBack: true });
     cupom({ code: 'MIH20', winBack: true });
     expect(useMimo.getState().coupons.map((c) => c.winBack)).toEqual([false, true]);
+  });
+});
+
+describe('responder e lembrar', () => {
+  beforeEach(() => {
+    loadDemo();
+    vi.useFakeTimers({ now: new Date(2026, 11, 17, 9, 0) });
+  });
+  afterEach(() => vi.useRealTimers());
+  const get = (id: string) => useMimo.getState().appointments.find((x) => x.id === id)!;
+  const paidToday = () => {
+    const a = bookHenna(); // hoje às 10:00, uma hora depois
+    useMimo.setState((s) => ({ appointments: s.appointments.map((x) => (x.id === a.id ? { ...x, depositCents: 1350, depositStatus: 'pago' } : x)) }));
+    return a.id;
+  };
+
+  it('em cima da hora: se foi a profissional, devolve; se foi a cliente, fica', () => {
+    const hers = paidToday();
+    useMimo.getState().cancel(hers, 'dona');
+    expect(get(hers)).toMatchObject({ status: 'desmarcado', depositStatus: 'devolvido' });
+    expect(useMimo.getState().transactions).toEqual([expect.objectContaining({ kind: 'saida', category: 'sinal devolvido', amountCents: 1350 })]);
+    const client = paidToday();
+    useMimo.getState().cancel(client, 'cliente');
+    expect(get(client).depositStatus).toBe('retido');
+  });
+
+  it('lembrar guarda para qual dia e hora foi', () => {
+    const a = bookHenna();
+    useMimo.getState().markReminded(a.id);
+    expect(get(a.id).remindedFor).toEqual({ date: '2026-12-17', startMin: 600 });
   });
 });

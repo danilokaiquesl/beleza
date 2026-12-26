@@ -331,3 +331,14 @@ sozinhas quando a tabela existir.
 - Só a dona vê e muda. Nenhuma função pública lê essa tabela.
 - **Sumidas** não é etiqueta gravada: o app calcula na hora, com a mesma regra do
   "Quem chamar hoje" (passou do ritmo de volta e não tem horário marcado).
+
+## Mensagens prontas e lembretes
+
+Precisa da migração `0018_mensagens_e_lembretes.sql`. Pode rodar antes ou depois de
+publicar a versão nova do app: sem ela, os textos e as marcas ficam só no aparelho e
+sobem sozinhos quando as tabelas existirem.
+
+- `message_templates` guarda só os textos que a dona mudou. Sem linha, vale o padrão
+  de `src/domain/messages.ts`. Confirmação e pós-atendimento continuam em `businesses`.
+- `appointment_reminders` guarda para qual dia e hora ela abriu o lembrete. Se o
+  horário mudar, a cliente volta a aparecer como não lembrada.
